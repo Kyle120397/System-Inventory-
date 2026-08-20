@@ -1,0 +1,44 @@
+{% extends "records/base.html" %}
+
+{% block title %}
+Add Activation | Activation Records
+{% endblock %}
+
+{% block content %}
+
+<h2>
+    {% if editing %}
+        Edit Activation
+    {% else %}
+        Add Activation
+    {% endif %}
+</h2>
+<p class="text-muted">Add a new activation record.</p>
+
+<div class="card shadow-sm mt-4">
+    <div class="card-body">
+
+        <form method="POST">
+            {% csrf_token %}
+
+            {{ form.as_p }}
+
+            <button type="submit" class="btn btn-primary">
+                {% if editing %}
+                    Save Changes
+                {% else %}
+                    Save Activation
+                {% endif %}
+            </button>
+
+            <a href="{% url 'activation_list' %}"
+               class="btn btn-secondary">
+                Cancel
+            </a>
+
+        </form>
+
+    </div>
+</div>
+
+{% endblock %}

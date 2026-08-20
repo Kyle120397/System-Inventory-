@@ -1,0 +1,52 @@
+{% extends "records/base.html" %}
+
+{% block title %}
+Dashboard | Activation Records
+{% endblock %}
+
+{% block content %}
+
+<h2>Dashboard</h2>
+<p class="text-muted">Overview of Activation Records</p>
+
+<div class="row mt-4">
+
+    <div class="col-md-3">
+        <div class="card shadow-sm">
+            <div class="card-body">
+                <h6>Activations</h6>
+                <h2>0</h2>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-3">
+        <div class="card shadow-sm">
+            <div class="card-body">
+                <h6>Reconnections</h6>
+                <h2>0</h2>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-3">
+        <div class="card shadow-sm">
+            <div class="card-body">
+                <h6>Change Plans</h6>
+                <h2>0</h2>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-3">
+        <div class="card shadow-sm">
+            <div class="card-body">
+                <h6>Disconnections</h6>
+                <h2>0</h2>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+{% endblock %}
