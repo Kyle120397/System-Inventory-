@@ -14,9 +14,11 @@ Activation | Activation Records
 
   <!-- Wrap both buttons together inside a flex container -->
   <div class="d-flex gap-2">
-    <a href="{% url 'activation_create' %}" class="btn btn-primary">
-      + Add Activation
-    </a>
+    {% if perms.records.add_activationrecord %}
+        <a href="{% url 'activation_create' %}" class="btn btn-primary">
+            + Add Activation
+        </a>
+    {% endif %}
     <button
       type="button"
       class="btn btn-outline-secondary"
@@ -106,7 +108,9 @@ Activation | Activation Records
                         <th>Status</th>
                         <th>Remarks</th>
                         <th>Processed By</th>
-                        <th>Actions</th>
+                        {% if perms.records.change_activationrecord %}
+                            <th>Actions</th>
+                        {% endif %}
                     </tr>
                 </thead>
 
@@ -135,16 +139,20 @@ Activation | Activation Records
                         <td>{{ activation.remarks|default:"-" }}</td>
                         <td>{{ activation.processed_by|default:"-" }}</td>
                         <td>
-                            <a
-                                href="{% url 'activation_edit' activation.id %}"
-                                class="btn btn-sm btn-outline-primary"
-                            >
-                                {% if activation.status == "processing" %}
-                                    Continue
-                                {% else %}
-                                    Edit
-                                {% endif %}
-                            </a>
+                            {% if perms.records.change_activationrecord %}
+                                <td>
+                                    <a
+                                        href="{% url 'activation_edit' activation.id %}"
+                                        class="btn btn-sm btn-outline-primary"
+                                    >
+                                        {% if activation.status == "processing" %}
+                                            Continue
+                                        {% else %}
+                                            Edit
+                                        {% endif %}
+                                    </a>
+                                </td>
+                            {% endif %}
                         </td>
                     </tr>
 

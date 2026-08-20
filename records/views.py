@@ -1,5 +1,5 @@
 from datetime import date
-from django.contrib.auth.decorators import login_required
+from django.contrib.auth.decorators import login_required, permission_required
 from django.shortcuts import render, redirect, get_object_or_404
 
 from .models import ActivationRecord, Local, Client
@@ -10,6 +10,10 @@ def dashboard(request):
     return render(request, "records/dashboard.html")
 
 @login_required
+@permission_required(
+    "records.view_activationrecord",
+    raise_exception=True
+)
 def activation_list(request):
     selected_date = request.GET.get("date")
     selected_local = request.GET.get("local")
@@ -54,6 +58,10 @@ def activation_list(request):
     )
 
 @login_required
+@permission_required(
+    "records.add_activationrecord",
+    raise_exception=True
+)
 def activation_create(request):
     if request.method == "POST":
         form = ActivationForm(request.POST)
@@ -112,6 +120,10 @@ def activation_create(request):
     )
 
 @login_required
+@permission_required(
+    "records.change_activationrecord",
+    raise_exception=True
+)
 def activation_edit(request, pk):
     activation = get_object_or_404(
         ActivationRecord,
