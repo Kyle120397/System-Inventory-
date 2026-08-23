@@ -3,8 +3,8 @@ from django.contrib.auth.decorators import login_required, permission_required
 from django.shortcuts import render, redirect, get_object_or_404
 from django.db.models import Q
 
-from .models import ActivationRecord, ReconnectionRecord, Local, Client
-from .forms import ActivationForm, ReconnectionForm
+from .models import ActivationRecord, ReconnectionRecord, RequestRecord, Local, Client
+from .forms import ActivationForm, ReconnectionForm, RequestForm
 
 @login_required
 def dashboard(request):
@@ -359,4 +359,170 @@ def reconnection_create(request):
         request,
         "records/reconnection_form.html",
         {"form": form}
+    )
+
+
+@login_required
+@permission_required(
+    "records.view_requestrecord",
+    raise_exception=True
+)
+def request_list(request):
+
+    # Handle new request
+    if request.method == "POST":
+        form = RequestForm(request.POST)
+
+        if form.is_valid():
+            account_number, client_name = (
+                form.cleaned_data["client_entry"]
+            )
+
+            local = form.cleaned_data["local"]
+            request_type = form.cleaned_data["request_type"]
+            request_date = form.cleaned_data["request_date"]
+
+            client = Client.objects.filter(
+                account_number=account_number
+            ).first()
+
+            # Prevent accidental same-day duplicate request
+            duplicate = False
+
+            if client:
+                duplicate = RequestRecord.objects.filter(
+                    client=client,
+                    request_type=request_type,
+                    request_date=request_date,
+                ).exists()
+
+            if duplicate:
+                form.add_error(
+                    "client_entry",
+                    "This client already has this request type "
+                    "for the selected date."
+                )
+
+            else:
+
+                # Create client if new
+                if client is None:
+                    client = Client.objects.create(
+                        account_number=account_number,
+                        client_name=client_name,
+                        local=local,
+                    )
+
+                else:
+                    # Keep current client details updated
+                    client.client_name = client_name
+                    client.local = local
+                    client.save()
+
+                request_record = form.save(commit=False)
+
+                request_record.client = client
+                request_record.created_by = request.user
+
+                # If entered directly as completed
+                if request_record.status == RequestRecord.Status.COMPLETED:
+                    request_record.processed_by = request.user
+
+                request_record.save()
+
+                return redirect("request_list")
+
+    else:
+        form = RequestForm()
+
+    # Today's unfinished work
+    processing_requests = RequestRecord.objects.filter(
+        request_date=date.today(),
+        status=RequestRecord.Status.PROCESSING,
+    ).select_related(
+        "client",
+        "local",
+        "created_by",
+        "processed_by",
+    ).order_by(
+        "-created_at"
+    )
+
+    context = {
+        "form": form,
+        "processing_requests": processing_requests,
+        "processing_count": processing_requests.count(),
+    }
+
+    return render(
+        request,
+        "records/request_list.html",
+        context
+    )
+
+
+@login_required
+@permission_required(
+    "records.change_requestrecord",
+    raise_exception=True
+)
+def request_edit(request, pk):
+
+    request_record = get_object_or_404(
+        RequestRecord,
+        pk=pk
+    )
+
+    if request.method == "POST":
+        form = RequestForm(
+            request.POST,
+            instance=request_record
+        )
+
+        if form.is_valid():
+
+            account_number, client_name = (
+                form.cleaned_data["client_entry"]
+            )
+
+            local = form.cleaned_data["local"]
+
+            client = Client.objects.filter(
+                account_number=account_number
+            ).first()
+
+            if client is None:
+                client = Client.objects.create(
+                    account_number=account_number,
+                    client_name=client_name,
+                    local=local,
+                )
+            else:
+                client.client_name = client_name
+                client.local = local
+                client.save()
+
+            request_record = form.save(commit=False)
+            request_record.client = client
+
+            if request_record.status == RequestRecord.Status.COMPLETED:
+                request_record.processed_by = request.user
+            else:
+                request_record.processed_by = None
+
+            request_record.save()
+
+            return redirect("request_list")
+
+    else:
+        form = RequestForm(instance=request_record)
+
+    return render(
+        request,
+        "records/request_form.html",
+        {
+            "form": form,
+            "editing": True,
+            "request_record": request_record,
+        }
     )

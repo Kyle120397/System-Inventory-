@@ -51,4 +51,16 @@ urlpatterns = [
         name="reconnection_create"
     ),
 
+    path(
+    "requests/",
+    views.request_list,
+    name="request_list"
+    ),
+
+    path(
+        "requests/<int:pk>/edit/",
+        views.request_edit,
+        name="request_edit"
+    ),
+
 ]
