@@ -109,42 +109,43 @@ Activation | Activation Records
             </div>
         </form>
 
-        <div class="row g-3 mb-4">
+        <!-- Counter -->
+        <div class="row g-3 mb-4 activation-summary">
 
-        <div class="col-md-4">
-            <div class="card border-0 bg-light">
-                <div class="card-body py-3">
-                    <small class="text-muted">Total Entries</small>
-                    <h4 class="mb-0">
-                        {{ total_entries }}
-                    </h4>
+            <div class="col-md-4">
+                <div class="card border-0 bg-light">
+                    <div class="card-body py-3">
+                        <small class="text-muted">Total Entries</small>
+                        <h4 class="mb-0">
+                            {{ total_entries }}
+                        </h4>
+                    </div>
                 </div>
             </div>
-        </div>
 
-        <div class="col-md-4">
-            <div class="card border-0 bg-success-subtle">
-                <div class="card-body py-3">
-                    <small class="text-muted">Activated</small>
-                    <h4 class="mb-0">
-                        {{ total_activated }}
-                    </h4>
+            <div class="col-md-4">
+                <div class="card border-0 bg-success-subtle">
+                    <div class="card-body py-3">
+                        <small class="text-muted">Activated</small>
+                        <h4 class="mb-0">
+                            {{ total_activated }}
+                        </h4>
+                    </div>
                 </div>
             </div>
-        </div>
 
-        <div class="col-md-4">
-            <div class="card border-0 bg-warning-subtle">
-                <div class="card-body py-3">
-                    <small class="text-muted">Processing</small>
-                    <h4 class="mb-0">
-                        {{ total_processing }}
-                    </h4>
+            <div class="col-md-4">
+                <div class="card border-0 bg-warning-subtle">
+                    <div class="card-body py-3">
+                        <small class="text-muted">Processing</small>
+                        <h4 class="mb-0">
+                            {{ total_processing }}
+                        </h4>
+                    </div>
                 </div>
             </div>
-        </div>
 
-    </div>
+        </div>
 
 
         <!-- Activation Records Table -->
