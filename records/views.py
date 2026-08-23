@@ -3,8 +3,8 @@ from django.contrib.auth.decorators import login_required, permission_required
 from django.shortcuts import render, redirect, get_object_or_404
 from django.db.models import Q
 
-from .models import ActivationRecord, Local, Client
-from .forms import ActivationForm
+from .models import ActivationRecord, ReconnectionRecord, Local, Client
+from .forms import ActivationForm, ReconnectionForm
 
 @login_required
 def dashboard(request):
@@ -244,4 +244,119 @@ def activation_edit(request, pk):
             "editing": True,
             "activation": activation,
         }
+    )
+
+
+@login_required
+@permission_required(
+    "records.view_reconnectionrecord",
+    raise_exception=True
+)
+def reconnection_list(request):
+    selected_date = request.GET.get("date")
+    selected_local = request.GET.get("local")
+
+    reconnections = ReconnectionRecord.objects.all()
+
+    # Default to today's records
+    if selected_date:
+        reconnections = reconnections.filter(
+            reconnection_date=selected_date
+        )
+    else:
+        selected_date = date.today().isoformat()
+        reconnections = reconnections.filter(
+            reconnection_date=date.today()
+        )
+
+    # Local filter
+    if selected_local:
+        reconnections = reconnections.filter(
+            client__local_id=selected_local
+        )
+
+    reconnections = reconnections.order_by(
+        "-reconnection_date",
+        "-created_at"
+    )
+
+    locals = Local.objects.all().order_by("name")
+
+    context = {
+        "reconnections": reconnections,
+        "locals": locals,
+        "selected_date": selected_date,
+        "selected_local": selected_local,
+    }
+
+    return render(
+        request,
+        "records/reconnection_list.html",
+        context
+    )
+
+
+@login_required
+@permission_required(
+    "records.add_reconnectionrecord",
+    raise_exception=True
+)
+def reconnection_create(request):
+
+    if request.method == "POST":
+        form = ReconnectionForm(request.POST)
+
+        if form.is_valid():
+
+            account_number, client_name = (
+                form.cleaned_data["client_entry"]
+            )
+
+            local = form.cleaned_data["local"]
+            reconnection_date = form.cleaned_data[
+                "reconnection_date"
+            ]
+
+            client = Client.objects.filter(
+                account_number=account_number
+            ).first()
+
+            # Same account + same reconnection date = duplicate
+            if client and ReconnectionRecord.objects.filter(
+                client=client,
+                reconnection_date=reconnection_date
+            ).exists():
+
+                form.add_error(
+                    "client_entry",
+                    "This client already has a reconnection record "
+                    "for the selected date."
+                )
+
+            else:
+
+                # Create client if account doesn't exist yet
+                if client is None:
+                    client = Client.objects.create(
+                        account_number=account_number,
+                        client_name=client_name,
+                        local=local,
+                    )
+
+                reconnection = form.save(commit=False)
+
+                reconnection.client = client
+                reconnection.processed_by = request.user
+
+                reconnection.save()
+
+                return redirect("reconnection_list")
+
+    else:
+        form = ReconnectionForm()
+
+    return render(
+        request,
+        "records/reconnection_form.html",
+        {"form": form}
     )

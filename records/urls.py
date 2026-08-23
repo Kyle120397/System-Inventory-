@@ -39,4 +39,16 @@ urlpatterns = [
     name="activation_edit"
     ),
 
+    path(
+    "reconnection/",
+    views.reconnection_list,
+    name="reconnection_list"
+    ),
+
+    path(
+        "reconnection/add/",
+        views.reconnection_create,
+        name="reconnection_create"
+    ),
+
 ]
