@@ -1,6 +1,7 @@
 from datetime import date
 from django.contrib.auth.decorators import login_required, permission_required
 from django.shortcuts import render, redirect, get_object_or_404
+from django.db.models import Q
 
 from .models import ActivationRecord, Local, Client
 from .forms import ActivationForm
@@ -17,8 +18,13 @@ def dashboard(request):
 def activation_list(request):
     selected_date = request.GET.get("date")
     selected_local = request.GET.get("local")
+    selected_search = request.GET.get("search", "").strip()
+    selected_sort = request.GET.get("sort", "")
+    selected_direction = request.GET.get("direction", "asc")
 
     activations = ActivationRecord.objects.all()
+
+    
 
     # Default to today's records
     if selected_date:
@@ -37,18 +43,61 @@ def activation_list(request):
             client__local_id=selected_local
         )
 
-    activations = activations.order_by(
-        "-activation_date",
-        "-created_at"
-    )
+    if selected_search:
+        activations = activations.filter(
+            Q(client__account_number__icontains=selected_search) |
+            Q(client__client_name__icontains=selected_search)
+        )
+
+    total_entries = activations.count()
+
+    total_activated = activations.filter(
+        status="activated"
+    ).count()
+
+    total_processing = activations.filter(
+        status="processing"
+    ).count()
+
+    
+    # Sorting
+    sort_fields = {
+        "status": "status",
+        "processed_by": "processed_by__username",
+    }
+
+    if selected_sort in sort_fields:
+        sort_field = sort_fields[selected_sort]
+
+        if selected_direction == "desc":
+            sort_field = f"-{sort_field}"
+
+        activations = activations.order_by(
+            sort_field,
+            "-created_at"
+        )
+
+    else:
+        # Default sorting
+        activations = activations.order_by(
+            "-activation_date",
+            "-created_at"
+        )
 
     locals = Local.objects.all().order_by("name")
 
     context = {
-        "activations": activations,
-        "locals": locals,
-        "selected_date": selected_date,
-        "selected_local": selected_local,
+    "activations": activations,
+    "locals": locals,
+    "selected_date": selected_date,
+    "selected_local": selected_local,
+    "selected_search": selected_search,
+    "selected_sort": selected_sort,
+    "selected_direction": selected_direction,
+
+    "total_entries": total_entries,
+    "total_activated": total_activated,
+    "total_processing": total_processing,
     }
 
     return render(
