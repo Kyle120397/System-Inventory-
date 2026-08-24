@@ -7,26 +7,20 @@ Activation | Activation Records
 {% block content %}
 
 <div class="d-flex justify-content-between align-items-center">
-  <div>
-    <h2>Activation</h2>
-    <p class="text-muted">Client Activation Records</p>
-  </div>
+    <div>
+        <h2>Activation</h2>
+        <p class="text-muted">Client Activation Records</p>
+    </div>
 
-  <!-- Wrap both buttons together inside a flex container -->
-  <div class="d-flex gap-2 no-print">
-    {% if perms.records.add_activationrecord %}
-        <a href="{% url 'activation_create' %}" class="btn btn-primary">
-            + Add Activation
-        </a>
-    {% endif %}
-    <button
-      type="button"
-      class="btn btn-outline-secondary"
-      onclick="window.print()"
-    >
-      Print / PDF
-    </button>
-  </div>
+    <div class="no-print">
+        <button
+            type="button"
+            class="btn btn-outline-secondary"
+            onclick="window.print()"
+        >
+            Print / PDF
+        </button>
+    </div>
 </div>
 
 
@@ -192,7 +186,7 @@ Activation | Activation Records
                                 {% endif %}
                             </a>
                         </th>
-                        {% if perms.records.change_activationrecord %}
+                        {% if perms.records.change_requestrecord %}
                             <th class="no-print">Actions</th>
                         {% endif %}
                     </tr>
@@ -203,12 +197,12 @@ Activation | Activation Records
                     {% for activation in activations %}
 
                     <tr>
-                        <td>{{ activation.activation_date }}</td>
+                        <td>{{ activation.request_date }}</td>
                         <td>{{ activation.client.account_number }}</td>
                         <td>{{ activation.client.client_name }}</td>
-                        <td>{{ activation.client.local }}</td>
+                        <td>{{ activation.local }}</td>
                         <td>
-                            {% if activation.status == "activated" %}
+                            {% if activation.status == "completed" %}
                                 <span class="badge bg-success">
                                     Activated
                                 </span>
@@ -222,22 +216,21 @@ Activation | Activation Records
                         </td>
                         <td>{{ activation.remarks|default:"-" }}</td>
                         <td>{{ activation.processed_by|default:"-" }}</td>
-                            {% if perms.records.change_activationrecord %}
-                            <td class="no-print">
-                                <a
-                                    href="{% url 'activation_edit' activation.id %}"
-                                    class="btn btn-sm btn-outline-primary"
-                                >
-                                    {% if activation.status == "processing" %}
-                                        Continue
-                                    {% else %}
-                                        Edit
-                                    {% endif %}
-                                </a>
-                            </td>
+                        {% if perms.records.change_requestrecord %}
+                        <td class="no-print">
+                            <a
+                                href="{% url 'request_edit' activation.id %}"
+                                class="btn btn-sm btn-outline-primary"
+                            >
+                                {% if activation.status == "processing" %}
+                                    Continue
+                                {% else %}
+                                    Edit
+                                {% endif %}
+                            </a>
+                        </td>
                         {% endif %}
-                        </tr>
-
+                    </tr>
                     {% empty %}
 
                     <tr>

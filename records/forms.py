@@ -198,7 +198,7 @@ class RequestForm(forms.ModelForm):
         widget=forms.TextInput(
             attrs={
                 "class": "form-control",
-                "placeholder": "492880 - NEMIA MARTINEZ PEDROZA",
+                "placeholder": "ID - Account Name",
                 "autocomplete": "off",
             }
         ),
@@ -275,7 +275,7 @@ class RequestForm(forms.ModelForm):
 
         if " - " not in value:
             raise forms.ValidationError(
-                "Use this format: 492880 - NEMIA MARTINEZ PEDROZA"
+                "Use this format: ID - Account Name"
             )
 
         account_number, client_name = value.split(" - ", 1)

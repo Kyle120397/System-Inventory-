@@ -5,6 +5,7 @@ from . import views
 
 urlpatterns = [
 
+    # Authentication
     path(
         "login/",
         auth_views.LoginView.as_view(
@@ -18,43 +19,19 @@ urlpatterns = [
         auth_views.LogoutView.as_view(),
         name="logout"
     ),
-    
-    path("", views.dashboard, name="dashboard"),
 
+    # Dashboard
     path(
-        "activation/",
-        views.activation_list,
-        name="activation_list"
+        "",
+        views.dashboard,
+        name="dashboard"
     ),
 
+    # Requests
     path(
-        "activation/add/",
-        views.activation_create,
-        name="activation_create"
-    ),
-
-    path(
-    "activation/<int:pk>/edit/",
-    views.activation_edit,
-    name="activation_edit"
-    ),
-
-    path(
-    "reconnection/",
-    views.reconnection_list,
-    name="reconnection_list"
-    ),
-
-    path(
-        "reconnection/add/",
-        views.reconnection_create,
-        name="reconnection_create"
-    ),
-
-    path(
-    "requests/",
-    views.request_list,
-    name="request_list"
+        "requests/",
+        views.request_list,
+        name="request_list"
     ),
 
     path(
@@ -63,4 +40,16 @@ urlpatterns = [
         name="request_edit"
     ),
 
+    # Record Lists
+    path(
+        "activation/",
+        views.activation_list,
+        name="activation_list"
+    ),
+
+    path(
+        "reconnection/",
+        views.reconnection_list,
+        name="reconnection_list"
+    ),
 ]

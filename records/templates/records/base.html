@@ -105,22 +105,26 @@
             }
 
             /* Keep counters beside each other when printing */
-            .activation-summary {
+            .activation-summary,
+            .reconnection-summary {
                 display: flex !important;
                 flex-wrap: nowrap !important;
                 margin: 15px 0 20px 0 !important;
             }
 
-            .activation-summary > div {
+            .activation-summary > div,
+            .reconnection-summary > div {
                 width: 33.333% !important;
                 flex: 0 0 33.333% !important;
             }
 
-            .activation-summary .card-body {
+            .activation-summary .card-body,
+            .reconnection-summary .card-body {
                 padding: 8px 16px !important;
             }
 
-            .activation-summary h4 {
+            .activation-summary h4,
+            .reconnection-summary h4 {
                 margin: 0 !important;
             }
 
