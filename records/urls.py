@@ -62,4 +62,9 @@ urlpatterns = [
         views.disconnection_list,
         name="disconnection_list"
     ),
+    path(
+        "settings/",
+        views.settings_page,
+        name="settings"
+    ),
 ]

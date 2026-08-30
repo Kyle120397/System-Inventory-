@@ -1,5 +1,6 @@
 from django.core.exceptions import PermissionDenied
 from datetime import date
+from django.contrib.auth.models import User, Group
 from django.contrib.auth.decorators import login_required, permission_required
 from django.shortcuts import render, redirect, get_object_or_404
 from django.db.models import Q
@@ -622,5 +623,31 @@ def disconnection_list(request):
     return render(
         request,
         "records/disconnection_list.html",
+        context
+    )
+
+@login_required
+def settings_page(request):
+
+    users = (
+        User.objects
+        .prefetch_related("groups")
+        .order_by("username")
+    )
+
+    groups = (
+        Group.objects
+        .prefetch_related("user_set")
+        .order_by("name")
+    )
+
+    context = {
+        "users": users,
+        "groups": groups,
+    }
+
+    return render(
+        request,
+        "records/settings.html",
         context
     )
