@@ -113,6 +113,20 @@ main,
     color: #7192ad !important;
 }
 
+.dashboard-card-link {
+    display: block;
+    height: 100%;
+    text-decoration: none;
+    color: inherit;
+}
+
+.dashboard-card-link .card {
+    cursor: pointer;
+}
+
+.dashboard-card-link:hover {
+    color: inherit;
+}
 
 /* =========================================
    CYBER CARDS
@@ -439,6 +453,15 @@ main,
 <!-- =========================================
      TODAY'S SUMMARY
 ========================================= -->
+<div class="d-flex justify-content-between align-items-center mb-2">
+    <h6 class="mb-0 text-white">
+        Today's Overview
+    </h6>
+
+    <small style="color:#7192ad;">
+        {{ today|date:"F j, Y" }}
+    </small>
+</div>
 
 <div class="row g-3 mb-4">
 
@@ -447,21 +470,28 @@ main,
 
     <div class="col-md-4 col-xl-2">
 
-        <div class="card shadow-sm h-100">
+        <a
+            href="{% url 'request_list' %}"
+            class="dashboard-card-link"
+        >
 
-            <div class="card-body">
+            <div class="card shadow-sm h-100">
 
-                <small class="text-muted">
-                    Requests Today
-                </small>
+                <div class="card-body">
 
-                <h3 class="mb-0">
-                    {{ total_today }}
-                </h3>
+                    <small class="text-muted">
+                        Requests Today
+                    </small>
+
+                    <h3 class="mb-0">
+                        {{ total_today }}
+                    </h3>
+
+                </div>
 
             </div>
 
-        </div>
+        </a>
 
     </div>
 
@@ -471,22 +501,26 @@ main,
 
     <div class="col-md-4 col-xl-2">
 
-        <div class="card shadow-sm h-100">
+        <a
+            href="{% url 'activation_list' %}"
+            class="dashboard-card-link"
+        >
+            <div class="card shadow-sm h-100">
 
-            <div class="card-body">
+                <div class="card-body">
 
-                <small class="text-muted">
-                    Activations
-                </small>
+                    <small class="text-muted">
+                        Activations
+                    </small>
 
-                <h3 class="mb-0">
-                    {{ activations_today }}
-                </h3>
+                    <h3 class="mb-0">
+                        {{ activations_today }}
+                    </h3>
+
+                </div>
 
             </div>
-
-        </div>
-
+        </a>
     </div>
 
 
@@ -495,22 +529,26 @@ main,
 
     <div class="col-md-4 col-xl-2">
 
-        <div class="card shadow-sm h-100">
+        <a
+            href="{% url 'reconnection_list' %}"
+            class="dashboard-card-link"
+        >
+            <div class="card shadow-sm h-100">
 
-            <div class="card-body">
+                <div class="card-body">
 
-                <small class="text-muted">
-                    Reconnections
-                </small>
+                    <small class="text-muted">
+                        Reconnections
+                    </small>
 
-                <h3 class="mb-0">
-                    {{ reconnections_today }}
-                </h3>
+                    <h3 class="mb-0">
+                        {{ reconnections_today }}
+                    </h3>
+
+                </div>
 
             </div>
-
-        </div>
-
+        </a>
     </div>
 
 
@@ -519,22 +557,26 @@ main,
 
     <div class="col-md-4 col-xl-2">
 
-        <div class="card shadow-sm h-100">
+        <a
+            href="{% url 'change_plan_list' %}"
+            class="dashboard-card-link"
+        >
+            <div class="card shadow-sm h-100">
 
-            <div class="card-body">
+                <div class="card-body">
 
-                <small class="text-muted">
-                    Change Plans
-                </small>
+                    <small class="text-muted">
+                        Change Plans
+                    </small>
 
-                <h3 class="mb-0">
-                    {{ change_plans_today }}
-                </h3>
+                    <h3 class="mb-0">
+                        {{ change_plans_today }}
+                    </h3>
+
+                </div>
 
             </div>
-
-        </div>
-
+        </a>
     </div>
 
 
@@ -542,23 +584,26 @@ main,
     <!-- DISCONNECTIONS -->
 
     <div class="col-md-4 col-xl-2">
+        <a
+            href="{% url 'disconnection_list' %}"
+            class="dashboard-card-link"
+        >
+            <div class="card shadow-sm h-100">
 
-        <div class="card shadow-sm h-100">
+                <div class="card-body">
 
-            <div class="card-body">
+                    <small class="text-muted">
+                        Disconnections
+                    </small>
 
-                <small class="text-muted">
-                    Disconnections
-                </small>
+                    <h3 class="mb-0">
+                        {{ disconnections_today }}
+                    </h3>
 
-                <h3 class="mb-0">
-                    {{ disconnections_today }}
-                </h3>
+                </div>
 
             </div>
-
-        </div>
-
+        </a>
     </div>
 
 
@@ -567,23 +612,27 @@ main,
 
     <div class="col-md-4 col-xl-2">
 
-        <div class="card shadow-sm border-warning h-100">
+        <a
+            href="{% url 'request_list' %}"
+            class="dashboard-card-link"
+        >
+            <div class="card shadow-sm border-warning h-100">
 
-            <div class="card-body">
+                <div class="card-body">
 
-                <small class="text-muted">
-                    Outstanding
-                </small>
+                    <small class="text-muted">
+                        Outstanding Processing
+                    </small>
 
-                <h3 class="mb-0 text-warning">
+                    <h3 class="mb-0 text-warning">
 
-                    {{ processing_total }}
+                        {{ processing_total }}
 
-                </h3>
+                    </h3>
 
+                </div>
             </div>
-
-        </div>
+        </a>
 
     </div>
 
@@ -609,7 +658,7 @@ main,
                 </h5>
 
                 <small class="text-muted">
-                    Latest client requests
+                    Latest 10 client requests
                 </small>
 
             </div>
@@ -700,14 +749,31 @@ main,
 
 
                         <td>
-
                             {% if item.status == "completed" %}
 
                                 <span class="badge bg-success">
 
                                     <i class="bi bi-check-circle me-1"></i>
 
-                                    Completed
+                                    {% if item.request_type == "activation" %}
+                                        Activated
+
+                                    {% elif item.request_type == "reconnection" %}
+                                        Reconnected
+
+                                    {% elif item.request_type == "upgrade" %}
+                                        Upgraded
+
+                                    {% elif item.request_type == "downgrade" %}
+                                        Downgraded
+
+                                    {% elif item.request_type == "disconnection" %}
+                                        Disconnected
+
+                                    {% else %}
+                                        Completed
+
+                                    {% endif %}
 
                                 </span>
 
@@ -722,7 +788,6 @@ main,
                                 </span>
 
                             {% endif %}
-
                         </td>
 
 
