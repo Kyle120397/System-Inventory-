@@ -425,3 +425,111 @@ def request_edit(request, pk):
             "request_record": request_record,
         }
     )
+
+@login_required
+@permission_required(
+    "records.view_requestrecord",
+    raise_exception=True
+)
+def change_plan_list(request):
+    selected_date = request.GET.get("date")
+    selected_local = request.GET.get("local")
+    selected_search = request.GET.get("search", "").strip()
+    selected_sort = request.GET.get("sort", "")
+    selected_direction = request.GET.get("direction", "asc")
+
+    change_plans = RequestRecord.objects.filter(
+        request_type__in=[
+            RequestRecord.RequestType.UPGRADE,
+            RequestRecord.RequestType.DOWNGRADE,
+        ]
+    )
+
+    # Default to today's records
+    if selected_date:
+        change_plans = change_plans.filter(
+            request_date=selected_date
+        )
+    else:
+        selected_date = date.today().isoformat()
+        change_plans = change_plans.filter(
+            request_date=date.today()
+        )
+
+    # Local filter
+    if selected_local:
+        change_plans = change_plans.filter(
+            local_id=selected_local
+        )
+
+    # Account / Client search
+    if selected_search:
+        change_plans = change_plans.filter(
+            Q(client__account_number__icontains=selected_search) |
+            Q(client__client_name__icontains=selected_search)
+        )
+
+    # Counters
+    total_entries = change_plans.count()
+
+    total_upgraded = change_plans.filter(
+        request_type=RequestRecord.RequestType.UPGRADE,
+        status=RequestRecord.Status.COMPLETED,
+    ).count()
+
+    total_downgraded = change_plans.filter(
+        request_type=RequestRecord.RequestType.DOWNGRADE,
+        status=RequestRecord.Status.COMPLETED,
+    ).count()
+
+    total_processing = change_plans.filter(
+        status=RequestRecord.Status.PROCESSING
+    ).count()
+
+    # Sorting
+    sort_fields = {
+        "type": "request_type",
+        "status": "status",
+        "processed_by": "processed_by__username",
+    }
+
+    if selected_sort in sort_fields:
+        sort_field = sort_fields[selected_sort]
+
+        if selected_direction == "desc":
+            sort_field = f"-{sort_field}"
+
+        change_plans = change_plans.order_by(
+            sort_field,
+            "-created_at"
+        )
+
+    else:
+        change_plans = change_plans.order_by(
+            "-request_date",
+            "-created_at"
+        )
+
+    locals = Local.objects.all().order_by("name")
+
+    context = {
+        "change_plans": change_plans,
+        "locals": locals,
+
+        "selected_date": selected_date,
+        "selected_local": selected_local,
+        "selected_search": selected_search,
+        "selected_sort": selected_sort,
+        "selected_direction": selected_direction,
+
+        "total_entries": total_entries,
+        "total_upgraded": total_upgraded,
+        "total_downgraded": total_downgraded,
+        "total_processing": total_processing,
+    }
+
+    return render(
+        request,
+        "records/change_plan_list.html",
+        context
+    )

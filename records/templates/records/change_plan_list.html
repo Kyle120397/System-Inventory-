@@ -1,0 +1,408 @@
+{% extends "records/base.html" %}
+
+{% block title %}
+Change Plan | Activation Records
+{% endblock %}
+
+{% block content %}
+
+<!-- Header -->
+<div class="d-flex justify-content-between align-items-center mb-4">
+
+    <div>
+        <h2>Change Plan</h2>
+        <p class="text-muted mb-0">
+            Client upgrade and downgrade records
+        </p>
+    </div>
+
+    <div class="no-print">
+        <button
+            type="button"
+            class="btn btn-outline-secondary"
+            onclick="window.print()"
+        >
+            Print / PDF
+        </button>
+    </div>
+
+</div>
+
+
+<div class="card shadow-sm">
+
+    <div class="card-body">
+
+        <!-- Filters -->
+        <form method="GET" class="row g-3 mb-4 no-print">
+
+            <!-- Search -->
+            <div class="col-md-3">
+                <label class="form-label">
+                    Account / Client
+                </label>
+
+                <input
+                    type="text"
+                    name="search"
+                    class="form-control"
+                    placeholder="ID or Account Name"
+                    value="{{ selected_search }}"
+                >
+            </div>
+
+
+            <!-- Date -->
+            <div class="col-md-3">
+                <label class="form-label">
+                    Date
+                </label>
+
+                <input
+                    type="date"
+                    name="date"
+                    class="form-control"
+                    value="{{ selected_date }}"
+                >
+            </div>
+
+
+            <!-- Local -->
+            <div class="col-md-3">
+                <label class="form-label">
+                    Local
+                </label>
+
+                <select
+                    name="local"
+                    class="form-select"
+                >
+
+                    <option value="">
+                        All Locals
+                    </option>
+
+                    {% for local in locals %}
+
+                        <option
+                            value="{{ local.id }}"
+                            {% if selected_local == local.id|stringformat:"s" %}
+                                selected
+                            {% endif %}
+                        >
+                            {{ local.name }}
+                        </option>
+
+                    {% endfor %}
+
+                </select>
+            </div>
+
+
+            <!-- Buttons -->
+            <div class="col-md-3 d-flex align-items-end gap-2">
+
+                <button
+                    type="submit"
+                    class="btn btn-primary flex-grow-1"
+                >
+                    Filter
+                </button>
+
+                <a
+                    href="{% url 'change_plan_list' %}"
+                    class="btn btn-outline-secondary"
+                >
+                    Clear
+                </a>
+
+            </div>
+
+        </form>
+
+
+        <!-- Counters -->
+        <div class="row g-3 mb-4 change-plan-summary">
+
+            <div class="col-md-3">
+                <div class="card border-0 bg-light h-100">
+                    <div class="card-body py-3">
+                        <small class="text-muted">
+                            Total Entries
+                        </small>
+
+                        <h4 class="mb-0">
+                            {{ total_entries }}
+                        </h4>
+                    </div>
+                </div>
+            </div>
+
+
+            <div class="col-md-3">
+                <div class="card border-0 bg-success-subtle h-100">
+                    <div class="card-body py-3">
+                        <small class="text-muted">
+                            Upgraded
+                        </small>
+
+                        <h4 class="mb-0">
+                            {{ total_upgraded }}
+                        </h4>
+                    </div>
+                </div>
+            </div>
+
+
+            <div class="col-md-3">
+                <div class="card border-0 bg-info-subtle h-100">
+                    <div class="card-body py-3">
+                        <small class="text-muted">
+                            Downgraded
+                        </small>
+
+                        <h4 class="mb-0">
+                            {{ total_downgraded }}
+                        </h4>
+                    </div>
+                </div>
+            </div>
+
+
+            <div class="col-md-3">
+                <div class="card border-0 bg-warning-subtle h-100">
+                    <div class="card-body py-3">
+                        <small class="text-muted">
+                            Processing
+                        </small>
+
+                        <h4 class="mb-0">
+                            {{ total_processing }}
+                        </h4>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+
+        <!-- Table -->
+        <div class="table-responsive">
+
+            <table class="table table-hover align-middle">
+
+                <thead>
+                    <tr>
+
+                        <th>Date</th>
+
+                        <th>Account</th>
+
+                        <th>Client</th>
+
+                        <th>Local</th>
+
+
+                        <!-- Sort by Change Type -->
+                        <th>
+                            <a
+                                class="text-dark text-decoration-none"
+                                href="?search={{ selected_search|urlencode }}&date={{ selected_date }}&local={{ selected_local }}&sort=type&direction={% if selected_sort == 'type' and selected_direction == 'asc' %}desc{% else %}asc{% endif %}"
+                            >
+                                Change
+
+                                {% if selected_sort == "type" %}
+                                    {% if selected_direction == "asc" %}
+                                        ▲
+                                    {% else %}
+                                        ▼
+                                    {% endif %}
+                                {% endif %}
+
+                            </a>
+                        </th>
+
+
+                        <!-- Sort by Status -->
+                        <th>
+                            <a
+                                class="text-dark text-decoration-none"
+                                href="?search={{ selected_search|urlencode }}&date={{ selected_date }}&local={{ selected_local }}&sort=status&direction={% if selected_sort == 'status' and selected_direction == 'asc' %}desc{% else %}asc{% endif %}"
+                            >
+                                Status
+
+                                {% if selected_sort == "status" %}
+                                    {% if selected_direction == "asc" %}
+                                        ▲
+                                    {% else %}
+                                        ▼
+                                    {% endif %}
+                                {% endif %}
+
+                            </a>
+                        </th>
+
+                        <th>Remarks</th>
+
+
+                        <!-- Sort by Processed By -->
+                        <th>
+                            <a
+                                class="text-dark text-decoration-none"
+                                href="?search={{ selected_search|urlencode }}&date={{ selected_date }}&local={{ selected_local }}&sort=processed_by&direction={% if selected_sort == 'processed_by' and selected_direction == 'asc' %}desc{% else %}asc{% endif %}"
+                            >
+                                Processed By
+
+                                {% if selected_sort == "processed_by" %}
+                                    {% if selected_direction == "asc" %}
+                                        ▲
+                                    {% else %}
+                                        ▼
+                                    {% endif %}
+                                {% endif %}
+
+                            </a>
+                        </th>
+
+
+                        {% if perms.records.change_requestrecord %}
+                            <th class="no-print">
+                                Actions
+                            </th>
+                        {% endif %}
+
+                    </tr>
+                </thead>
+
+
+                <tbody>
+
+                    {% for change in change_plans %}
+
+                    <tr>
+
+                        <td>
+                            {{ change.request_date }}
+                        </td>
+
+                        <td>
+                            {{ change.client.account_number }}
+                        </td>
+
+                        <td>
+                            {{ change.client.client_name }}
+                        </td>
+
+                        <td>
+                            {{ change.local }}
+                        </td>
+
+
+                        <!-- Change Type -->
+                        <td>
+
+                            {% if change.request_type == "upgrade" %}
+
+                                <span class="badge bg-primary">
+                                    Upgrade
+                                </span>
+
+                            {% elif change.request_type == "downgrade" %}
+
+                                <span class="badge bg-info text-dark">
+                                    Downgrade
+                                </span>
+
+                            {% endif %}
+
+                        </td>
+
+
+                        <!-- Status -->
+                        <td>
+
+                            {% if change.status == "completed" %}
+
+                                {% if change.request_type == "upgrade" %}
+
+                                    <span class="badge bg-success">
+                                        Upgraded
+                                    </span>
+
+                                {% elif change.request_type == "downgrade" %}
+
+                                    <span class="badge bg-success">
+                                        Downgraded
+                                    </span>
+
+                                {% endif %}
+
+                            {% elif change.status == "processing" %}
+
+                                <span class="badge bg-warning text-dark">
+                                    Processing
+                                </span>
+
+                            {% endif %}
+
+                        </td>
+
+
+                        <td>
+                            {{ change.remarks|default:"-" }}
+                        </td>
+
+
+                        <td>
+                            {{ change.processed_by|default:change.created_by|default:"-" }}
+                        </td>
+
+
+                        {% if perms.records.change_requestrecord %}
+
+                            <td class="no-print">
+
+                                <a
+                                    href="{% url 'request_edit' change.id %}"
+                                    class="btn btn-sm btn-outline-primary"
+                                >
+
+                                    {% if change.status == "processing" %}
+                                        Continue
+                                    {% else %}
+                                        Edit
+                                    {% endif %}
+
+                                </a>
+
+                            </td>
+
+                        {% endif %}
+
+                    </tr>
+
+
+                    {% empty %}
+
+                    <tr>
+                        <td
+                            colspan="9"
+                            class="text-center text-muted py-4"
+                        >
+                            No change plan records found.
+                        </td>
+                    </tr>
+
+                    {% endfor %}
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+    </div>
+
+</div>
+
+{% endblock %}

@@ -136,6 +136,24 @@
                 size: landscape;
                 margin: 12mm;
             }
+            .change-plan-summary {
+                display: flex !important;
+                flex-wrap: nowrap !important;
+                margin: 15px 0 20px 0 !important;
+            }
+
+            .change-plan-summary > div {
+                width: 25% !important;
+                flex: 0 0 25% !important;
+            }
+
+            .change-plan-summary .card-body {
+                padding: 8px 12px !important;
+            }
+
+            .change-plan-summary h4 {
+                margin: 0 !important;
+            }
         }
     </style>
 </head>
@@ -183,7 +201,7 @@
             <span class="sidebar-label">Reconnection</span>
         </a>
 
-        <a href="#">
+        <a href="{% url 'change_plan_list' %}">
             <span class="sidebar-label">Change Plan</span>
         </a>
 
