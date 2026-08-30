@@ -53,8 +53,13 @@ urlpatterns = [
         name="reconnection_list"
     ),
     path(
-    "change-plan/",
-    views.change_plan_list,
-    name="change_plan_list"
+        "change-plan/",
+        views.change_plan_list,
+        name="change_plan_list"
+    ),
+    path(
+        "disconnection/",
+        views.disconnection_list,
+        name="disconnection_list"
     ),
 ]

@@ -533,3 +533,94 @@ def change_plan_list(request):
         "records/change_plan_list.html",
         context
     )
+
+@login_required
+@permission_required(
+    "records.view_requestrecord",
+    raise_exception=True
+)
+def disconnection_list(request):
+    selected_date = request.GET.get("date")
+    selected_local = request.GET.get("local")
+    selected_search = request.GET.get("search", "").strip()
+    selected_sort = request.GET.get("sort", "")
+    selected_direction = request.GET.get("direction", "asc")
+
+    disconnections = RequestRecord.objects.filter(
+        request_type=RequestRecord.RequestType.DISCONNECTION
+    )
+
+    if selected_date:
+        disconnections = disconnections.filter(
+            request_date=selected_date
+        )
+    else:
+        selected_date = date.today().isoformat()
+        disconnections = disconnections.filter(
+            request_date=date.today()
+        )
+
+    if selected_local:
+        disconnections = disconnections.filter(
+            local_id=selected_local
+        )
+
+    if selected_search:
+        disconnections = disconnections.filter(
+            Q(client__account_number__icontains=selected_search) |
+            Q(client__client_name__icontains=selected_search)
+        )
+
+    total_entries = disconnections.count()
+
+    total_disconnected = disconnections.filter(
+        status=RequestRecord.Status.COMPLETED
+    ).count()
+
+    total_processing = disconnections.filter(
+        status=RequestRecord.Status.PROCESSING
+    ).count()
+
+    sort_fields = {
+        "status": "status",
+        "processed_by": "processed_by__username",
+    }
+
+    if selected_sort in sort_fields:
+        sort_field = sort_fields[selected_sort]
+
+        if selected_direction == "desc":
+            sort_field = f"-{sort_field}"
+
+        disconnections = disconnections.order_by(
+            sort_field,
+            "-created_at"
+        )
+
+    else:
+        disconnections = disconnections.order_by(
+            "-request_date",
+            "-created_at"
+        )
+
+    locals = Local.objects.all().order_by("name")
+
+    context = {
+        "disconnections": disconnections,
+        "locals": locals,
+        "selected_date": selected_date,
+        "selected_local": selected_local,
+        "selected_search": selected_search,
+        "selected_sort": selected_sort,
+        "selected_direction": selected_direction,
+
+        "total_entries": total_entries,
+        "total_disconnected": total_disconnected,
+        "total_processing": total_processing,
+    }
+
+    return render(
+        request,
+        "records/disconnection_list.html",
+        context
+    )

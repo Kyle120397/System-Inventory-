@@ -154,6 +154,24 @@
             .change-plan-summary h4 {
                 margin: 0 !important;
             }
+            .disconnection-summary {
+                display: flex !important;
+                flex-wrap: nowrap !important;
+                margin: 15px 0 20px 0 !important;
+            }
+
+            .disconnection-summary > div {
+                width: 33.333% !important;
+                flex: 0 0 33.333% !important;
+            }
+
+            .disconnection-summary .card-body {
+                padding: 8px 16px !important;
+            }
+
+            .disconnection-summary h4 {
+                margin: 0 !important;
+            }
         }
     </style>
 </head>
@@ -205,7 +223,7 @@
             <span class="sidebar-label">Change Plan</span>
         </a>
 
-        <a href="#">
+        <a href="{% url 'disconnection_list' %}">
             <span class="sidebar-label">Disconnections</span>
         </a>
 
