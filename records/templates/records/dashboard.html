@@ -241,56 +241,101 @@ main,
 /* =========================================
    TABLE
 ========================================= */
+/* =========================================
+   MAKE TABLE MATCH CYBER BACKGROUND
+========================================= */
 
 .table {
-    color: #d7e9f7;
+    --bs-table-bg: transparent !important;
+    --bs-table-color: #b8d1e5 !important;
+
+    background: transparent !important;
+
+    color: #b8d1e5 !important;
 
     margin-bottom: 0;
 }
 
 
-.table thead {
-    background:
-        rgba(0, 174, 255, 0.08);
-}
+/* Table header */
 
-
+.table thead,
+.table thead tr,
 .table thead th {
-    color: #62caff;
+    background: rgba(2, 20, 40, 0.55) !important;
 
-    font-size: 11px;
+    color: #42c4ff !important;
 
-    text-transform: uppercase;
-
-    letter-spacing: 0.8px;
-
-    border-bottom:
-        1px solid rgba(0, 174, 255, 0.20);
+    border-color: rgba(0, 174, 255, 0.18) !important;
 }
 
 
+/* Table body */
+
+.table tbody,
+.table tbody tr,
 .table tbody td {
-    color: #c5d8e7;
+    background: transparent !important;
 
-    border-color:
-        rgba(255, 255, 255, 0.05);
+    color: #b8d1e5 !important;
 
-    font-size: 13px;
+    border-color: rgba(0, 174, 255, 0.08) !important;
 }
 
 
-/* =========================================
-   TABLE HOVER
-========================================= */
+/* Hover effect */
 
-.table-hover tbody tr:hover {
-    background:
-        rgba(0, 174, 255, 0.07);
+.table-hover > tbody > tr:hover > * {
+    --bs-table-hover-bg: rgba(0, 174, 255, 0.06) !important;
 
-    color: #ffffff;
+    --bs-table-hover-color: #e5f7ff !important;
+
+    background: rgba(0, 174, 255, 0.06) !important;
+
+    color: #e5f7ff !important;
 }
 
 
+/* Account numbers */
+
+.table tbody td strong {
+    color: #c5dff0 !important;
+}
+
+
+/* Date */
+
+.table tbody td:first-child {
+    color: #91b4ca !important;
+}
+
+
+/* Client */
+
+.table tbody td:nth-child(3) {
+    color: #bdd5e5 !important;
+}
+
+
+/* Request */
+
+.table tbody td:nth-child(4) {
+    color: #91c2da !important;
+}
+
+
+/* Local */
+
+.table tbody td:nth-child(5) {
+    color: #91c2da !important;
+}
+
+
+/* Processed by */
+
+.table tbody td:last-child {
+    color: #88a8bc !important;
+}
 /* =========================================
    BUTTON
 ========================================= */
