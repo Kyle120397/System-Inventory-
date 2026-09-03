@@ -52,4 +52,19 @@ urlpatterns = [
         views.reconnection_list,
         name="reconnection_list"
     ),
+    path(
+        "change-plan/",
+        views.change_plan_list,
+        name="change_plan_list"
+    ),
+    path(
+        "disconnection/",
+        views.disconnection_list,
+        name="disconnection_list"
+    ),
+    path(
+        "settings/",
+        views.settings_page,
+        name="settings"
+    ),
 ]

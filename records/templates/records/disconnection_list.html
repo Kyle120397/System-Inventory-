@@ -1,0 +1,119 @@
+```html
+<style>
+    /* Cyber Tech Background */
+    body {
+        background:
+            radial-gradient(circle at 20% 20%, rgba(0, 174, 255, 0.12), transparent 30%),
+            radial-gradient(circle at 80% 80%, rgba(0, 102, 255, 0.15), transparent 30%),
+            linear-gradient(135deg, #061426, #0b1f3a, #061426);
+
+        color: #eaf6ff;
+        min-height: 100vh;
+    }
+
+    /* Subtle tech grid */
+    body::before {
+        content: "";
+        position: fixed;
+        inset: 0;
+        background-image:
+            linear-gradient(rgba(0, 174, 255, 0.04) 1px, transparent 1px),
+            linear-gradient(90deg, rgba(0, 174, 255, 0.04) 1px, transparent 1px);
+        background-size: 40px 40px;
+        pointer-events: none;
+        z-index: -1;
+    }
+
+    /* Main cards */
+    .card {
+        background: rgba(10, 30, 55, 0.92);
+        border: 1px solid rgba(0, 174, 255, 0.18);
+        border-radius: 14px;
+        color: #eaf6ff;
+        box-shadow: 0 8px 30px rgba(0, 0, 0, 0.25);
+    }
+
+    /* Page heading */
+    h2 {
+        color: #ffffff;
+        font-weight: 700;
+        letter-spacing: 0.5px;
+    }
+
+    .text-muted {
+        color: #9db6ca !important;
+    }
+
+    /* Form controls */
+    .form-control,
+    .form-select {
+        background: #0b2038;
+        border: 1px solid #28506e;
+        color: #ffffff;
+        border-radius: 8px;
+    }
+
+    .form-control:focus,
+    .form-select:focus {
+        background: #0b2038;
+        color: #ffffff;
+        border-color: #00aaff;
+        box-shadow: 0 0 0 0.2rem rgba(0, 170, 255, 0.15);
+    }
+
+    .form-control::placeholder {
+        color: #7f9aae;
+    }
+
+    /* Table */
+    .table {
+        color: #eaf6ff;
+        margin-bottom: 0;
+    }
+
+    .table thead th {
+        background: #0b2945;
+        color: #8fd8ff;
+        border-bottom: 1px solid #236184;
+        font-weight: 600;
+    }
+
+    .table tbody td {
+        background: rgba(8, 27, 48, 0.75);
+        border-color: rgba(120, 180, 210, 0.12);
+    }
+
+    .table-hover tbody tr:hover td {
+        background: rgba(0, 145, 210, 0.12);
+    }
+
+    /* Summary cards */
+    .disconnection-summary .bg-light {
+        background: rgba(20, 50, 75, 0.9) !important;
+        color: #ffffff;
+    }
+
+    .disconnection-summary .bg-success-subtle {
+        background: rgba(25, 135, 84, 0.18) !important;
+        color: #ffffff;
+    }
+
+    .disconnection-summary .bg-warning-subtle {
+        background: rgba(255, 193, 7, 0.18) !important;
+        color: #ffffff;
+    }
+
+    /* Buttons */
+    .btn-primary {
+        box-shadow: 0 0 12px rgba(0, 123, 255, 0.25);
+    }
+
+    /* Smooth appearance */
+    .card,
+    .table tbody tr,
+    .form-control,
+    .form-select {
+        transition: 0.25s ease;
+    }
+</style>
+```
