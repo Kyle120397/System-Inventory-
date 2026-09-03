@@ -6,17 +6,397 @@ Disconnections | Activation Records
 
 {% block content %}
 
-<!-- Header -->
+<style>
+/* =========================================
+   DISCONNECTION PAGE - CYBER THEME
+========================================= */
+
+.disconnection-page {
+    position: relative;
+    isolation: isolate;
+
+    padding: 5px;
+
+    color: #eaf6ff;
+
+    background:
+        radial-gradient(
+            circle at 20% 20%,
+            rgba(0, 174, 255, 0.12),
+            transparent 30%
+        ),
+        radial-gradient(
+            circle at 80% 80%,
+            rgba(0, 102, 255, 0.15),
+            transparent 30%
+        ),
+        linear-gradient(
+            135deg,
+            #061426,
+            #0b1f3a,
+            #061426
+        );
+
+    border-radius: 14px;
+}
+
+
+/* =========================================
+   SUBTLE TECH GRID
+========================================= */
+
+.disconnection-page::before {
+    content: "";
+
+    position: absolute;
+    inset: 0;
+
+    background-image:
+        linear-gradient(
+            rgba(0, 174, 255, 0.04) 1px,
+            transparent 1px
+        ),
+        linear-gradient(
+            90deg,
+            rgba(0, 174, 255, 0.04) 1px,
+            transparent 1px
+        );
+
+    background-size: 40px 40px;
+
+    border-radius: 14px;
+
+    pointer-events: none;
+
+    z-index: -1;
+}
+
+
+/* =========================================
+   PAGE HEADING
+========================================= */
+
+.disconnection-page h2 {
+    color: #ffffff;
+
+    font-weight: 700;
+
+    letter-spacing: 0.5px;
+}
+
+.disconnection-page .text-muted {
+    color: #9db6ca !important;
+}
+
+
+/* =========================================
+   CARDS
+========================================= */
+
+.disconnection-page .card {
+    background:
+        rgba(10, 30, 55, 0.92);
+
+    border:
+        1px solid rgba(0, 174, 255, 0.18);
+
+    border-radius: 14px;
+
+    color: #eaf6ff;
+
+    box-shadow:
+        0 8px 30px rgba(0, 0, 0, 0.25);
+
+    transition:
+        transform 0.25s ease,
+        border-color 0.25s ease,
+        box-shadow 0.25s ease;
+}
+
+.disconnection-page .card:hover {
+    border-color:
+        rgba(0, 174, 255, 0.35);
+}
+
+
+/* =========================================
+   FORM CONTROLS
+========================================= */
+
+.disconnection-page .form-control,
+.disconnection-page .form-select {
+    background-color: #0b2038;
+
+    border:
+        1px solid #28506e;
+
+    color: #ffffff;
+
+    border-radius: 8px;
+
+    transition: 0.25s ease;
+}
+
+.disconnection-page .form-control:focus,
+.disconnection-page .form-select:focus {
+    background-color: #0b2038;
+
+    color: #ffffff;
+
+    border-color: #00aaff;
+
+    box-shadow:
+        0 0 0 0.2rem rgba(0, 170, 255, 0.15);
+}
+
+.disconnection-page .form-control::placeholder {
+    color: #7f9aae;
+}
+
+.disconnection-page .form-select option {
+    background-color: #0b2038;
+
+    color: #ffffff;
+}
+
+
+/* =========================================
+   TABLE
+========================================= */
+
+.disconnection-page .table {
+    --bs-table-bg: transparent;
+    --bs-table-color: #eaf6ff;
+
+    --bs-table-hover-bg:
+        rgba(0, 145, 210, 0.12);
+
+    --bs-table-hover-color:
+        #ffffff;
+
+    color: #eaf6ff;
+
+    margin-bottom: 0;
+}
+
+.disconnection-page .table thead th {
+    background-color: #0b2945;
+
+    color: #8fd8ff;
+
+    border-bottom:
+        1px solid #236184;
+
+    font-weight: 600;
+}
+
+.disconnection-page .table tbody td {
+    background-color:
+        rgba(8, 27, 48, 0.75);
+
+    color: #d9ecf7;
+
+    border-color:
+        rgba(120, 180, 210, 0.12);
+}
+
+.disconnection-page .table-hover tbody tr:hover td {
+    background-color:
+        rgba(0, 145, 210, 0.12);
+}
+
+
+/* Sortable table headers */
+.disconnection-page .table thead th a {
+    color: #8fd8ff !important;
+}
+
+.disconnection-page .table thead th a:hover {
+    color: #ffffff !important;
+}
+
+
+/* =========================================
+   SUMMARY CARDS
+========================================= */
+
+.disconnection-page
+.disconnection-summary
+.bg-light {
+    background:
+        rgba(20, 50, 75, 0.90) !important;
+
+    color: #ffffff;
+}
+
+.disconnection-page
+.disconnection-summary
+.bg-success-subtle {
+    background:
+        rgba(25, 135, 84, 0.22) !important;
+
+    color: #ffffff;
+}
+
+.disconnection-page
+.disconnection-summary
+.bg-warning-subtle {
+    background:
+        rgba(255, 193, 7, 0.20) !important;
+
+    color: #ffffff;
+}
+
+.disconnection-page
+.disconnection-summary h4 {
+    color: #ffffff;
+}
+
+
+/* =========================================
+   BUTTONS
+========================================= */
+
+.disconnection-page .btn-primary {
+    box-shadow:
+        0 0 12px rgba(0, 123, 255, 0.25);
+}
+
+.disconnection-page
+.btn-outline-secondary {
+    color: #b5cad9;
+
+    border-color:
+        rgba(181, 202, 217, 0.45);
+}
+
+.disconnection-page
+.btn-outline-secondary:hover {
+    color: #ffffff;
+
+    background:
+        rgba(181, 202, 217, 0.12);
+}
+
+
+/* =========================================
+   STATUS BADGES
+========================================= */
+
+.disconnection-page
+.badge.bg-success {
+    background:
+        rgba(25, 135, 84, 0.25) !important;
+
+    color: #7fffb2;
+
+    border:
+        1px solid rgba(25, 200, 100, 0.25);
+}
+
+.disconnection-page
+.badge.bg-warning {
+    background:
+        rgba(255, 193, 7, 0.18) !important;
+
+    color: #ffd75a !important;
+
+    border:
+        1px solid rgba(255, 193, 7, 0.25);
+}
+
+
+/* =========================================
+   PRINT
+========================================= */
+
+@media print {
+
+    .disconnection-page {
+        background: white !important;
+
+        color: black !important;
+
+        padding: 0 !important;
+    }
+
+    .disconnection-page::before {
+        display: none !important;
+    }
+
+    .disconnection-page .card {
+        background: white !important;
+
+        color: black !important;
+
+        border: none !important;
+
+        box-shadow: none !important;
+    }
+
+    .disconnection-page .table {
+        color: black !important;
+    }
+
+    .disconnection-page
+    .table thead th,
+
+    .disconnection-page
+    .table tbody td {
+        background: white !important;
+
+        color: black !important;
+
+        border-color: #cccccc !important;
+    }
+
+    .disconnection-page
+    .table thead th a {
+        color: black !important;
+    }
+
+    .disconnection-page .text-muted {
+        color: #555555 !important;
+    }
+
+    .disconnection-page
+    .badge {
+        background: transparent !important;
+
+        color: black !important;
+
+        border:
+            1px solid #999999 !important;
+    }
+}
+
+</style>
+
+
+<div class="disconnection-page">
+
+
+<!-- =========================================
+     HEADER
+========================================= -->
+
 <div class="d-flex justify-content-between align-items-center mb-4">
 
     <div>
-        <h2>Disconnections</h2>
+
+        <h2>
+            Disconnections
+        </h2>
+
         <p class="text-muted mb-0">
             Client disconnection records
         </p>
+
     </div>
 
+
     <div class="no-print">
+
         <button
             type="button"
             class="btn btn-outline-secondary"
@@ -24,20 +404,36 @@ Disconnections | Activation Records
         >
             Print / PDF
         </button>
+
     </div>
 
 </div>
 
 
+
+<!-- =========================================
+     MAIN CARD
+========================================= -->
+
 <div class="card shadow-sm">
 
     <div class="card-body">
 
-        <!-- Filters -->
-        <form method="GET" class="row g-3 mb-4 no-print">
+
+        <!-- =========================================
+             FILTERS
+        ========================================= -->
+
+        <form
+            method="GET"
+            class="row g-3 mb-4 no-print"
+        >
+
 
             <!-- Search -->
+
             <div class="col-md-3">
+
                 <label class="form-label">
                     Account / Client
                 </label>
@@ -49,11 +445,15 @@ Disconnections | Activation Records
                     placeholder="ID or Account Name"
                     value="{{ selected_search }}"
                 >
+
             </div>
 
 
+
             <!-- Date -->
+
             <div class="col-md-3">
+
                 <label class="form-label">
                     Date
                 </label>
@@ -64,11 +464,15 @@ Disconnections | Activation Records
                     class="form-control"
                     value="{{ selected_date }}"
                 >
+
             </div>
 
 
+
             <!-- Local -->
+
             <div class="col-md-3">
+
                 <label class="form-label">
                     Local
                 </label>
@@ -82,24 +486,31 @@ Disconnections | Activation Records
                         All Locals
                     </option>
 
+
                     {% for local in locals %}
 
                         <option
                             value="{{ local.id }}"
+
                             {% if selected_local == local.id|stringformat:"s" %}
                                 selected
                             {% endif %}
                         >
+
                             {{ local.name }}
+
                         </option>
 
                     {% endfor %}
 
                 </select>
+
             </div>
 
 
-            <!-- Buttons -->
+
+            <!-- Filter / Clear -->
+
             <div class="col-md-3 d-flex align-items-end gap-2">
 
                 <button
@@ -108,6 +519,7 @@ Disconnections | Activation Records
                 >
                     Filter
                 </button>
+
 
                 <a
                     href="{% url 'disconnection_list' %}"
@@ -121,12 +533,21 @@ Disconnections | Activation Records
         </form>
 
 
-        <!-- Counters -->
+
+        <!-- =========================================
+             COUNTERS
+        ========================================= -->
+
         <div class="row g-3 mb-4 disconnection-summary">
+
+
+            <!-- Total Entries -->
 
             <div class="col-md-4">
 
-                <div class="card border-0 bg-light h-100">
+                <div
+                    class="card border-0 bg-light h-100"
+                >
 
                     <div class="card-body py-3">
 
@@ -145,9 +566,14 @@ Disconnections | Activation Records
             </div>
 
 
+
+            <!-- Disconnected -->
+
             <div class="col-md-4">
 
-                <div class="card border-0 bg-success-subtle h-100">
+                <div
+                    class="card border-0 bg-success-subtle h-100"
+                >
 
                     <div class="card-body py-3">
 
@@ -166,9 +592,14 @@ Disconnections | Activation Records
             </div>
 
 
+
+            <!-- Processing -->
+
             <div class="col-md-4">
 
-                <div class="card border-0 bg-warning-subtle h-100">
+                <div
+                    class="card border-0 bg-warning-subtle h-100"
+                >
 
                     <div class="card-body py-3">
 
@@ -189,32 +620,51 @@ Disconnections | Activation Records
         </div>
 
 
-        <!-- Table -->
+
+        <!-- =========================================
+             TABLE
+        ========================================= -->
+
         <div class="table-responsive">
 
-            <table class="table table-hover align-middle">
+            <table
+                class="table table-hover align-middle"
+            >
 
                 <thead>
 
                     <tr>
 
-                        <th>Date</th>
+                        <th>
+                            Date
+                        </th>
 
-                        <th>Account</th>
+                        <th>
+                            Account
+                        </th>
 
-                        <th>Client</th>
+                        <th>
+                            Client
+                        </th>
 
-                        <th>Local</th>
+                        <th>
+                            Local
+                        </th>
+
 
 
                         <!-- Status Sorting -->
+
                         <th>
 
                             <a
-                                class="text-dark text-decoration-none"
+                                class="text-decoration-none"
+
                                 href="?search={{ selected_search|urlencode }}&date={{ selected_date }}&local={{ selected_local }}&sort=status&direction={% if selected_sort == 'status' and selected_direction == 'asc' %}desc{% else %}asc{% endif %}"
                             >
+
                                 Status
+
 
                                 {% if selected_sort == "status" %}
 
@@ -231,17 +681,25 @@ Disconnections | Activation Records
                         </th>
 
 
-                        <th>Remarks</th>
+
+                        <th>
+                            Remarks
+                        </th>
+
 
 
                         <!-- Processed By Sorting -->
+
                         <th>
 
                             <a
-                                class="text-dark text-decoration-none"
+                                class="text-decoration-none"
+
                                 href="?search={{ selected_search|urlencode }}&date={{ selected_date }}&local={{ selected_local }}&sort=processed_by&direction={% if selected_sort == 'processed_by' and selected_direction == 'asc' %}desc{% else %}asc{% endif %}"
                             >
+
                                 Processed By
+
 
                                 {% if selected_sort == "processed_by" %}
 
@@ -258,10 +716,13 @@ Disconnections | Activation Records
                         </th>
 
 
+
                         {% if perms.records.change_requestrecord %}
+
                             <th class="no-print">
                                 Actions
                             </th>
+
                         {% endif %}
 
                     </tr>
@@ -269,37 +730,58 @@ Disconnections | Activation Records
                 </thead>
 
 
+
                 <tbody>
+
 
                     {% for disconnection in disconnections %}
 
                     <tr>
 
+
+                        <!-- Date -->
+
                         <td>
                             {{ disconnection.request_date }}
                         </td>
+
+
+
+                        <!-- Account -->
 
                         <td>
                             {{ disconnection.client.account_number }}
                         </td>
 
+
+
+                        <!-- Client -->
+
                         <td>
                             {{ disconnection.client.client_name }}
                         </td>
+
+
+
+                        <!-- Local -->
 
                         <td>
                             {{ disconnection.local }}
                         </td>
 
 
+
                         <!-- Status -->
+
                         <td>
+
 
                             {% if disconnection.status == "completed" %}
 
                                 <span class="badge bg-success">
                                     Disconnected
                                 </span>
+
 
                             {% elif disconnection.status == "processing" %}
 
@@ -312,15 +794,26 @@ Disconnections | Activation Records
                         </td>
 
 
+
+                        <!-- Remarks -->
+
                         <td>
                             {{ disconnection.remarks|default:"-" }}
                         </td>
 
 
+
+                        <!-- Processed By -->
+
                         <td>
+
                             {{ disconnection.processed_by|default:disconnection.created_by|default:"-" }}
+
                         </td>
 
+
+
+                        <!-- Actions -->
 
                         {% if perms.records.change_requestrecord %}
 
@@ -332,9 +825,13 @@ Disconnections | Activation Records
                                 >
 
                                     {% if disconnection.status == "processing" %}
+
                                         Continue
+
                                     {% else %}
+
                                         Edit
+
                                     {% endif %}
 
                                 </a>
@@ -343,10 +840,13 @@ Disconnections | Activation Records
 
                         {% endif %}
 
+
                     </tr>
 
 
+
                     {% empty %}
+
 
                     <tr>
 
@@ -354,12 +854,16 @@ Disconnections | Activation Records
                             colspan="8"
                             class="text-center text-muted py-4"
                         >
+
                             No disconnection records found.
+
                         </td>
 
                     </tr>
 
+
                     {% endfor %}
+
 
                 </tbody>
 
@@ -368,6 +872,9 @@ Disconnections | Activation Records
         </div>
 
     </div>
+
+</div>
+
 
 </div>
 
