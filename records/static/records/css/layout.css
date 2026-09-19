@@ -1,64 +1,67 @@
+/* WeaveTech layout: independent of the selected palette. */
 body {
-            background-color: #f5f6f8;
-        }
+    margin: 0;
+    min-height: 100vh;
+    background: var(--page-bg, #f5f6f8);
+    background-attachment: fixed;
+    color: var(--text, #212529);
+}
 
-        .sidebar {
-            width: 250px;
-            min-width: 250px;
-            min-height: 100vh;
-            transition: width 0.25s ease, min-width 0.25s ease;
-            background-color: #212529;
-            overflow-x: hidden;
-            flex-shrink: 0;
-        }
+/* Cyber alone supplies a visible grid; other themes set --grid-line transparent. */
+body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    background-image:
+        linear-gradient(var(--grid-line, transparent) 1px, transparent 1px),
+        linear-gradient(90deg, var(--grid-line, transparent) 1px, transparent 1px);
+    background-size: 50px 50px;
+}
 
-        .sidebar.collapsed {
-            width: 70px;
-            min-width: 70px;
-        }
-
-    
-        .sidebar-title,
-        .sidebar-label {
-            white-space: nowrap;
-            transition: opacity 0.15s ease;
-        }
-
-        .sidebar.collapsed .sidebar-title,
-        .sidebar.collapsed .sidebar-label {
-            display: none;
-        }
-
-        .sidebar.collapsed .sidebar-header {
-            justify-content: center !important;
-        }
-
-        .sidebar.collapsed .sidebar-toggle {
-            margin: 0 !important;
-        }
-
-        .sidebar .nav-link {
-            white-space: nowrap;
-        }
-
-        .sidebar a {
-            color: #adb5bd;
-            text-decoration: none;
-            display: block;
-            padding: 12px 20px;
-        }
-
-        .sidebar a:hover {
-            background-color: #343a40;
-            color: white;
-        }
-
-        .content {
-            flex-grow: 1;
-            padding: 30px;
-        }
-
-        /* Logged-in user area */
-        .sidebar.collapsed .user-info {
-            display: none;
-        }
+.sidebar {
+    position: relative;
+    z-index: 1;
+    width: 250px;
+    min-width: 250px;
+    min-height: 100vh;
+    background: var(--sidebar-bg, #212529);
+    border-right: 1px solid var(--sidebar-border, transparent);
+    overflow-x: hidden;
+    flex-shrink: 0;
+    transition: width 0.25s ease, min-width 0.25s ease;
+}
+.sidebar.collapsed { width: 70px; min-width: 70px; }
+.sidebar-title, .sidebar-label { white-space: nowrap; }
+.sidebar.collapsed .sidebar-title,
+.sidebar.collapsed .sidebar-label { display: none; }
+.sidebar.collapsed .sidebar-header { justify-content: center !important; }
+.sidebar.collapsed .sidebar-toggle { margin: 0 !important; }
+.sidebar .nav-link { white-space: nowrap; }
+.sidebar a {
+    display: block;
+    padding: 12px 20px;
+    white-space: nowrap;
+    color: var(--sidebar-link, #adb5bd);
+    text-decoration: none;
+}
+.sidebar a:hover {
+    background: var(--sidebar-hover, #343a40);
+    color: var(--sidebar-link-hover, white);
+}
+.sidebar.collapsed .user-info { display: none; }
+.content {
+    position: relative;
+    z-index: 1;
+    flex: 1 1 auto;
+    min-width: 0;
+    padding: 30px;
+}
+@media (max-width: 640px) {
+    .content { padding: 18px; }
+    .sidebar { width: 70px; min-width: 70px; }
+    .sidebar .sidebar-title, .sidebar .sidebar-label,
+    .sidebar .user-info { display: none; }
+    .sidebar .sidebar-header { justify-content: center !important; }
+}
