@@ -273,19 +273,19 @@ class RequestForm(forms.ModelForm):
     def clean_client_entry(self):
         value = self.cleaned_data["client_entry"].strip()
 
-        if " - " not in value:
+        if "-" not in value:
             raise forms.ValidationError(
                 "Use this format: ID - Account Name"
             )
 
-        account_number, client_name = value.split(" - ", 1)
+        account_number, client_name = value.split("-", 1)
 
         account_number = account_number.strip()
         client_name = client_name.strip()
 
         if not account_number or not client_name:
             raise forms.ValidationError(
-                "Both Account ID and Client Name are required."
+                "Use this format: ID - Account Name"
             )
 
         return account_number, client_name

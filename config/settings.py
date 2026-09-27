@@ -33,6 +33,7 @@ ALLOWED_HOSTS = [
     "127.0.0.1",
     "localhost",
     "192.168.20.193",
+    "ActivationRecords"
 ]
 
 LOGIN_URL = "/login/"
