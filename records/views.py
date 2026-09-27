@@ -9,6 +9,7 @@ from .models import ActivationRecord, ReconnectionRecord, RequestRecord, Local, 
 from .forms import ActivationForm, ReconnectionForm, RequestForm
 
 @login_required
+@login_required
 def dashboard(request):
     today = date.today()
 
@@ -50,10 +51,14 @@ def dashboard(request):
             "created_by",
             "processed_by",
         )
-        .order_by("-request_date", "-created_at")[:10]
+        .order_by(
+            "-request_date",
+            "-created_at"
+        )[:10]
     )
 
     context = {
+        "today": today,
         "total_today": total_today,
         "activations_today": activations_today,
         "reconnections_today": reconnections_today,
@@ -74,8 +79,14 @@ def dashboard(request):
     "records.view_requestrecord",
     raise_exception=True
 )
+@login_required
+@permission_required(
+    "records.view_requestrecord",
+    raise_exception=True
+)
 def activation_list(request):
-    selected_date = request.GET.get("date")
+    selected_start_date = request.GET.get("start_date")
+    selected_end_date = request.GET.get("end_date")
     selected_local = request.GET.get("local")
     selected_search = request.GET.get("search", "").strip()
     selected_sort = request.GET.get("sort", "")
@@ -85,13 +96,30 @@ def activation_list(request):
         request_type=RequestRecord.RequestType.ACTIVATION
     )
 
-    # Default to today's records
-    if selected_date:
+    # Date range filter
+    if selected_start_date and selected_end_date:
         activations = activations.filter(
-            request_date=selected_date
+            request_date__range=[
+                selected_start_date,
+                selected_end_date
+            ]
         )
+
+    elif selected_start_date:
+        activations = activations.filter(
+            request_date__gte=selected_start_date
+        )
+
+    elif selected_end_date:
+        activations = activations.filter(
+            request_date__lte=selected_end_date
+        )
+
     else:
-        selected_date = date.today().isoformat()
+        # Default to today
+        selected_start_date = date.today().isoformat()
+        selected_end_date = date.today().isoformat()
+
         activations = activations.filter(
             request_date=date.today()
         )
@@ -105,8 +133,12 @@ def activation_list(request):
     # Account / Client search
     if selected_search:
         activations = activations.filter(
-            Q(client__account_number__icontains=selected_search) |
-            Q(client__client_name__icontains=selected_search)
+            Q(
+                client__account_number__icontains=selected_search
+            ) |
+            Q(
+                client__client_name__icontains=selected_search
+            )
         )
 
     # Counters
@@ -148,7 +180,10 @@ def activation_list(request):
     context = {
         "activations": activations,
         "locals": locals,
-        "selected_date": selected_date,
+
+        "selected_start_date": selected_start_date,
+        "selected_end_date": selected_end_date,
+
         "selected_local": selected_local,
         "selected_search": selected_search,
         "selected_sort": selected_sort,

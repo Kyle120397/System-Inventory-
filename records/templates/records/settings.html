@@ -9,10 +9,99 @@ Settings | Activation Records
 <div class="mb-4">
     <h2>Settings</h2>
     <p class="text-muted">
-        System users and access groups
+        Appearance, system users, and access groups
     </p>
 </div>
 
+
+<!-- Appearance: browser-local, per logged-in user. -->
+<div class="card shadow-sm mb-4" id="appearance-settings">
+    <div class="card-body">
+        <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+            <div>
+                <h5 class="mb-1">Appearance</h5>
+                <p class="text-muted mb-0">
+                    Choose how Activation Records looks for your account in this browser.
+                </p>
+            </div>
+            <span class="badge bg-secondary">Personal preference</span>
+        </div>
+
+        <div class="row g-3" role="group" aria-label="Choose your appearance theme">
+            <div class="col-md-6 col-xl-3">
+                <button type="button" class="theme-option" data-theme-option="standard-light" aria-pressed="false">
+                    <span class="theme-preview" data-preview="standard-light" aria-hidden="true">
+                        <span class="theme-preview-sidebar"></span>
+                        <span class="theme-preview-body">
+                            <span class="theme-preview-top"></span>
+                            <span class="theme-preview-card"></span>
+                            <span class="theme-preview-lines"></span>
+                        </span>
+                    </span>
+                    <span class="theme-option-info">
+                        <strong>Standard Light</strong>
+                        <small>Original Bootstrap look</small>
+                    </span>
+                    <span class="theme-selected-label" aria-hidden="true">✓ Selected</span>
+                </button>
+            </div>
+            <div class="col-md-6 col-xl-3">
+                <button type="button" class="theme-option" data-theme-option="modern-light" aria-pressed="false">
+                    <span class="theme-preview" data-preview="modern-light" aria-hidden="true">
+                        <span class="theme-preview-sidebar"></span>
+                        <span class="theme-preview-body">
+                            <span class="theme-preview-top"></span>
+                            <span class="theme-preview-card"></span>
+                            <span class="theme-preview-lines"></span>
+                        </span>
+                    </span>
+                    <span class="theme-option-info">
+                        <strong>Modern Light</strong>
+                        <small>Clean and softly accented</small>
+                    </span>
+                    <span class="theme-selected-label" aria-hidden="true">✓ Selected</span>
+                </button>
+            </div>
+            <div class="col-md-6 col-xl-3">
+                <button type="button" class="theme-option" data-theme-option="dark" aria-pressed="false">
+                    <span class="theme-preview" data-preview="dark" aria-hidden="true">
+                        <span class="theme-preview-sidebar"></span>
+                        <span class="theme-preview-body">
+                            <span class="theme-preview-top"></span>
+                            <span class="theme-preview-card"></span>
+                            <span class="theme-preview-lines"></span>
+                        </span>
+                    </span>
+                    <span class="theme-option-info">
+                        <strong>Dark</strong>
+                        <small>Low-glare charcoal</small>
+                    </span>
+                    <span class="theme-selected-label" aria-hidden="true">✓ Selected</span>
+                </button>
+            </div>
+            <div class="col-md-6 col-xl-3">
+                <button type="button" class="theme-option" data-theme-option="cyber" aria-pressed="false">
+                    <span class="theme-preview" data-preview="cyber" aria-hidden="true">
+                        <span class="theme-preview-sidebar"></span>
+                        <span class="theme-preview-body">
+                            <span class="theme-preview-top"></span>
+                            <span class="theme-preview-card"></span>
+                            <span class="theme-preview-lines"></span>
+                        </span>
+                    </span>
+                    <span class="theme-option-info">
+                        <strong>Cyber</strong>
+                        <small>Login-inspired navy glow</small>
+                    </span>
+                    <span class="theme-selected-label" aria-hidden="true">✓ Selected</span>
+                </button>
+            </div>
+        </div>
+        <p class="text-muted small mt-3 mb-0" id="themePreferenceStatus" role="status" aria-live="polite">
+            Your choice is stored in this browser for your signed-in account. Other PCs keep their own choice.
+        </p>
+    </div>
+</div>
 
 <!-- Users -->
 <div class="card shadow-sm mb-4">

@@ -83,21 +83,34 @@ Disconnections | Activation Records
 
 
 
-            <!-- Date -->
-
-            <div class="col-md-3">
-
-                <label class="form-label">
-                    Date
+            <!-- Date From -->
+            <div class="col-md-2">
+                <label for="startDate" class="form-label">
+                    From
                 </label>
 
                 <input
                     type="date"
-                    name="date"
+                    id="startDate"
+                    name="start_date"
                     class="form-control"
-                    value="{{ selected_date }}"
+                    value="{{ selected_start_date }}"
                 >
+            </div>
 
+            <!-- Date To -->
+            <div class="col-md-2">
+                <label for="endDate" class="form-label">
+                    To
+                </label>
+
+                <input
+                    type="date"
+                    id="endDate"
+                    name="end_date"
+                    class="form-control"
+                    value="{{ selected_end_date }}"
+                >
             </div>
 
 

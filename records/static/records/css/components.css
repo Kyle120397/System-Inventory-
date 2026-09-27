@@ -164,3 +164,80 @@
     .content .edit-card { max-width: 100%; }
     .content .edit-card .card-body { padding: 20px; }
 }
+
+
+/* =========================================
+   SETTINGS — APPEARANCE PICKER (ALL THEMES)
+   Scoped to the Settings component, not global buttons.
+========================================= */
+.content .theme-option {
+    width: 100%; height: 100%;
+    display: flex; flex-direction: column; gap: 10px;
+    padding: 12px; border-radius: 12px;
+    border: 1px solid var(--card-border);
+    background: var(--surface-raised);
+    color: var(--text); text-align: left;
+    cursor: pointer; transition: border-color .18s ease, box-shadow .18s ease, transform .18s ease;
+}
+.content .theme-option:hover {
+    border-color: var(--accent);
+    transform: translateY(-2px);
+}
+.content .theme-option:focus-visible {
+    outline: 3px solid var(--accent);
+    outline-offset: 3px;
+}
+.content .theme-option.is-selected {
+    border: 2px solid var(--accent);
+    padding: 11px;
+    box-shadow: 0 0 0 2px var(--focus-glow);
+}
+.content .theme-option-info strong,
+.content .theme-option-info small { display: block; }
+.content .theme-option-info small { color: var(--muted); margin-top: 2px; }
+.content .theme-selected-label {
+    display: none; color: var(--accent);
+    font-size: .8rem; font-weight: 700;
+}
+.content .theme-option.is-selected .theme-selected-label { display: block; }
+
+/* Miniature visual previews independent of the currently selected theme. */
+.content .theme-preview {
+    --preview-background: #f5f6f8;
+    --preview-sidebar: #212529;
+    --preview-surface: #fff;
+    --preview-line: #d8e0eb;
+    --preview-accent: #0d6efd;
+    display: flex; height: 92px; width: 100%;
+    overflow: hidden; border: 1px solid var(--card-border);
+    border-radius: 8px; background: var(--preview-background);
+}
+.content .theme-preview[data-preview="modern-light"] {
+    --preview-background: #edf4ff; --preview-sidebar: #15345b;
+    --preview-surface: #fff; --preview-line: #cbdcec; --preview-accent: #188bdb;
+}
+.content .theme-preview[data-preview="dark"] {
+    --preview-background: #171a20; --preview-sidebar: #101216;
+    --preview-surface: #282d35; --preview-line: #47515e; --preview-accent: #7faeff;
+}
+.content .theme-preview[data-preview="cyber"] {
+    --preview-background: #031a32; --preview-sidebar: #020b1c;
+    --preview-surface: #0a2b47; --preview-line: #23688c; --preview-accent: #00a6ff;
+    background-image: linear-gradient(rgba(0,174,255,.08) 1px, transparent 1px),
+                      linear-gradient(90deg,rgba(0,174,255,.08) 1px,transparent 1px);
+    background-size: 14px 14px;
+}
+.content .theme-preview-sidebar { flex: 0 0 23%; background: var(--preview-sidebar); }
+.content .theme-preview-body {
+    flex: 1; min-width: 0; padding: 10px;
+    display: flex; flex-direction: column; gap: 6px;
+}
+.content .theme-preview-top { width: 63%; height: 8px; background: var(--preview-accent); border-radius: 4px; }
+.content .theme-preview-card { width: 100%; height: 23px; background: var(--preview-surface); border-radius: 4px; }
+.content .theme-preview-lines {
+    width: 78%; height: 5px; background: var(--preview-line); border-radius: 4px;
+    box-shadow: 0 10px var(--preview-line);
+}
+@media (prefers-reduced-motion: reduce) {
+    .content .theme-option { transition: none; }
+}

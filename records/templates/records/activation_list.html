@@ -42,18 +42,33 @@ Activation | Activation Records
                 value="{{ selected_search }}"
             >
 
-            <!-- Date -->
-            <div class="col-md-3">
-                <label for="dateFilter" class="form-label">
-                    Date
+            <!-- Date From -->
+            <div class="col-md-2">
+                <label for="startDate" class="form-label">
+                    From
                 </label>
 
                 <input
                     type="date"
-                    id="dateFilter"
-                    name="date"
+                    id="startDate"
+                    name="start_date"
                     class="form-control"
-                    value="{{ selected_date }}"
+                    value="{{ selected_start_date }}"
+                >
+            </div>
+
+            <!-- Date To -->
+            <div class="col-md-2">
+                <label for="endDate" class="form-label">
+                    To
+                </label>
+
+                <input
+                    type="date"
+                    id="endDate"
+                    name="end_date"
+                    class="form-control"
+                    value="{{ selected_end_date }}"
                 >
             </div>
 
@@ -156,7 +171,7 @@ Activation | Activation Records
                         <th>
                             <a
                                 class="text-dark text-decoration-none"
-                                href="?search={{ selected_search|urlencode }}&date={{ selected_date }}&local={{ selected_local }}&sort=status&direction={% if selected_sort == 'status' and selected_direction == 'asc' %}desc{% else %}asc{% endif %}"
+                                href="?search={{ selected_search|urlencode }}&start_date={{ selected_start_date }}&end_date={{ selected_end_date }}&local={{ selected_local }}&sort=status&direction={% if selected_sort == 'status' and selected_direction == 'asc' %}desc{% else %}asc{% endif %}"
                             >
                                 Status
 
@@ -173,7 +188,7 @@ Activation | Activation Records
                         <th>
                             <a
                                 class="text-dark text-decoration-none"
-                                href="?search={{ selected_search|urlencode }}&date={{ selected_date }}&local={{ selected_local }}&sort=processed_by&direction={% if selected_sort == 'processed_by' and selected_direction == 'asc' %}desc{% else %}asc{% endif %}"
+                                href="?search={{ selected_search|urlencode }}&start_date={{ selected_start_date }}&end_date={{ selected_end_date }}&local={{ selected_local }}&sort=processed_by&direction={% if selected_sort == 'processed_by' and selected_direction == 'asc' %}desc{% else %}asc{% endif %}"
                             >
                                 Processed By
 
