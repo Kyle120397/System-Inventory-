@@ -1,28 +1,28 @@
-/* Theme picker for the unified Requests system.
-   localStorage is scoped to the Django user's database ID in this browser. */
+/* Account-backed theme picker for Activation Records. */
 (function () {
     "use strict";
 
     const root = document.documentElement;
     const allowed = ["standard-light", "modern-light", "dark", "cyber"];
-    const userId = root.dataset.themeUser || "anonymous";
-    const storageKey = "activationRecordsTheme:user:" + userId;
+    const saveUrl = root.dataset.themeSaveUrl;
+
+    function normalizeTheme(theme) {
+        return allowed.includes(theme) ? theme : "standard-light";
+    }
 
     function applyTheme(theme) {
-        const validTheme = allowed.includes(theme) ? theme : "standard-light";
+        const validTheme = normalizeTheme(theme);
         root.dataset.theme = validTheme;
         root.dataset.bsTheme = (validTheme === "dark" || validTheme === "cyber")
-            ? "dark" : "light";
-        try {
-            localStorage.setItem(storageKey, validTheme);
-        } catch (error) {
-            // Theme still works for the current page when storage is restricted.
-        }
+            ? "dark"
+            : "light";
         syncPicker();
+        return validTheme;
     }
 
     function syncPicker() {
-        const theme = root.dataset.theme;
+        const theme = normalizeTheme(root.dataset.theme);
+
         document.querySelectorAll("[data-theme-option]").forEach((button) => {
             const selected = button.dataset.themeOption === theme;
             button.classList.toggle("is-selected", selected);
@@ -30,16 +30,62 @@
         });
     }
 
+    async function saveTheme(theme) {
+        const csrfInput = document.querySelector(
+            "#themePreferenceForm input[name='csrfmiddlewaretoken']"
+        );
+
+        if (!saveUrl || !csrfInput) {
+            throw new Error("Theme preference form is unavailable.");
+        }
+
+        const response = await fetch(saveUrl, {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8",
+                "X-CSRFToken": csrfInput.value,
+                "X-Requested-With": "XMLHttpRequest"
+            },
+            body: new URLSearchParams({ theme })
+        });
+
+        if (!response.ok) {
+            throw new Error("Theme preference could not be saved.");
+        }
+
+        return response.json();
+    }
+
     function initializePicker() {
         syncPicker();
+
         document.querySelectorAll("[data-theme-option]").forEach((button) => {
-            button.addEventListener("click", () => {
-                applyTheme(button.dataset.themeOption);
+            button.addEventListener("click", async () => {
+                const previousTheme = normalizeTheme(root.dataset.theme);
+                const requestedTheme = normalizeTheme(button.dataset.themeOption);
                 const status = document.getElementById("themePreferenceStatus");
+                const selectedName = button.querySelector("strong")?.textContent?.trim()
+                    || requestedTheme;
+
+                applyTheme(requestedTheme);
+
                 if (status) {
-                    const selectedName = button.querySelector("strong")?.textContent?.trim()
-                        || button.dataset.themeOption;
-                    status.textContent = selectedName + " selected. Saved for this browser and account.";
+                    status.textContent = selectedName + " selected. Saving to your account...";
+                }
+
+                try {
+                    await saveTheme(requestedTheme);
+                    root.dataset.themeCurrent = requestedTheme;
+
+                    if (status) {
+                        status.textContent = selectedName + " selected. Saved to your account.";
+                    }
+                } catch (error) {
+                    applyTheme(previousTheme);
+
+                    if (status) {
+                        status.textContent = "Could not save the theme. Your previous theme was restored.";
+                    }
                 }
             });
         });

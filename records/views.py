@@ -4,11 +4,36 @@ from django.contrib.auth.models import User, Group
 from django.contrib.auth.decorators import login_required, permission_required
 from django.shortcuts import render, redirect, get_object_or_404
 from django.db.models import Q
+from django.http import JsonResponse
+from django.views.decorators.http import require_POST
 
-from .models import ActivationRecord, ReconnectionRecord, RequestRecord, Local, Client
+from .models import (
+    ActivationRecord,
+    ReconnectionRecord,
+    RequestRecord,
+    Local,
+    Client,
+    UserPreference,
+)
 from .forms import ActivationForm, ReconnectionForm, RequestForm
 
-@login_required
+def _apply_request_date_range(queryset, start_date, end_date):
+    """Apply the shared From/To filter used by all record list pages."""
+    if start_date and end_date:
+        queryset = queryset.filter(request_date__range=[start_date, end_date])
+    elif start_date:
+        queryset = queryset.filter(request_date__gte=start_date)
+    elif end_date:
+        queryset = queryset.filter(request_date__lte=end_date)
+    else:
+        today = date.today().isoformat()
+        start_date = today
+        end_date = today
+        queryset = queryset.filter(request_date=date.today())
+
+    return queryset, start_date, end_date
+
+
 @login_required
 def dashboard(request):
     today = date.today()
@@ -79,11 +104,6 @@ def dashboard(request):
     "records.view_requestrecord",
     raise_exception=True
 )
-@login_required
-@permission_required(
-    "records.view_requestrecord",
-    raise_exception=True
-)
 def activation_list(request):
     selected_start_date = request.GET.get("start_date")
     selected_end_date = request.GET.get("end_date")
@@ -96,33 +116,13 @@ def activation_list(request):
         request_type=RequestRecord.RequestType.ACTIVATION
     )
 
-    # Date range filter
-    if selected_start_date and selected_end_date:
-        activations = activations.filter(
-            request_date__range=[
-                selected_start_date,
-                selected_end_date
-            ]
+    activations, selected_start_date, selected_end_date = (
+        _apply_request_date_range(
+            activations,
+            selected_start_date,
+            selected_end_date,
         )
-
-    elif selected_start_date:
-        activations = activations.filter(
-            request_date__gte=selected_start_date
-        )
-
-    elif selected_end_date:
-        activations = activations.filter(
-            request_date__lte=selected_end_date
-        )
-
-    else:
-        # Default to today
-        selected_start_date = date.today().isoformat()
-        selected_end_date = date.today().isoformat()
-
-        activations = activations.filter(
-            request_date=date.today()
-        )
+    )
 
     # Local filter
     if selected_local:
@@ -207,7 +207,8 @@ def activation_list(request):
     raise_exception=True
 )
 def reconnection_list(request):
-    selected_date = request.GET.get("date")
+    selected_start_date = request.GET.get("start_date")
+    selected_end_date = request.GET.get("end_date")
     selected_local = request.GET.get("local")
     selected_search = request.GET.get("search", "").strip()
     selected_sort = request.GET.get("sort", "")
@@ -217,42 +218,31 @@ def reconnection_list(request):
         request_type=RequestRecord.RequestType.RECONNECTION
     )
 
-    # Default = today
-    if selected_date:
-        reconnections = reconnections.filter(
-            request_date=selected_date
+    reconnections, selected_start_date, selected_end_date = (
+        _apply_request_date_range(
+            reconnections,
+            selected_start_date,
+            selected_end_date,
         )
-    else:
-        selected_date = date.today().isoformat()
-        reconnections = reconnections.filter(
-            request_date=date.today()
-        )
+    )
 
-    # Local
     if selected_local:
-        reconnections = reconnections.filter(
-            local_id=selected_local
-        )
+        reconnections = reconnections.filter(local_id=selected_local)
 
-    # Search
     if selected_search:
         reconnections = reconnections.filter(
             Q(client__account_number__icontains=selected_search) |
             Q(client__client_name__icontains=selected_search)
         )
 
-    # Counters
     total_entries = reconnections.count()
-
     total_reconnected = reconnections.filter(
         status=RequestRecord.Status.COMPLETED
     ).count()
-
     total_processing = reconnections.filter(
         status=RequestRecord.Status.PROCESSING
     ).count()
 
-    # Sorting
     sort_fields = {
         "status": "status",
         "processed_by": "processed_by__username",
@@ -260,42 +250,29 @@ def reconnection_list(request):
 
     if selected_sort in sort_fields:
         sort_field = sort_fields[selected_sort]
-
         if selected_direction == "desc":
             sort_field = f"-{sort_field}"
-
-        reconnections = reconnections.order_by(
-            sort_field,
-            "-created_at"
-        )
-
+        reconnections = reconnections.order_by(sort_field, "-created_at")
     else:
-        reconnections = reconnections.order_by(
-            "-request_date",
-            "-created_at"
-        )
+        reconnections = reconnections.order_by("-request_date", "-created_at")
 
     locals = Local.objects.all().order_by("name")
 
     context = {
         "reconnections": reconnections,
         "locals": locals,
-        "selected_date": selected_date,
+        "selected_start_date": selected_start_date,
+        "selected_end_date": selected_end_date,
         "selected_local": selected_local,
         "selected_search": selected_search,
         "selected_sort": selected_sort,
         "selected_direction": selected_direction,
-
         "total_entries": total_entries,
         "total_reconnected": total_reconnected,
         "total_processing": total_processing,
     }
 
-    return render(
-        request,
-        "records/reconnection_list.html",
-        context
-    )
+    return render(request, "records/reconnection_list.html", context)
 
 @login_required
 @permission_required(
@@ -468,7 +445,8 @@ def request_edit(request, pk):
     raise_exception=True
 )
 def change_plan_list(request):
-    selected_date = request.GET.get("date")
+    selected_start_date = request.GET.get("start_date")
+    selected_end_date = request.GET.get("end_date")
     selected_local = request.GET.get("local")
     selected_search = request.GET.get("search", "").strip()
     selected_sort = request.GET.get("sort", "")
@@ -481,48 +459,36 @@ def change_plan_list(request):
         ]
     )
 
-    # Default to today's records
-    if selected_date:
-        change_plans = change_plans.filter(
-            request_date=selected_date
+    change_plans, selected_start_date, selected_end_date = (
+        _apply_request_date_range(
+            change_plans,
+            selected_start_date,
+            selected_end_date,
         )
-    else:
-        selected_date = date.today().isoformat()
-        change_plans = change_plans.filter(
-            request_date=date.today()
-        )
+    )
 
-    # Local filter
     if selected_local:
-        change_plans = change_plans.filter(
-            local_id=selected_local
-        )
+        change_plans = change_plans.filter(local_id=selected_local)
 
-    # Account / Client search
     if selected_search:
         change_plans = change_plans.filter(
             Q(client__account_number__icontains=selected_search) |
             Q(client__client_name__icontains=selected_search)
         )
 
-    # Counters
     total_entries = change_plans.count()
-
     total_upgraded = change_plans.filter(
         request_type=RequestRecord.RequestType.UPGRADE,
         status=RequestRecord.Status.COMPLETED,
     ).count()
-
     total_downgraded = change_plans.filter(
         request_type=RequestRecord.RequestType.DOWNGRADE,
         status=RequestRecord.Status.COMPLETED,
     ).count()
-
     total_processing = change_plans.filter(
         status=RequestRecord.Status.PROCESSING
     ).count()
 
-    # Sorting
     sort_fields = {
         "type": "request_type",
         "status": "status",
@@ -531,44 +497,30 @@ def change_plan_list(request):
 
     if selected_sort in sort_fields:
         sort_field = sort_fields[selected_sort]
-
         if selected_direction == "desc":
             sort_field = f"-{sort_field}"
-
-        change_plans = change_plans.order_by(
-            sort_field,
-            "-created_at"
-        )
-
+        change_plans = change_plans.order_by(sort_field, "-created_at")
     else:
-        change_plans = change_plans.order_by(
-            "-request_date",
-            "-created_at"
-        )
+        change_plans = change_plans.order_by("-request_date", "-created_at")
 
     locals = Local.objects.all().order_by("name")
 
     context = {
         "change_plans": change_plans,
         "locals": locals,
-
-        "selected_date": selected_date,
+        "selected_start_date": selected_start_date,
+        "selected_end_date": selected_end_date,
         "selected_local": selected_local,
         "selected_search": selected_search,
         "selected_sort": selected_sort,
         "selected_direction": selected_direction,
-
         "total_entries": total_entries,
         "total_upgraded": total_upgraded,
         "total_downgraded": total_downgraded,
         "total_processing": total_processing,
     }
 
-    return render(
-        request,
-        "records/change_plan_list.html",
-        context
-    )
+    return render(request, "records/change_plan_list.html", context)
 
 @login_required
 @permission_required(
@@ -576,7 +528,8 @@ def change_plan_list(request):
     raise_exception=True
 )
 def disconnection_list(request):
-    selected_date = request.GET.get("date")
+    selected_start_date = request.GET.get("start_date")
+    selected_end_date = request.GET.get("end_date")
     selected_local = request.GET.get("local")
     selected_search = request.GET.get("search", "").strip()
     selected_sort = request.GET.get("sort", "")
@@ -586,20 +539,16 @@ def disconnection_list(request):
         request_type=RequestRecord.RequestType.DISCONNECTION
     )
 
-    if selected_date:
-        disconnections = disconnections.filter(
-            request_date=selected_date
+    disconnections, selected_start_date, selected_end_date = (
+        _apply_request_date_range(
+            disconnections,
+            selected_start_date,
+            selected_end_date,
         )
-    else:
-        selected_date = date.today().isoformat()
-        disconnections = disconnections.filter(
-            request_date=date.today()
-        )
+    )
 
     if selected_local:
-        disconnections = disconnections.filter(
-            local_id=selected_local
-        )
+        disconnections = disconnections.filter(local_id=selected_local)
 
     if selected_search:
         disconnections = disconnections.filter(
@@ -608,11 +557,9 @@ def disconnection_list(request):
         )
 
     total_entries = disconnections.count()
-
     total_disconnected = disconnections.filter(
         status=RequestRecord.Status.COMPLETED
     ).count()
-
     total_processing = disconnections.filter(
         status=RequestRecord.Status.PROCESSING
     ).count()
@@ -624,42 +571,29 @@ def disconnection_list(request):
 
     if selected_sort in sort_fields:
         sort_field = sort_fields[selected_sort]
-
         if selected_direction == "desc":
             sort_field = f"-{sort_field}"
-
-        disconnections = disconnections.order_by(
-            sort_field,
-            "-created_at"
-        )
-
+        disconnections = disconnections.order_by(sort_field, "-created_at")
     else:
-        disconnections = disconnections.order_by(
-            "-request_date",
-            "-created_at"
-        )
+        disconnections = disconnections.order_by("-request_date", "-created_at")
 
     locals = Local.objects.all().order_by("name")
 
     context = {
         "disconnections": disconnections,
         "locals": locals,
-        "selected_date": selected_date,
+        "selected_start_date": selected_start_date,
+        "selected_end_date": selected_end_date,
         "selected_local": selected_local,
         "selected_search": selected_search,
         "selected_sort": selected_sort,
         "selected_direction": selected_direction,
-
         "total_entries": total_entries,
         "total_disconnected": total_disconnected,
         "total_processing": total_processing,
     }
 
-    return render(
-        request,
-        "records/disconnection_list.html",
-        context
-    )
+    return render(request, "records/disconnection_list.html", context)
 
 @login_required
 def settings_page(request):
@@ -686,3 +620,25 @@ def settings_page(request):
         "records/settings.html",
         context
     )
+
+@login_required
+@require_POST
+def save_theme(request):
+    theme = request.POST.get("theme", "")
+    valid_themes = {value for value, _label in UserPreference.Theme.choices}
+
+    if theme not in valid_themes:
+        return JsonResponse(
+            {"ok": False, "error": "Invalid theme."},
+            status=400
+        )
+
+    preference, _created = UserPreference.objects.get_or_create(
+        user=request.user
+    )
+
+    if preference.theme != theme:
+        preference.theme = theme
+        preference.save(update_fields=["theme"])
+
+    return JsonResponse({"ok": True, "theme": theme})

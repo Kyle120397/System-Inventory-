@@ -52,17 +52,33 @@ Change Plan | Activation Records
             </div>
 
 
-            <!-- Date -->
-            <div class="col-md-3">
-                <label class="form-label">
-                    Date
+            <!-- Date From -->
+            <div class="col-md-2">
+                <label for="startDate" class="form-label">
+                    From
                 </label>
 
                 <input
                     type="date"
-                    name="date"
+                    id="startDate"
+                    name="start_date"
                     class="form-control"
-                    value="{{ selected_date }}"
+                    value="{{ selected_start_date }}"
+                >
+            </div>
+
+            <!-- Date To -->
+            <div class="col-md-2">
+                <label for="endDate" class="form-label">
+                    To
+                </label>
+
+                <input
+                    type="date"
+                    id="endDate"
+                    name="end_date"
+                    class="form-control"
+                    value="{{ selected_end_date }}"
                 >
             </div>
 
@@ -100,7 +116,7 @@ Change Plan | Activation Records
 
 
             <!-- Buttons -->
-            <div class="col-md-3 d-flex align-items-end gap-2">
+            <div class="col-md-2 d-flex align-items-end gap-2">
 
                 <button
                     type="submit"
@@ -207,7 +223,7 @@ Change Plan | Activation Records
                         <th>
                             <a
                                 class="text-dark text-decoration-none"
-                                href="?search={{ selected_search|urlencode }}&date={{ selected_date }}&local={{ selected_local }}&sort=type&direction={% if selected_sort == 'type' and selected_direction == 'asc' %}desc{% else %}asc{% endif %}"
+                                href="?search={{ selected_search|urlencode }}&start_date={{ selected_start_date }}&end_date={{ selected_end_date }}&local={{ selected_local }}&sort=type&direction={% if selected_sort == 'type' and selected_direction == 'asc' %}desc{% else %}asc{% endif %}"
                             >
                                 Change
 
@@ -227,7 +243,7 @@ Change Plan | Activation Records
                         <th>
                             <a
                                 class="text-dark text-decoration-none"
-                                href="?search={{ selected_search|urlencode }}&date={{ selected_date }}&local={{ selected_local }}&sort=status&direction={% if selected_sort == 'status' and selected_direction == 'asc' %}desc{% else %}asc{% endif %}"
+                                href="?search={{ selected_search|urlencode }}&start_date={{ selected_start_date }}&end_date={{ selected_end_date }}&local={{ selected_local }}&sort=status&direction={% if selected_sort == 'status' and selected_direction == 'asc' %}desc{% else %}asc{% endif %}"
                             >
                                 Status
 
@@ -249,7 +265,7 @@ Change Plan | Activation Records
                         <th>
                             <a
                                 class="text-dark text-decoration-none"
-                                href="?search={{ selected_search|urlencode }}&date={{ selected_date }}&local={{ selected_local }}&sort=processed_by&direction={% if selected_sort == 'processed_by' and selected_direction == 'asc' %}desc{% else %}asc{% endif %}"
+                                href="?search={{ selected_search|urlencode }}&start_date={{ selected_start_date }}&end_date={{ selected_end_date }}&local={{ selected_local }}&sort=processed_by&direction={% if selected_sort == 'processed_by' and selected_direction == 'asc' %}desc{% else %}asc{% endif %}"
                             >
                                 Processed By
 

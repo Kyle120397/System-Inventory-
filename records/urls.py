@@ -67,4 +67,9 @@ urlpatterns = [
         views.settings_page,
         name="settings"
     ),
+    path(
+        "settings/theme/",
+        views.save_theme,
+        name="save_theme"
+    ),
 ]

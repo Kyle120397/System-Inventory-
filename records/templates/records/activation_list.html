@@ -29,18 +29,21 @@ Activation | Activation Records
 
         <!-- Filters -->
         <form method="GET" class="row g-3 mb-4 no-print">
-            <label for="searchFilter" class="form-label">
-                Account/Client
-            </label>
+            <!-- Account / Client Search -->
+            <div class="col-md-3">
+                <label for="searchFilter" class="form-label">
+                    Account/Client
+                </label>
 
-            <input
-                type="text"
-                id="searchFilter"
-                name="search"
-                class="form-control"
-                placeholder="Account ID or Client Name"
-                value="{{ selected_search }}"
-            >
+                <input
+                    type="text"
+                    id="searchFilter"
+                    name="search"
+                    class="form-control"
+                    placeholder="Account ID or Client Name"
+                    value="{{ selected_search }}"
+                >
+            </div>
 
             <!-- Date From -->
             <div class="col-md-2">

@@ -14,18 +14,22 @@ Settings | Activation Records
 </div>
 
 
-<!-- Appearance: browser-local, per logged-in user. -->
+<!-- Appearance: stored in PostgreSQL for the signed-in user. -->
 <div class="card shadow-sm mb-4" id="appearance-settings">
     <div class="card-body">
         <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
             <div>
                 <h5 class="mb-1">Appearance</h5>
                 <p class="text-muted mb-0">
-                    Choose how Activation Records looks for your account in this browser.
+                    Choose how Activation Records looks for your account on any workstation.
                 </p>
             </div>
             <span class="badge bg-secondary">Personal preference</span>
         </div>
+
+        <form id="themePreferenceForm" class="d-none">
+            {% csrf_token %}
+        </form>
 
         <div class="row g-3" role="group" aria-label="Choose your appearance theme">
             <div class="col-md-6 col-xl-3">
@@ -98,7 +102,7 @@ Settings | Activation Records
             </div>
         </div>
         <p class="text-muted small mt-3 mb-0" id="themePreferenceStatus" role="status" aria-live="polite">
-            Your choice is stored in this browser for your signed-in account. Other PCs keep their own choice.
+            Your choice is saved to your user account and follows you when you sign in on another workstation.
         </p>
     </div>
 </div>

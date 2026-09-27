@@ -1,8 +1,5 @@
-from django.db import models
-
-# Create your models here.
-from django.db import models
 from django.conf import settings
+from django.db import models
 
 
 class Local(models.Model):
@@ -159,3 +156,26 @@ class RequestRecord(models.Model):
             f"{self.get_request_type_display()} - "
             f"{self.get_status_display()}"
         )
+
+class UserPreference(models.Model):
+
+    class Theme(models.TextChoices):
+        STANDARD_LIGHT = "standard-light", "Standard Light"
+        MODERN_LIGHT = "modern-light", "Modern Light"
+        DARK = "dark", "Dark"
+        CYBER = "cyber", "Cyber"
+
+    user = models.OneToOneField(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="activation_records_preference"
+    )
+
+    theme = models.CharField(
+        max_length=20,
+        choices=Theme.choices,
+        default=Theme.STANDARD_LIGHT
+    )
+
+    def __str__(self):
+        return f"{self.user} - {self.get_theme_display()}"

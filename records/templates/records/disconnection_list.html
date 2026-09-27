@@ -157,7 +157,7 @@ Disconnections | Activation Records
 
             <!-- Filter / Clear -->
 
-            <div class="col-md-3 d-flex align-items-end gap-2">
+            <div class="col-md-2 d-flex align-items-end gap-2">
 
                 <button
                     type="submit"
@@ -306,7 +306,7 @@ Disconnections | Activation Records
                             <a
                                 class="text-decoration-none"
 
-                                href="?search={{ selected_search|urlencode }}&date={{ selected_date }}&local={{ selected_local }}&sort=status&direction={% if selected_sort == 'status' and selected_direction == 'asc' %}desc{% else %}asc{% endif %}"
+                                href="?search={{ selected_search|urlencode }}&start_date={{ selected_start_date }}&end_date={{ selected_end_date }}&local={{ selected_local }}&sort=status&direction={% if selected_sort == 'status' and selected_direction == 'asc' %}desc{% else %}asc{% endif %}"
                             >
 
                                 Status
@@ -341,7 +341,7 @@ Disconnections | Activation Records
                             <a
                                 class="text-decoration-none"
 
-                                href="?search={{ selected_search|urlencode }}&date={{ selected_date }}&local={{ selected_local }}&sort=processed_by&direction={% if selected_sort == 'processed_by' and selected_direction == 'asc' %}desc{% else %}asc{% endif %}"
+                                href="?search={{ selected_search|urlencode }}&start_date={{ selected_start_date }}&end_date={{ selected_end_date }}&local={{ selected_local }}&sort=processed_by&direction={% if selected_sort == 'processed_by' and selected_direction == 'asc' %}desc{% else %}asc{% endif %}"
                             >
 
                                 Processed By
