@@ -72,4 +72,9 @@ urlpatterns = [
         views.save_theme,
         name="save_theme"
     ),
+    path(
+        "requests/<int:pk>/complete/",
+        views.request_complete,
+        name="request_complete"
+    ),
 ]

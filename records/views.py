@@ -642,3 +642,16 @@ def save_theme(request):
         preference.save(update_fields=["theme"])
 
     return JsonResponse({"ok": True, "theme": theme})
+
+@login_required
+@require_POST
+@permission_required("records.change_requestrecord", raise_exception=True)
+def request_complete(request, pk):
+    request_record = get_object_or_404(RequestRecord, pk=pk)
+    
+    # Update the status and the user who processed it
+    request_record.status = RequestRecord.Status.COMPLETED
+    request_record.processed_by = request.user
+    request_record.save()
+    
+    return redirect("request_list")
