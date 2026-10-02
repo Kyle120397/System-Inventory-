@@ -153,3 +153,14 @@ MAILERS = {
         'BACKEND': 'django.core.mail.backends.console.EmailBackend',
     },
 }
+# ==================================
+# SESSION SECURITY
+# ==================================
+
+# Logout after 30 minutes of inactivity
+SESSION_COOKIE_AGE = 30 * 60
+
+# Refresh session expiration on each request
+SESSION_SAVE_EVERY_REQUEST = True
+# Expire browser-session cookie when browser closes
+SESSION_EXPIRE_AT_BROWSER_CLOSE = True
