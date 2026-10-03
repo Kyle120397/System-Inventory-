@@ -101,29 +101,31 @@ def dashboard(request):
         context
     )
 
-def _filtered_activations(request):
-    """Single filter definition for the Activation page and its CSV export."""
-    activations = RequestRecord.objects.filter(
-        request_type=RequestRecord.RequestType.ACTIVATION
-    )
-    activations, start_date, end_date = _apply_request_date_range(
-        activations,
+def _filtered_records(request, request_types):
+    """Apply the existing date, Local, and Account/Client filters to exports."""
+    records = RequestRecord.objects.filter(request_type__in=request_types)
+    records, start_date, end_date = _apply_request_date_range(
+        records,
         request.GET.get("start_date"),
         request.GET.get("end_date"),
     )
 
     selected_local = request.GET.get("local")
     if selected_local:
-        activations = activations.filter(local_id=selected_local)
+        records = records.filter(local_id=selected_local)
 
     selected_search = request.GET.get("search", "").strip()
     if selected_search:
-        activations = activations.filter(
+        records = records.filter(
             Q(client__account_number__icontains=selected_search)
             | Q(client__client_name__icontains=selected_search)
         )
+    return records, start_date, end_date
 
-    return activations, start_date, end_date
+
+def _filtered_activations(request):
+    """Maintain identical filters for Activation list and CSV export."""
+    return _filtered_records(request, [RequestRecord.RequestType.ACTIVATION])
 
 
 def _sheet_cell(value):
@@ -132,6 +134,47 @@ def _sheet_cell(value):
     if text.lstrip().startswith(("=", "+", "-", "@")) or text.startswith(("\t", "\r", "\n")):
         return "'" + text
     return text
+
+
+def _export_records_csv(request, request_types, filename):
+    """CSV compatible with the existing five-column Google Sheets layout."""
+    records, _start, _end = _filtered_records(request, request_types)
+    records = records.select_related("client", "local").order_by(
+        "request_date", "created_at"
+    )
+
+    response = HttpResponse(content_type="text/csv; charset=utf-8")
+    response["Content-Disposition"] = f'attachment; filename="{filename}"'
+    response.write("\ufeff")
+    writer = csv.writer(response)
+    writer.writerow(["NAME:", "Date", "Locals", "Status:", "Remarks:"])
+
+    completed_labels = {
+        RequestRecord.RequestType.ACTIVATION: "Activated",
+        RequestRecord.RequestType.RECONNECTION: "Reconnected",
+        RequestRecord.RequestType.UPGRADE: "Upgraded",
+        RequestRecord.RequestType.DOWNGRADE: "Downgraded",
+        RequestRecord.RequestType.DISCONNECTION: "Disconnected",
+    }
+
+    for record in records.iterator():
+        formatted_date = (
+            f"{record.request_date.strftime('%B')} "
+            f"{record.request_date.day} {record.request_date.year}"
+        )
+        status = (
+            completed_labels[record.request_type]
+            if record.status == RequestRecord.Status.COMPLETED
+            else "Processing"
+        )
+        writer.writerow([
+            _sheet_cell(f"{record.client.account_number} - {record.client.client_name}"),
+            formatted_date,
+            _sheet_cell(record.local.name),
+            status,
+            _sheet_cell(record.remarks),
+        ])
+    return response
 
 
 @login_required
@@ -212,40 +255,41 @@ def activation_list(request):
 @login_required
 @permission_required("records.view_requestrecord", raise_exception=True)
 def activation_export(request):
-    """Download the filtered activation records as Google Sheets-compatible CSV."""
-    activations, _start_date, _end_date = _filtered_activations(request)
-    activations = activations.select_related("client", "local").order_by(
-        "request_date", "created_at"
+    return _export_records_csv(
+        request,
+        [RequestRecord.RequestType.ACTIVATION],
+        "activation_records_google_sheets.csv",
     )
 
-    response = HttpResponse(content_type="text/csv; charset=utf-8")
-    response["Content-Disposition"] = (
-        'attachment; filename="activation_records_google_sheets.csv"'
+
+@login_required
+@permission_required("records.view_requestrecord", raise_exception=True)
+def reconnection_export(request):
+    return _export_records_csv(
+        request,
+        [RequestRecord.RequestType.RECONNECTION],
+        "reconnection_records_google_sheets.csv",
     )
-    # Excel and Google Sheets recognize UTF-8 BOM, including Filipino names.
-    response.write("\ufeff")
-    writer = csv.writer(response)
-    writer.writerow(["NAME:", "Date", "Locals", "Status:", "Remarks:"])
 
-    for record in activations.iterator():
-        formatted_date = (
-            f"{record.request_date.strftime('%B')} "
-            f"{record.request_date.day} {record.request_date.year}"
-        )
-        status = (
-            "Activated"
-            if record.status == RequestRecord.Status.COMPLETED
-            else "Processing"
-        )
-        writer.writerow([
-            _sheet_cell(f"{record.client.account_number} - {record.client.client_name}"),
-            formatted_date,
-            _sheet_cell(record.local.name),
-            status,
-            _sheet_cell(record.remarks),
-        ])
 
-    return response
+@login_required
+@permission_required("records.view_requestrecord", raise_exception=True)
+def change_plan_export(request):
+    return _export_records_csv(
+        request,
+        [RequestRecord.RequestType.UPGRADE, RequestRecord.RequestType.DOWNGRADE],
+        "change_plan_records_google_sheets.csv",
+    )
+
+
+@login_required
+@permission_required("records.view_requestrecord", raise_exception=True)
+def disconnection_export(request):
+    return _export_records_csv(
+        request,
+        [RequestRecord.RequestType.DISCONNECTION],
+        "disconnection_records_google_sheets.csv",
+    )
 
 
 @login_required

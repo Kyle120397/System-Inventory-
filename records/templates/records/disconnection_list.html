@@ -28,7 +28,14 @@ Disconnections | Activation Records
     </div>
 
 
-    <div class="no-print">
+    <div class="no-print d-flex align-items-center gap-2 flex-wrap">
+        <a
+            href="{% url 'disconnection_export' %}?start_date={{ selected_start_date|urlencode }}&end_date={{ selected_end_date|urlencode }}&local={{ selected_local|default:''|urlencode }}&search={{ selected_search|urlencode }}"
+            class="btn btn-outline-success"
+            title="Export filtered disconnection records to Google Sheets-compatible CSV"
+        >
+            <i class="bi bi-filetype-csv me-1"></i> Export for Google Sheets
+        </a>
 
         <button
             type="button"

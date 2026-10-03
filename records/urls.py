@@ -58,14 +58,29 @@ urlpatterns = [
         name="reconnection_list"
     ),
     path(
+        "reconnection/export/",
+        views.reconnection_export,
+        name="reconnection_export"
+    ),
+    path(
         "change-plan/",
         views.change_plan_list,
         name="change_plan_list"
     ),
     path(
+        "change-plan/export/",
+        views.change_plan_export,
+        name="change_plan_export"
+    ),
+    path(
         "disconnection/",
         views.disconnection_list,
         name="disconnection_list"
+    ),
+    path(
+        "disconnection/export/",
+        views.disconnection_export,
+        name="disconnection_export"
     ),
     path(
         "settings/",
