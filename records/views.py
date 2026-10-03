@@ -1,10 +1,12 @@
+import csv
+
 from django.core.exceptions import PermissionDenied
 from datetime import date
 from django.contrib.auth.models import User, Group
 from django.contrib.auth.decorators import login_required, permission_required
 from django.shortcuts import render, redirect, get_object_or_404
 from django.db.models import Q
-from django.http import JsonResponse
+from django.http import HttpResponse, JsonResponse
 from django.views.decorators.http import require_POST
 
 from .models import (
@@ -99,47 +101,53 @@ def dashboard(request):
         context
     )
 
+def _filtered_activations(request):
+    """Single filter definition for the Activation page and its CSV export."""
+    activations = RequestRecord.objects.filter(
+        request_type=RequestRecord.RequestType.ACTIVATION
+    )
+    activations, start_date, end_date = _apply_request_date_range(
+        activations,
+        request.GET.get("start_date"),
+        request.GET.get("end_date"),
+    )
+
+    selected_local = request.GET.get("local")
+    if selected_local:
+        activations = activations.filter(local_id=selected_local)
+
+    selected_search = request.GET.get("search", "").strip()
+    if selected_search:
+        activations = activations.filter(
+            Q(client__account_number__icontains=selected_search)
+            | Q(client__client_name__icontains=selected_search)
+        )
+
+    return activations, start_date, end_date
+
+
+def _sheet_cell(value):
+    """Prevent imported spreadsheet cells from executing CSV formulas."""
+    text = str(value) if value is not None else ""
+    if text.lstrip().startswith(("=", "+", "-", "@")) or text.startswith(("\t", "\r", "\n")):
+        return "'" + text
+    return text
+
+
 @login_required
 @permission_required(
     "records.view_requestrecord",
     raise_exception=True
 )
 def activation_list(request):
-    selected_start_date = request.GET.get("start_date")
-    selected_end_date = request.GET.get("end_date")
     selected_local = request.GET.get("local")
     selected_search = request.GET.get("search", "").strip()
     selected_sort = request.GET.get("sort", "")
     selected_direction = request.GET.get("direction", "asc")
 
-    activations = RequestRecord.objects.filter(
-        request_type=RequestRecord.RequestType.ACTIVATION
+    activations, selected_start_date, selected_end_date = _filtered_activations(
+        request
     )
-
-    activations, selected_start_date, selected_end_date = (
-        _apply_request_date_range(
-            activations,
-            selected_start_date,
-            selected_end_date,
-        )
-    )
-
-    # Local filter
-    if selected_local:
-        activations = activations.filter(
-            local_id=selected_local
-        )
-
-    # Account / Client search
-    if selected_search:
-        activations = activations.filter(
-            Q(
-                client__account_number__icontains=selected_search
-            ) |
-            Q(
-                client__client_name__icontains=selected_search
-            )
-        )
 
     # Counters
     total_entries = activations.count()
@@ -199,6 +207,45 @@ def activation_list(request):
         "records/activation_list.html",
         context
     )
+
+
+@login_required
+@permission_required("records.view_requestrecord", raise_exception=True)
+def activation_export(request):
+    """Download the filtered activation records as Google Sheets-compatible CSV."""
+    activations, _start_date, _end_date = _filtered_activations(request)
+    activations = activations.select_related("client", "local").order_by(
+        "request_date", "created_at"
+    )
+
+    response = HttpResponse(content_type="text/csv; charset=utf-8")
+    response["Content-Disposition"] = (
+        'attachment; filename="activation_records_google_sheets.csv"'
+    )
+    # Excel and Google Sheets recognize UTF-8 BOM, including Filipino names.
+    response.write("\ufeff")
+    writer = csv.writer(response)
+    writer.writerow(["NAME:", "Date", "Locals", "Status:", "Remarks:"])
+
+    for record in activations.iterator():
+        formatted_date = (
+            f"{record.request_date.strftime('%B')} "
+            f"{record.request_date.day} {record.request_date.year}"
+        )
+        status = (
+            "Activated"
+            if record.status == RequestRecord.Status.COMPLETED
+            else "Processing"
+        )
+        writer.writerow([
+            _sheet_cell(f"{record.client.account_number} - {record.client.client_name}"),
+            formatted_date,
+            _sheet_cell(record.local.name),
+            status,
+            _sheet_cell(record.remarks),
+        ])
+
+    return response
 
 
 @login_required

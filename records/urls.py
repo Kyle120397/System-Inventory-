@@ -48,6 +48,11 @@ urlpatterns = [
     ),
 
     path(
+        "activation/export/",
+        views.activation_export,
+        name="activation_export"
+    ),
+    path(
         "reconnection/",
         views.reconnection_list,
         name="reconnection_list"

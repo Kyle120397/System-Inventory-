@@ -182,10 +182,13 @@ Requests | Activation Records
 
                         <td class="text-nowrap">
 
-                            <button type="button" class="btn btn-sm btn-outline-secondary" onclick="copyClient(
-                                    '{{ item.client.account_number|escapejs }}',
-                                    '{{ item.client.client_name|escapejs }}'
-                                )">
+                            <button
+                                type="button"
+                                class="btn btn-sm btn-outline-secondary"
+                                data-copy-text="{{ item.client.account_number }} - {{ item.client.client_name }}"
+                                onclick="copyClient(this)"
+                                title="Copy account ID and client name"
+                            >
                                 Copy
                             </button>
 
@@ -211,7 +214,7 @@ Requests | Activation Records
 
                     <tr>
                         <td colspan="8" class="text-center text-muted py-4">
-                            No processing requests today.
+                            No outstanding processing requests.
                         </td>
                     </tr>
 
@@ -229,14 +232,47 @@ Requests | Activation Records
 </div>
 
 <script>
-    function copyClient(account, name) {
+    // On internal HTTP hosts, navigator.clipboard can be unavailable.
+    // Fallback to a temporary textarea inside the user's click event.
+    async function copyClient(button) {
+        const text = button.dataset.copyText;
+        const originalLabel = button.textContent.trim();
 
-        const text = account + " - " + name;
-
-        navigator.clipboard.writeText(text).then(function () {
-            console.log("Copied: " + text);
-        });
-
+        try {
+            if (navigator.clipboard && window.isSecureContext) {
+                await navigator.clipboard.writeText(text);
+            } else {
+                const textarea = document.createElement("textarea");
+                textarea.value = text;
+                textarea.setAttribute("readonly", "");
+                textarea.style.position = "fixed";
+                textarea.style.left = "-9999px";
+                textarea.style.top = "0";
+                document.body.appendChild(textarea);
+                textarea.focus();
+                textarea.select();
+                let copied = false;
+                try {
+                    copied = document.execCommand("copy");
+                } finally {
+                    textarea.remove();
+                }
+                if (!copied) {
+                    throw new Error("Browser refused clipboard copy");
+                }
+            }
+            button.textContent = "Copied!";
+            button.classList.add("btn-success");
+            button.classList.remove("btn-outline-secondary");
+            window.setTimeout(() => {
+                button.textContent = originalLabel;
+                button.classList.remove("btn-success");
+                button.classList.add("btn-outline-secondary");
+            }, 1600);
+        } catch (error) {
+            // User can still Ctrl+C the selected text if the browser blocks copying.
+            window.prompt("Copy this account (Ctrl+C, then Enter):", text);
+        }
     }
 </script>
 
