@@ -301,3 +301,72 @@ class RequestAccountabilityTests(TestCase):
             record.activities.filter(action=RequestActivity.Action.REOPENED).count(),
             1,
         )
+
+
+class SecurityAndFilterStabilityTests(TestCase):
+    def setUp(self):
+        User = get_user_model()
+        self.no_permission_user = User.objects.create_user(
+            username="no-permission",
+            password="test-password",
+        )
+        self.admin = User.objects.create_superuser(
+            username="security-admin",
+            email="security-admin@example.com",
+            password="test-password",
+        )
+        self.local = Local.objects.create(name="SECURITY TEST LOCAL")
+        self.web = WebClient()
+
+    def test_dashboard_and_settings_require_request_view_permission(self):
+        self.web.force_login(self.no_permission_user)
+
+        self.assertEqual(self.web.get(reverse("dashboard")).status_code, 403)
+        self.assertEqual(self.web.get(reverse("settings")).status_code, 403)
+
+    def test_invalid_date_and_local_filters_do_not_raise_server_errors(self):
+        self.web.force_login(self.admin)
+        list_routes = [
+            "activation_list",
+            "reactivation_list",
+            "reconnection_list",
+            "change_plan_list",
+            "disconnection_list",
+        ]
+
+        for route_name in list_routes:
+            with self.subTest(route=route_name):
+                response = self.web.get(
+                    reverse(route_name),
+                    {
+                        "start_date": "abc",
+                        "end_date": "not-a-date",
+                        "local": "x",
+                    },
+                )
+                self.assertEqual(response.status_code, 200)
+
+    def test_invalid_export_filters_do_not_raise_server_errors(self):
+        self.web.force_login(self.admin)
+        export_routes = [
+            "activation_export",
+            "reactivation_export",
+            "reconnection_export",
+            "change_plan_export",
+            "disconnection_export",
+        ]
+
+        for route_name in export_routes:
+            with self.subTest(route=route_name):
+                response = self.web.get(
+                    reverse(route_name),
+                    {
+                        "start_date": "abc",
+                        "end_date": "not-a-date",
+                        "local": "x",
+                    },
+                )
+                self.assertEqual(response.status_code, 200)
+                self.assertTrue(
+                    response["Content-Type"].startswith("text/csv")
+                )

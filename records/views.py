@@ -45,8 +45,33 @@ def _record_request_activity(request_record, user, action, details=""):
         details=details,
     )
 
+
+def _normalize_iso_date(value):
+    """Return YYYY-MM-DD for a valid date query value, otherwise None."""
+    if not value:
+        return None
+    try:
+        return date.fromisoformat(value).isoformat()
+    except (TypeError, ValueError):
+        return None
+
+
+def _normalize_local_id(value):
+    """Return a safe positive Local primary-key string, otherwise empty."""
+    if not value:
+        return ""
+    try:
+        local_id = int(value)
+    except (TypeError, ValueError):
+        return ""
+    return str(local_id) if local_id > 0 else ""
+
+
 def _apply_request_date_range(queryset, start_date, end_date):
-    """Apply the shared From/To filter used by all record list pages."""
+    """Apply the shared From/To filter without trusting raw query strings."""
+    start_date = _normalize_iso_date(start_date)
+    end_date = _normalize_iso_date(end_date)
+
     if start_date and end_date:
         queryset = queryset.filter(request_date__range=[start_date, end_date])
     elif start_date:
@@ -54,17 +79,21 @@ def _apply_request_date_range(queryset, start_date, end_date):
     elif end_date:
         queryset = queryset.filter(request_date__lte=end_date)
     else:
-        today = date.today().isoformat()
-        start_date = today
-        end_date = today
-        queryset = queryset.filter(request_date=date.today())
+        today = timezone.localdate()
+        start_date = today.isoformat()
+        end_date = today.isoformat()
+        queryset = queryset.filter(request_date=today)
 
     return queryset, start_date, end_date
 
 
 @login_required
+@permission_required(
+    "records.view_requestrecord",
+    raise_exception=True
+)
 def dashboard(request):
-    today = date.today()
+    today = timezone.localdate()
 
     today_requests = RequestRecord.objects.filter(
         request_date=today
@@ -141,7 +170,7 @@ def _filtered_records(request, request_types):
         request.GET.get("end_date"),
     )
 
-    selected_local = request.GET.get("local")
+    selected_local = _normalize_local_id(request.GET.get("local"))
     if selected_local:
         records = records.filter(local_id=selected_local)
 
@@ -215,7 +244,7 @@ def _export_records_csv(request, request_types, filename):
     raise_exception=True
 )
 def activation_list(request):
-    selected_local = request.GET.get("local")
+    selected_local = _normalize_local_id(request.GET.get("local"))
     selected_search = request.GET.get("search", "").strip()
     selected_sort = request.GET.get("sort", "")
     selected_direction = request.GET.get("direction", "asc")
@@ -289,7 +318,7 @@ def activation_list(request):
     raise_exception=True
 )
 def reactivation_list(request):
-    selected_local = request.GET.get("local")
+    selected_local = _normalize_local_id(request.GET.get("local"))
     selected_search = request.GET.get("search", "").strip()
     selected_sort = request.GET.get("sort", "")
     selected_direction = request.GET.get("direction", "asc")
@@ -398,7 +427,7 @@ def disconnection_export(request):
 def reconnection_list(request):
     selected_start_date = request.GET.get("start_date")
     selected_end_date = request.GET.get("end_date")
-    selected_local = request.GET.get("local")
+    selected_local = _normalize_local_id(request.GET.get("local"))
     selected_search = request.GET.get("search", "").strip()
     selected_sort = request.GET.get("sort", "")
     selected_direction = request.GET.get("direction", "asc")
@@ -704,7 +733,7 @@ def request_edit(request, pk):
 def change_plan_list(request):
     selected_start_date = request.GET.get("start_date")
     selected_end_date = request.GET.get("end_date")
-    selected_local = request.GET.get("local")
+    selected_local = _normalize_local_id(request.GET.get("local"))
     selected_search = request.GET.get("search", "").strip()
     selected_sort = request.GET.get("sort", "")
     selected_direction = request.GET.get("direction", "asc")
@@ -787,7 +816,7 @@ def change_plan_list(request):
 def disconnection_list(request):
     selected_start_date = request.GET.get("start_date")
     selected_end_date = request.GET.get("end_date")
-    selected_local = request.GET.get("local")
+    selected_local = _normalize_local_id(request.GET.get("local"))
     selected_search = request.GET.get("search", "").strip()
     selected_sort = request.GET.get("sort", "")
     selected_direction = request.GET.get("direction", "asc")
@@ -853,6 +882,10 @@ def disconnection_list(request):
     return render(request, "records/disconnection_list.html", context)
 
 @login_required
+@permission_required(
+    "records.view_requestrecord",
+    raise_exception=True
+)
 def settings_page(request):
 
     users = (

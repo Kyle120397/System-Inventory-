@@ -1,6 +1,5 @@
-from datetime import date
-
 from django import forms
+from django.utils import timezone
 
 from .models import ActivationRecord, ReconnectionRecord, RequestRecord, Local, Client
 
@@ -63,7 +62,7 @@ class ActivationForm(forms.ModelForm):
 
         # New activation
         if not self.is_bound and not self.instance.pk:
-            self.fields["activation_date"].initial = date.today()
+            self.fields["activation_date"].initial = timezone.localdate()
 
         # Existing activation being edited
         if not self.is_bound and self.instance.pk:
@@ -158,7 +157,7 @@ class ReconnectionForm(forms.ModelForm):
 
         # Default date = today
         if not self.is_bound and not self.instance.pk:
-            self.fields["reconnection_date"].initial = date.today()
+            self.fields["reconnection_date"].initial = timezone.localdate()
 
         # Populate client/local when editing
         if not self.is_bound and self.instance.pk:
@@ -258,7 +257,7 @@ class RequestForm(forms.ModelForm):
 
         # New request defaults
         if not self.is_bound and not self.instance.pk:
-            self.fields["request_date"].initial = date.today()
+            self.fields["request_date"].initial = timezone.localdate()
             self.fields["status"].initial = RequestRecord.Status.PROCESSING
 
         # Editing uses the request's own historical identity snapshot, not the
