@@ -152,6 +152,24 @@ class RequestRecord(models.Model):
         related_name="processed_requests"
     )
 
+    # Timestamp for the request's current completion state. It is set only
+    # when Processing transitions to Completed and is cleared if reopened.
+    processed_at = models.DateTimeField(
+        null=True,
+        blank=True
+    )
+
+    # Last user who changed this request in Activation Records. This is
+    # intentionally separate from processed_by so later edits do not steal
+    # completion credit from the actual processor.
+    last_updated_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="updated_requests"
+    )
+
     created_at = models.DateTimeField(auto_now_add=True)
 
     updated_at = models.DateTimeField(auto_now=True)
@@ -162,6 +180,47 @@ class RequestRecord(models.Model):
             f"{self.get_request_type_display()} - "
             f"{self.get_status_display()}"
         )
+
+class RequestActivity(models.Model):
+
+    class Action(models.TextChoices):
+        CREATED = "created", "Created"
+        UPDATED = "updated", "Updated"
+        COMPLETED = "completed", "Completed"
+        REOPENED = "reopened", "Reopened"
+
+    request_record = models.ForeignKey(
+        RequestRecord,
+        on_delete=models.CASCADE,
+        related_name="activities"
+    )
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="request_activities"
+    )
+
+    action = models.CharField(
+        max_length=20,
+        choices=Action.choices
+    )
+
+    details = models.TextField(blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at", "-id"]
+
+    def __str__(self):
+        return (
+            f"{self.request_record_id} - "
+            f"{self.get_action_display()} - "
+            f"{self.user or 'System'}"
+        )
+
 
 class UserPreference(models.Model):
 

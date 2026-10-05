@@ -8,6 +8,7 @@ from django.shortcuts import render, redirect, get_object_or_404
 from django.db.models import Q
 from django.http import HttpResponse, JsonResponse
 from django.views.decorators.http import require_POST
+from django.utils import timezone
 
 from .models import (
     ActivationRecord,
@@ -16,8 +17,33 @@ from .models import (
     Local,
     Client,
     UserPreference,
+    RequestActivity,
 )
 from .forms import ActivationForm, ReconnectionForm, RequestForm
+
+
+
+def _request_change_summary(form):
+    """Return a short audit-friendly summary of fields changed in a RequestForm."""
+    labels = {
+        "client_entry": "Client / Account",
+        "request_type": "Request Type",
+        "request_date": "Date",
+        "local": "Local",
+        "status": "Status",
+        "remarks": "Remarks",
+    }
+    changed = [labels.get(name, name) for name in form.changed_data]
+    return ", ".join(changed)
+
+
+def _record_request_activity(request_record, user, action, details=""):
+    RequestActivity.objects.create(
+        request_record=request_record,
+        user=user,
+        action=action,
+        details=details,
+    )
 
 def _apply_request_date_range(queryset, start_date, end_date):
     """Apply the shared From/To filter used by all record list pages."""
@@ -499,11 +525,28 @@ def request_list(request):
                 request_record.account_number = account_number
                 request_record.client_name = client_name
                 request_record.created_by = request.user
+                request_record.last_updated_by = request.user
 
                 if request_record.status == RequestRecord.Status.COMPLETED:
                     request_record.processed_by = request.user
+                    request_record.processed_at = timezone.now()
 
                 request_record.save()
+
+                _record_request_activity(
+                    request_record,
+                    request.user,
+                    RequestActivity.Action.CREATED,
+                    "Request created.",
+                )
+
+                if request_record.status == RequestRecord.Status.COMPLETED:
+                    _record_request_activity(
+                        request_record,
+                        request.user,
+                        RequestActivity.Action.COMPLETED,
+                        "Request was created as Completed.",
+                    )
 
                 return redirect("request_list")
 
@@ -548,6 +591,13 @@ def request_edit(request, pk):
         pk=pk
     )
 
+    # Capture the persisted completion state before ModelForm validation mutates
+    # the in-memory instance. This prevents an ordinary edit from stealing
+    # processed_by attribution.
+    previous_status = request_record.status
+    previous_processed_by = request_record.processed_by
+    previous_processed_at = request_record.processed_at
+
     if request.method == "POST":
         form = RequestForm(
             request.POST,
@@ -573,24 +623,67 @@ def request_edit(request, pk):
                     local=local,
                 )
 
-            # Editing this request may intentionally correct its displayed
-            # identity, but must not rewrite the shared Client or other history.
             request_record = form.save(commit=False)
             request_record.client = client
             request_record.account_number = account_number
             request_record.client_name = client_name
+            request_record.last_updated_by = request.user
 
-            if request_record.status == RequestRecord.Status.COMPLETED:
+            changed_summary = _request_change_summary(form)
+            new_status = request_record.status
+
+            if (
+                previous_status != RequestRecord.Status.COMPLETED
+                and new_status == RequestRecord.Status.COMPLETED
+            ):
+                # Only the Processing -> Completed transition assigns the
+                # processor. Later remarks edits preserve this attribution.
                 request_record.processed_by = request.user
-            else:
+                request_record.processed_at = timezone.now()
+                audit_action = RequestActivity.Action.COMPLETED
+                audit_details = "Marked request as Completed."
+
+            elif (
+                previous_status == RequestRecord.Status.COMPLETED
+                and new_status == RequestRecord.Status.PROCESSING
+            ):
+                # The current request is no longer completed. Historical
+                # completion attribution remains available in RequestActivity.
                 request_record.processed_by = None
+                request_record.processed_at = None
+                audit_action = RequestActivity.Action.REOPENED
+                audit_details = "Reopened request to Processing."
+
+            else:
+                # Status did not transition. Keep the original completion
+                # attribution exactly as it was.
+                request_record.processed_by = previous_processed_by
+                request_record.processed_at = previous_processed_at
+                audit_action = RequestActivity.Action.UPDATED
+                audit_details = "Request updated."
+
+            if changed_summary:
+                audit_details += f" Changed: {changed_summary}."
 
             request_record.save()
+
+            _record_request_activity(
+                request_record,
+                request.user,
+                audit_action,
+                audit_details,
+            )
 
             return redirect("request_list")
 
     else:
         form = RequestForm(instance=request_record)
+
+    activities = (
+        request_record.activities
+        .select_related("user")
+        .order_by("-created_at", "-id")[:50]
+    )
 
     return render(
         request,
@@ -599,6 +692,7 @@ def request_edit(request, pk):
             "form": form,
             "editing": True,
             "request_record": request_record,
+            "activities": activities,
         }
     )
 
@@ -811,10 +905,21 @@ def save_theme(request):
 @permission_required("records.change_requestrecord", raise_exception=True)
 def request_complete(request, pk):
     request_record = get_object_or_404(RequestRecord, pk=pk)
-    
-    # Update the status and the user who processed it
-    request_record.status = RequestRecord.Status.COMPLETED
-    request_record.processed_by = request.user
-    request_record.save()
-    
+
+    # Idempotent completion: clicking Complete again on an already-completed
+    # record must never replace the original processor.
+    if request_record.status != RequestRecord.Status.COMPLETED:
+        request_record.status = RequestRecord.Status.COMPLETED
+        request_record.processed_by = request.user
+        request_record.processed_at = timezone.now()
+        request_record.last_updated_by = request.user
+        request_record.save()
+
+        _record_request_activity(
+            request_record,
+            request.user,
+            RequestActivity.Action.COMPLETED,
+            "Completed from the Outstanding Processing queue.",
+        )
+
     return redirect("request_list")

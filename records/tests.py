@@ -139,3 +139,165 @@ class RequestDataIntegrityTests(TestCase):
         self.client_record.refresh_from_db()
         self.assertEqual(self.client_record.client_name, "MARIA SANTOS")
 
+
+
+class RequestAccountabilityTests(TestCase):
+    def setUp(self):
+        self.local = Local.objects.create(name="TEST LOCAL")
+        self.client_record = Client.objects.create(
+            account_number="90001",
+            client_name="TEST CLIENT",
+            local=self.local,
+        )
+        User = get_user_model()
+        self.processor = User.objects.create_superuser(
+            username="processor",
+            email="processor@example.com",
+            password="test-password",
+        )
+        self.editor = User.objects.create_superuser(
+            username="editor",
+            email="editor@example.com",
+            password="test-password",
+        )
+        self.web = WebClient()
+
+    def make_request(self, status=RequestRecord.Status.PROCESSING, processed_by=None):
+        return RequestRecord.objects.create(
+            client=self.client_record,
+            account_number="90001",
+            client_name="TEST CLIENT",
+            request_type=RequestRecord.RequestType.ACTIVATION,
+            request_date=date(2026, 10, 6),
+            local=self.local,
+            status=status,
+            created_by=self.processor,
+            processed_by=processed_by,
+        )
+
+    def test_remarks_edit_does_not_replace_processor(self):
+        from django.utils import timezone
+        from .models import RequestActivity
+
+        record = self.make_request(
+            status=RequestRecord.Status.COMPLETED,
+            processed_by=self.processor,
+        )
+        original_time = timezone.now()
+        record.processed_at = original_time
+        record.save(update_fields=["processed_at"])
+
+        self.web.force_login(self.editor)
+        response = self.web.post(
+            reverse("request_edit", args=[record.pk]),
+            {
+                "client_entry": "90001 - TEST CLIENT",
+                "request_type": RequestRecord.RequestType.ACTIVATION,
+                "request_date": "2026-10-06",
+                "local": self.local.pk,
+                "status": RequestRecord.Status.COMPLETED,
+                "remarks": "Editor only changed remarks",
+            },
+        )
+        self.assertEqual(response.status_code, 302)
+
+        record.refresh_from_db()
+        self.assertEqual(record.processed_by, self.processor)
+        self.assertEqual(record.processed_at, original_time)
+        self.assertEqual(record.last_updated_by, self.editor)
+
+        activity = record.activities.get(action=RequestActivity.Action.UPDATED)
+        self.assertEqual(activity.user, self.editor)
+        self.assertIn("Remarks", activity.details)
+
+    def test_complete_is_idempotent_and_keeps_original_processor(self):
+        from django.utils import timezone
+        from .models import RequestActivity
+
+        record = self.make_request(
+            status=RequestRecord.Status.COMPLETED,
+            processed_by=self.processor,
+        )
+        original_time = timezone.now()
+        record.processed_at = original_time
+        record.save(update_fields=["processed_at"])
+
+        self.web.force_login(self.editor)
+        response = self.web.post(reverse("request_complete", args=[record.pk]))
+        self.assertEqual(response.status_code, 302)
+
+        record.refresh_from_db()
+        self.assertEqual(record.processed_by, self.processor)
+        self.assertEqual(record.processed_at, original_time)
+        self.assertEqual(
+            record.activities.filter(action=RequestActivity.Action.COMPLETED).count(),
+            0,
+        )
+
+    def test_processing_to_completed_records_processor_time_and_history(self):
+        from .models import RequestActivity
+
+        record = self.make_request()
+        self.web.force_login(self.editor)
+
+        response = self.web.post(reverse("request_complete", args=[record.pk]))
+        self.assertEqual(response.status_code, 302)
+
+        record.refresh_from_db()
+        self.assertEqual(record.status, RequestRecord.Status.COMPLETED)
+        self.assertEqual(record.processed_by, self.editor)
+        self.assertIsNotNone(record.processed_at)
+        self.assertEqual(record.last_updated_by, self.editor)
+
+        activity = record.activities.get(action=RequestActivity.Action.COMPLETED)
+        self.assertEqual(activity.user, self.editor)
+
+    def test_reopen_then_recomplete_preserves_transition_history(self):
+        from django.utils import timezone
+        from .models import RequestActivity
+
+        record = self.make_request(
+            status=RequestRecord.Status.COMPLETED,
+            processed_by=self.processor,
+        )
+        record.processed_at = timezone.now()
+        record.save(update_fields=["processed_at"])
+
+        self.web.force_login(self.editor)
+        reopen = self.web.post(
+            reverse("request_edit", args=[record.pk]),
+            {
+                "client_entry": "90001 - TEST CLIENT",
+                "request_type": RequestRecord.RequestType.ACTIVATION,
+                "request_date": "2026-10-06",
+                "local": self.local.pk,
+                "status": RequestRecord.Status.PROCESSING,
+                "remarks": "Needs another check",
+            },
+        )
+        self.assertEqual(reopen.status_code, 302)
+
+        record.refresh_from_db()
+        self.assertIsNone(record.processed_by)
+        self.assertIsNone(record.processed_at)
+        self.assertTrue(
+            record.activities.filter(
+                action=RequestActivity.Action.REOPENED,
+                user=self.editor,
+            ).exists()
+        )
+
+        self.web.force_login(self.processor)
+        complete = self.web.post(reverse("request_complete", args=[record.pk]))
+        self.assertEqual(complete.status_code, 302)
+
+        record.refresh_from_db()
+        self.assertEqual(record.processed_by, self.processor)
+        self.assertEqual(
+            record.activities.filter(action=RequestActivity.Action.COMPLETED).count(),
+            1,
+        )
+        self.assertEqual(
+            record.activities.filter(action=RequestActivity.Action.REOPENED).count(),
+            1,
+        )

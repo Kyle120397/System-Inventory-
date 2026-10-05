@@ -93,5 +93,88 @@ Edit Request | Activation Records
 </div>
 
 
+<!-- =========================================
+     ACCOUNTABILITY / HISTORY
+========================================= -->
+
+<div class="card shadow-sm mt-4">
+    <div class="card-body">
+        <h5 class="mb-3">
+            <i class="bi bi-clock-history me-2"></i>
+            Request Accountability
+        </h5>
+
+        <div class="row g-3 mb-4">
+            <div class="col-md-3">
+                <small class="text-muted d-block">Created By</small>
+                <strong>{{ request_record.created_by|default:"-" }}</strong>
+            </div>
+
+            <div class="col-md-3">
+                <small class="text-muted d-block">Processed By</small>
+                <strong>{{ request_record.processed_by|default:"-" }}</strong>
+            </div>
+
+            <div class="col-md-3">
+                <small class="text-muted d-block">Processed At</small>
+                <strong>
+                    {% if request_record.processed_at %}
+                        {{ request_record.processed_at|date:"M d, Y h:i A" }}
+                    {% else %}
+                        -
+                    {% endif %}
+                </strong>
+            </div>
+
+            <div class="col-md-3">
+                <small class="text-muted d-block">Last Updated By</small>
+                <strong>{{ request_record.last_updated_by|default:"-" }}</strong>
+            </div>
+        </div>
+
+        <h6 class="mb-3">Activity History</h6>
+
+        <div class="table-responsive">
+            <table class="table table-sm align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th style="width: 180px;">Time</th>
+                        <th style="width: 130px;">Action</th>
+                        <th style="width: 150px;">User</th>
+                        <th>Details</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for activity in activities %}
+                    <tr>
+                        <td>{{ activity.created_at|date:"M d, Y h:i A" }}</td>
+                        <td>
+                            {% if activity.action == "completed" %}
+                                <span class="badge bg-success">Completed</span>
+                            {% elif activity.action == "reopened" %}
+                                <span class="badge bg-warning text-dark">Reopened</span>
+                            {% elif activity.action == "created" %}
+                                <span class="badge bg-primary">Created</span>
+                            {% else %}
+                                <span class="badge bg-secondary">Updated</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ activity.user|default:"System" }}</td>
+                        <td>{{ activity.details|default:"-" }}</td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="4" class="text-center text-muted py-3">
+                            No activity history recorded yet. History tracking starts after this update.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+
 {% endblock %}
 ```
