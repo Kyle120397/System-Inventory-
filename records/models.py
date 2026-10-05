@@ -110,6 +110,11 @@ class RequestRecord(models.Model):
         related_name="requests"
     )
 
+    # Historical identity snapshot. These values belong to this request and
+    # must not change if the shared Client record is edited later.
+    account_number = models.CharField(max_length=50)
+    client_name = models.CharField(max_length=200)
+
     request_type = models.CharField(
         max_length=20,
         choices=RequestType.choices
@@ -153,7 +158,7 @@ class RequestRecord(models.Model):
 
     def __str__(self):
         return (
-            f"{self.client} - "
+            f"{self.account_number} - {self.client_name} - "
             f"{self.get_request_type_display()} - "
             f"{self.get_status_display()}"
         )

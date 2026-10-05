@@ -222,8 +222,8 @@ Reconnection | Reconnection Records
 
                     <tr>
                         <td>{{ reconnection.request_date }}</td>
-                        <td>{{ reconnection.client.account_number }}</td>
-                        <td>{{ reconnection.client.client_name }}</td>
+                        <td>{{ reconnection.account_number }}</td>
+                        <td>{{ reconnection.client_name }}</td>
                         <td>{{ reconnection.local }}</td>
                         <td>
                             {% if reconnection.status == "completed" %}

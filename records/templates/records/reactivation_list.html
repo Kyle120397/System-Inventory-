@@ -205,8 +205,8 @@ Reactivation | Activation Records
 
                     <tr>
                         <td>{{ reactivation.request_date }}</td>
-                        <td>{{ reactivation.client.account_number }}</td>
-                        <td>{{ reactivation.client.client_name }}</td>
+                        <td>{{ reactivation.account_number }}</td>
+                        <td>{{ reactivation.client_name }}</td>
                         <td>{{ reactivation.local }}</td>
                         <td>
                             {% if reactivation.status == "completed" %}

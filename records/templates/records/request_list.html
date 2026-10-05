@@ -157,11 +157,11 @@ Requests | Activation Records
                         </td>
 
                         <td>
-                            {{ item.client.account_number }}
+                            {{ item.account_number }}
                         </td>
 
                         <td>
-                            {{ item.client.client_name }}
+                            {{ item.client_name }}
                         </td>
 
                         <td>
@@ -185,7 +185,7 @@ Requests | Activation Records
                             <button
                                 type="button"
                                 class="btn btn-sm btn-outline-secondary"
-                                data-copy-text="{{ item.client.account_number }} - {{ item.client.client_name }}"
+                                data-copy-text="{{ item.account_number }} - {{ item.client_name }}"
                                 onclick="copyClient(this)"
                                 title="Copy account ID and client name"
                             >

@@ -2,7 +2,7 @@ from datetime import date
 
 from django import forms
 
-from .models import ActivationRecord, ReconnectionRecord, RequestRecord, Local
+from .models import ActivationRecord, ReconnectionRecord, RequestRecord, Local, Client
 
 
 class ActivationForm(forms.ModelForm):
@@ -261,13 +261,13 @@ class RequestForm(forms.ModelForm):
             self.fields["request_date"].initial = date.today()
             self.fields["status"].initial = RequestRecord.Status.PROCESSING
 
-        # Editing an existing request
+        # Editing uses the request's own historical identity snapshot, not the
+        # shared Client row.
         if not self.is_bound and self.instance.pk:
             self.fields["client_entry"].initial = (
-                f"{self.instance.client.account_number} - "
-                f"{self.instance.client.client_name}"
+                f"{self.instance.account_number} - "
+                f"{self.instance.client_name}"
             )
-
             self.fields["local"].initial = self.instance.local
 
     def clean_client_entry(self):
@@ -289,3 +289,40 @@ class RequestForm(forms.ModelForm):
             )
 
         return account_number, client_name
+
+    def clean(self):
+        cleaned_data = super().clean()
+
+        client_entry = cleaned_data.get("client_entry")
+        request_type = cleaned_data.get("request_type")
+        request_date = cleaned_data.get("request_date")
+
+        if not client_entry or not request_type or not request_date:
+            return cleaned_data
+
+        account_number, _client_name = client_entry
+        client = Client.objects.filter(
+            account_number=account_number
+        ).first()
+
+        if client is None:
+            return cleaned_data
+
+        duplicate = RequestRecord.objects.filter(
+            client=client,
+            request_type=request_type,
+            request_date=request_date,
+        )
+
+        # Editing the current row is allowed; colliding with another row is not.
+        if self.instance.pk:
+            duplicate = duplicate.exclude(pk=self.instance.pk)
+
+        if duplicate.exists():
+            self.add_error(
+                "client_entry",
+                "This client already has this request type for the selected date."
+            )
+
+        return cleaned_data
+

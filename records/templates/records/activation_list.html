@@ -223,8 +223,8 @@ Activation | Activation Records
 
                     <tr>
                         <td>{{ activation.request_date }}</td>
-                        <td>{{ activation.client.account_number }}</td>
-                        <td>{{ activation.client.client_name }}</td>
+                        <td>{{ activation.account_number }}</td>
+                        <td>{{ activation.client_name }}</td>
                         <td>{{ activation.local }}</td>
                         <td>
                             {% if activation.status == "completed" %}

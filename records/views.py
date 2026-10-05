@@ -122,8 +122,8 @@ def _filtered_records(request, request_types):
     selected_search = request.GET.get("search", "").strip()
     if selected_search:
         records = records.filter(
-            Q(client__account_number__icontains=selected_search)
-            | Q(client__client_name__icontains=selected_search)
+            Q(account_number__icontains=selected_search)
+            | Q(client_name__icontains=selected_search)
         )
     return records, start_date, end_date
 
@@ -174,7 +174,7 @@ def _export_records_csv(request, request_types, filename):
             else "Processing"
         )
         writer.writerow([
-            _sheet_cell(f"{record.client.account_number} - {record.client.client_name}"),
+            _sheet_cell(f"{record.account_number} - {record.client_name}"),
             formatted_date,
             _sheet_cell(record.local.name),
             status,
@@ -394,8 +394,8 @@ def reconnection_list(request):
 
     if selected_search:
         reconnections = reconnections.filter(
-            Q(client__account_number__icontains=selected_search) |
-            Q(client__client_name__icontains=selected_search)
+            Q(account_number__icontains=selected_search) |
+            Q(client_name__icontains=selected_search)
         )
 
     total_entries = reconnections.count()
@@ -490,14 +490,14 @@ def request_list(request):
                         local=local,
                     )
 
-                else:
-                    client.client_name = client_name
-                    client.local = local
-                    client.save()
-
+                # Never rewrite an existing Client from a new request. The
+                # submitted ID/name are stored on RequestRecord as a historical
+                # snapshot, so a typo today cannot rename older records.
                 request_record = form.save(commit=False)
 
                 request_record.client = client
+                request_record.account_number = account_number
+                request_record.client_name = client_name
                 request_record.created_by = request.user
 
                 if request_record.status == RequestRecord.Status.COMPLETED:
@@ -572,13 +572,13 @@ def request_edit(request, pk):
                     client_name=client_name,
                     local=local,
                 )
-            else:
-                client.client_name = client_name
-                client.local = local
-                client.save()
 
+            # Editing this request may intentionally correct its displayed
+            # identity, but must not rewrite the shared Client or other history.
             request_record = form.save(commit=False)
             request_record.client = client
+            request_record.account_number = account_number
+            request_record.client_name = client_name
 
             if request_record.status == RequestRecord.Status.COMPLETED:
                 request_record.processed_by = request.user
@@ -635,8 +635,8 @@ def change_plan_list(request):
 
     if selected_search:
         change_plans = change_plans.filter(
-            Q(client__account_number__icontains=selected_search) |
-            Q(client__client_name__icontains=selected_search)
+            Q(account_number__icontains=selected_search) |
+            Q(client_name__icontains=selected_search)
         )
 
     total_entries = change_plans.count()
@@ -715,8 +715,8 @@ def disconnection_list(request):
 
     if selected_search:
         disconnections = disconnections.filter(
-            Q(client__account_number__icontains=selected_search) |
-            Q(client__client_name__icontains=selected_search)
+            Q(account_number__icontains=selected_search) |
+            Q(client_name__icontains=selected_search)
         )
 
     total_entries = disconnections.count()
