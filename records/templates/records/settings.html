@@ -108,6 +108,7 @@ Settings | Activation Records
 </div>
 
 <!-- Users -->
+{% if perms.auth.view_user %}
 <div class="card shadow-sm mb-4">
 
     <div class="card-body">
@@ -194,9 +195,10 @@ Settings | Activation Records
     </div>
 
 </div>
-
+{% endif %}
 
 <!-- Groups -->
+{% if perms.auth.view_group %}
 <div class="card shadow-sm">
 
     <div class="card-body">
@@ -251,5 +253,6 @@ Settings | Activation Records
     </div>
 
 </div>
+{% endif %}
 
 {% endblock %}

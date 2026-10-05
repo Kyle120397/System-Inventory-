@@ -1,14 +1,16 @@
 import csv
 
-from django.core.exceptions import PermissionDenied
 from datetime import date
+
 from django.contrib.auth.models import User, Group
 from django.contrib.auth.decorators import login_required, permission_required
-from django.shortcuts import render, redirect, get_object_or_404
-from django.db.models import Q
+from django.core.exceptions import PermissionDenied
+from django.core.paginator import Paginator
+from django.db.models import Q, Count
 from django.http import HttpResponse, JsonResponse
-from django.views.decorators.http import require_POST
+from django.shortcuts import render, redirect, get_object_or_404
 from django.utils import timezone
+from django.views.decorators.http import require_POST
 
 from .models import (
     ActivationRecord,
@@ -188,6 +190,40 @@ def _filtered_activations(request):
     return _filtered_records(request, [RequestRecord.RequestType.ACTIVATION])
 
 
+
+LIST_PAGE_SIZE = 25
+
+
+def _paginate_records(request, queryset, total_count):
+    """Paginate normal list views while allowing a full filtered print view."""
+    query_params = request.GET.copy()
+    query_params.pop("page", None)
+    query_params.pop("all", None)
+    list_query = query_params.urlencode()
+
+    if request.GET.get("all") == "1":
+        return queryset, None, list_query, [], True
+
+    paginator = Paginator(queryset, LIST_PAGE_SIZE)
+    # We already calculated the filtered total in the summary aggregate. Reuse
+    # it instead of issuing a second COUNT(*) query just for pagination.
+    paginator.__dict__["count"] = total_count
+
+    page_obj = paginator.get_page(request.GET.get("page"))
+    page_range = paginator.get_elided_page_range(
+        page_obj.number,
+        on_each_side=2,
+        on_ends=1,
+    )
+
+    return (
+        page_obj.object_list,
+        page_obj,
+        list_query,
+        page_range,
+        False,
+    )
+
 def _sheet_cell(value):
     """Prevent imported spreadsheet cells from executing CSV formulas."""
     text = str(value) if value is not None else ""
@@ -253,64 +289,68 @@ def activation_list(request):
         request
     )
 
-    # Counters
-    total_entries = activations.count()
+    summary = activations.aggregate(
+        total_entries=Count("id"),
+        total_activated=Count(
+            "id",
+            filter=Q(status=RequestRecord.Status.COMPLETED),
+        ),
+        total_processing=Count(
+            "id",
+            filter=Q(status=RequestRecord.Status.PROCESSING),
+        ),
+    )
 
-    total_activated = activations.filter(
-        status=RequestRecord.Status.COMPLETED
-    ).count()
-
-    total_processing = activations.filter(
-        status=RequestRecord.Status.PROCESSING
-    ).count()
-
-    # Sorting
     sort_fields = {
         "status": "status",
         "processed_by": "processed_by__username",
     }
 
+    activations = activations.select_related(
+        "client",
+        "local",
+        "processed_by",
+        "created_by",
+    )
+
     if selected_sort in sort_fields:
         sort_field = sort_fields[selected_sort]
-
         if selected_direction == "desc":
             sort_field = f"-{sort_field}"
-
-        activations = activations.order_by(
-            sort_field,
-            "-created_at"
-        )
-
+        activations = activations.order_by(sort_field, "-created_at")
     else:
-        activations = activations.order_by(
-            "-request_date",
-            "-created_at"
-        )
+        activations = activations.order_by("-request_date", "-created_at")
+
+    (
+        activations,
+        page_obj,
+        list_query,
+        page_range,
+        print_all,
+    ) = _paginate_records(request, activations, summary["total_entries"])
 
     locals = Local.objects.all().order_by("name")
 
     context = {
         "activations": activations,
         "locals": locals,
-
         "selected_start_date": selected_start_date,
         "selected_end_date": selected_end_date,
-
         "selected_local": selected_local,
         "selected_search": selected_search,
         "selected_sort": selected_sort,
         "selected_direction": selected_direction,
-
-        "total_entries": total_entries,
-        "total_activated": total_activated,
-        "total_processing": total_processing,
+        "total_entries": summary["total_entries"],
+        "total_activated": summary["total_activated"],
+        "total_processing": summary["total_processing"],
+        "page_obj": page_obj,
+        "page_range": page_range,
+        "pagination_ellipsis": Paginator.ELLIPSIS,
+        "list_query": list_query,
+        "print_all": print_all,
     }
 
-    return render(
-        request,
-        "records/activation_list.html",
-        context
-    )
+    return render(request, "records/activation_list.html", context)
 
 @login_required
 @permission_required(
@@ -328,20 +368,29 @@ def reactivation_list(request):
         [RequestRecord.RequestType.REACTIVATION],
     )
 
-    total_entries = reactivations.count()
-
-    total_reactivated = reactivations.filter(
-        status=RequestRecord.Status.COMPLETED
-    ).count()
-
-    total_processing = reactivations.filter(
-        status=RequestRecord.Status.PROCESSING
-    ).count()
+    summary = reactivations.aggregate(
+        total_entries=Count("id"),
+        total_reactivated=Count(
+            "id",
+            filter=Q(status=RequestRecord.Status.COMPLETED),
+        ),
+        total_processing=Count(
+            "id",
+            filter=Q(status=RequestRecord.Status.PROCESSING),
+        ),
+    )
 
     sort_fields = {
         "status": "status",
         "processed_by": "processed_by__username",
     }
+
+    reactivations = reactivations.select_related(
+        "client",
+        "local",
+        "processed_by",
+        "created_by",
+    )
 
     if selected_sort in sort_fields:
         sort_field = sort_fields[selected_sort]
@@ -350,6 +399,14 @@ def reactivation_list(request):
         reactivations = reactivations.order_by(sort_field, "-created_at")
     else:
         reactivations = reactivations.order_by("-request_date", "-created_at")
+
+    (
+        reactivations,
+        page_obj,
+        list_query,
+        page_range,
+        print_all,
+    ) = _paginate_records(request, reactivations, summary["total_entries"])
 
     locals = Local.objects.all().order_by("name")
 
@@ -362,9 +419,14 @@ def reactivation_list(request):
         "selected_search": selected_search,
         "selected_sort": selected_sort,
         "selected_direction": selected_direction,
-        "total_entries": total_entries,
-        "total_reactivated": total_reactivated,
-        "total_processing": total_processing,
+        "total_entries": summary["total_entries"],
+        "total_reactivated": summary["total_reactivated"],
+        "total_processing": summary["total_processing"],
+        "page_obj": page_obj,
+        "page_range": page_range,
+        "pagination_ellipsis": Paginator.ELLIPSIS,
+        "list_query": list_query,
+        "print_all": print_all,
     }
 
     return render(request, "records/reactivation_list.html", context)
@@ -425,46 +487,39 @@ def disconnection_export(request):
     raise_exception=True
 )
 def reconnection_list(request):
-    selected_start_date = request.GET.get("start_date")
-    selected_end_date = request.GET.get("end_date")
     selected_local = _normalize_local_id(request.GET.get("local"))
     selected_search = request.GET.get("search", "").strip()
     selected_sort = request.GET.get("sort", "")
     selected_direction = request.GET.get("direction", "asc")
 
-    reconnections = RequestRecord.objects.filter(
-        request_type=RequestRecord.RequestType.RECONNECTION
+    reconnections, selected_start_date, selected_end_date = _filtered_records(
+        request,
+        [RequestRecord.RequestType.RECONNECTION],
     )
 
-    reconnections, selected_start_date, selected_end_date = (
-        _apply_request_date_range(
-            reconnections,
-            selected_start_date,
-            selected_end_date,
-        )
+    summary = reconnections.aggregate(
+        total_entries=Count("id"),
+        total_reconnected=Count(
+            "id",
+            filter=Q(status=RequestRecord.Status.COMPLETED),
+        ),
+        total_processing=Count(
+            "id",
+            filter=Q(status=RequestRecord.Status.PROCESSING),
+        ),
     )
-
-    if selected_local:
-        reconnections = reconnections.filter(local_id=selected_local)
-
-    if selected_search:
-        reconnections = reconnections.filter(
-            Q(account_number__icontains=selected_search) |
-            Q(client_name__icontains=selected_search)
-        )
-
-    total_entries = reconnections.count()
-    total_reconnected = reconnections.filter(
-        status=RequestRecord.Status.COMPLETED
-    ).count()
-    total_processing = reconnections.filter(
-        status=RequestRecord.Status.PROCESSING
-    ).count()
 
     sort_fields = {
         "status": "status",
         "processed_by": "processed_by__username",
     }
+
+    reconnections = reconnections.select_related(
+        "client",
+        "local",
+        "processed_by",
+        "created_by",
+    )
 
     if selected_sort in sort_fields:
         sort_field = sort_fields[selected_sort]
@@ -473,6 +528,14 @@ def reconnection_list(request):
         reconnections = reconnections.order_by(sort_field, "-created_at")
     else:
         reconnections = reconnections.order_by("-request_date", "-created_at")
+
+    (
+        reconnections,
+        page_obj,
+        list_query,
+        page_range,
+        print_all,
+    ) = _paginate_records(request, reconnections, summary["total_entries"])
 
     locals = Local.objects.all().order_by("name")
 
@@ -485,12 +548,55 @@ def reconnection_list(request):
         "selected_search": selected_search,
         "selected_sort": selected_sort,
         "selected_direction": selected_direction,
-        "total_entries": total_entries,
-        "total_reconnected": total_reconnected,
-        "total_processing": total_processing,
+        "total_entries": summary["total_entries"],
+        "total_reconnected": summary["total_reconnected"],
+        "total_processing": summary["total_processing"],
+        "page_obj": page_obj,
+        "page_range": page_range,
+        "pagination_ellipsis": Paginator.ELLIPSIS,
+        "list_query": list_query,
+        "print_all": print_all,
     }
 
     return render(request, "records/reconnection_list.html", context)
+
+@login_required
+@permission_required(
+    "records.view_requestrecord",
+    raise_exception=True
+)
+def settings_page(request):
+
+    users = None
+    groups = None
+
+    if request.user.has_perm("auth.view_user"):
+        users = (
+            User.objects
+            .prefetch_related("groups")
+            .order_by("username")
+        )
+
+    if request.user.has_perm("auth.view_group"):
+        groups = (
+            Group.objects
+            .prefetch_related("user_set")
+            .order_by("name")
+        )
+
+    context = {
+        "users": users,
+        "groups": groups,
+    }
+
+    return render(
+        request,
+        "records/settings.html",
+        context
+    )
+
+
+
 
 @login_required
 @permission_required(
@@ -600,6 +706,7 @@ def request_list(request):
         "processing_requests": processing_requests,
         "processing_count": processing_requests.count(),
     }
+    
 
     return render(
         request,
@@ -613,6 +720,9 @@ def request_list(request):
     "records.change_requestrecord",
     raise_exception=True
 )
+
+
+
 def request_edit(request, pk):
 
     request_record = get_object_or_404(
@@ -731,55 +841,50 @@ def request_edit(request, pk):
     raise_exception=True
 )
 def change_plan_list(request):
-    selected_start_date = request.GET.get("start_date")
-    selected_end_date = request.GET.get("end_date")
     selected_local = _normalize_local_id(request.GET.get("local"))
     selected_search = request.GET.get("search", "").strip()
     selected_sort = request.GET.get("sort", "")
     selected_direction = request.GET.get("direction", "asc")
 
-    change_plans = RequestRecord.objects.filter(
-        request_type__in=[
-            RequestRecord.RequestType.UPGRADE,
-            RequestRecord.RequestType.DOWNGRADE,
-        ]
+    change_plans, selected_start_date, selected_end_date = _filtered_records(
+        request,
+        [RequestRecord.RequestType.UPGRADE, RequestRecord.RequestType.DOWNGRADE],
     )
 
-    change_plans, selected_start_date, selected_end_date = (
-        _apply_request_date_range(
-            change_plans,
-            selected_start_date,
-            selected_end_date,
-        )
+    summary = change_plans.aggregate(
+        total_entries=Count("id"),
+        total_upgraded=Count(
+            "id",
+            filter=Q(
+                request_type=RequestRecord.RequestType.UPGRADE,
+                status=RequestRecord.Status.COMPLETED,
+            ),
+        ),
+        total_downgraded=Count(
+            "id",
+            filter=Q(
+                request_type=RequestRecord.RequestType.DOWNGRADE,
+                status=RequestRecord.Status.COMPLETED,
+            ),
+        ),
+        total_processing=Count(
+            "id",
+            filter=Q(status=RequestRecord.Status.PROCESSING),
+        ),
     )
-
-    if selected_local:
-        change_plans = change_plans.filter(local_id=selected_local)
-
-    if selected_search:
-        change_plans = change_plans.filter(
-            Q(account_number__icontains=selected_search) |
-            Q(client_name__icontains=selected_search)
-        )
-
-    total_entries = change_plans.count()
-    total_upgraded = change_plans.filter(
-        request_type=RequestRecord.RequestType.UPGRADE,
-        status=RequestRecord.Status.COMPLETED,
-    ).count()
-    total_downgraded = change_plans.filter(
-        request_type=RequestRecord.RequestType.DOWNGRADE,
-        status=RequestRecord.Status.COMPLETED,
-    ).count()
-    total_processing = change_plans.filter(
-        status=RequestRecord.Status.PROCESSING
-    ).count()
 
     sort_fields = {
         "type": "request_type",
         "status": "status",
         "processed_by": "processed_by__username",
     }
+
+    change_plans = change_plans.select_related(
+        "client",
+        "local",
+        "processed_by",
+        "created_by",
+    )
 
     if selected_sort in sort_fields:
         sort_field = sort_fields[selected_sort]
@@ -788,6 +893,14 @@ def change_plan_list(request):
         change_plans = change_plans.order_by(sort_field, "-created_at")
     else:
         change_plans = change_plans.order_by("-request_date", "-created_at")
+
+    (
+        change_plans,
+        page_obj,
+        list_query,
+        page_range,
+        print_all,
+    ) = _paginate_records(request, change_plans, summary["total_entries"])
 
     locals = Local.objects.all().order_by("name")
 
@@ -800,10 +913,15 @@ def change_plan_list(request):
         "selected_search": selected_search,
         "selected_sort": selected_sort,
         "selected_direction": selected_direction,
-        "total_entries": total_entries,
-        "total_upgraded": total_upgraded,
-        "total_downgraded": total_downgraded,
-        "total_processing": total_processing,
+        "total_entries": summary["total_entries"],
+        "total_upgraded": summary["total_upgraded"],
+        "total_downgraded": summary["total_downgraded"],
+        "total_processing": summary["total_processing"],
+        "page_obj": page_obj,
+        "page_range": page_range,
+        "pagination_ellipsis": Paginator.ELLIPSIS,
+        "list_query": list_query,
+        "print_all": print_all,
     }
 
     return render(request, "records/change_plan_list.html", context)
@@ -814,46 +932,39 @@ def change_plan_list(request):
     raise_exception=True
 )
 def disconnection_list(request):
-    selected_start_date = request.GET.get("start_date")
-    selected_end_date = request.GET.get("end_date")
     selected_local = _normalize_local_id(request.GET.get("local"))
     selected_search = request.GET.get("search", "").strip()
     selected_sort = request.GET.get("sort", "")
     selected_direction = request.GET.get("direction", "asc")
 
-    disconnections = RequestRecord.objects.filter(
-        request_type=RequestRecord.RequestType.DISCONNECTION
+    disconnections, selected_start_date, selected_end_date = _filtered_records(
+        request,
+        [RequestRecord.RequestType.DISCONNECTION],
     )
 
-    disconnections, selected_start_date, selected_end_date = (
-        _apply_request_date_range(
-            disconnections,
-            selected_start_date,
-            selected_end_date,
-        )
+    summary = disconnections.aggregate(
+        total_entries=Count("id"),
+        total_disconnected=Count(
+            "id",
+            filter=Q(status=RequestRecord.Status.COMPLETED),
+        ),
+        total_processing=Count(
+            "id",
+            filter=Q(status=RequestRecord.Status.PROCESSING),
+        ),
     )
-
-    if selected_local:
-        disconnections = disconnections.filter(local_id=selected_local)
-
-    if selected_search:
-        disconnections = disconnections.filter(
-            Q(account_number__icontains=selected_search) |
-            Q(client_name__icontains=selected_search)
-        )
-
-    total_entries = disconnections.count()
-    total_disconnected = disconnections.filter(
-        status=RequestRecord.Status.COMPLETED
-    ).count()
-    total_processing = disconnections.filter(
-        status=RequestRecord.Status.PROCESSING
-    ).count()
 
     sort_fields = {
         "status": "status",
         "processed_by": "processed_by__username",
     }
+
+    disconnections = disconnections.select_related(
+        "client",
+        "local",
+        "processed_by",
+        "created_by",
+    )
 
     if selected_sort in sort_fields:
         sort_field = sort_fields[selected_sort]
@@ -862,6 +973,14 @@ def disconnection_list(request):
         disconnections = disconnections.order_by(sort_field, "-created_at")
     else:
         disconnections = disconnections.order_by("-request_date", "-created_at")
+
+    (
+        disconnections,
+        page_obj,
+        list_query,
+        page_range,
+        print_all,
+    ) = _paginate_records(request, disconnections, summary["total_entries"])
 
     locals = Local.objects.all().order_by("name")
 
@@ -874,42 +993,18 @@ def disconnection_list(request):
         "selected_search": selected_search,
         "selected_sort": selected_sort,
         "selected_direction": selected_direction,
-        "total_entries": total_entries,
-        "total_disconnected": total_disconnected,
-        "total_processing": total_processing,
+        "total_entries": summary["total_entries"],
+        "total_disconnected": summary["total_disconnected"],
+        "total_processing": summary["total_processing"],
+        "page_obj": page_obj,
+        "page_range": page_range,
+        "pagination_ellipsis": Paginator.ELLIPSIS,
+        "list_query": list_query,
+        "print_all": print_all,
     }
 
     return render(request, "records/disconnection_list.html", context)
 
-@login_required
-@permission_required(
-    "records.view_requestrecord",
-    raise_exception=True
-)
-def settings_page(request):
-
-    users = (
-        User.objects
-        .prefetch_related("groups")
-        .order_by("username")
-    )
-
-    groups = (
-        Group.objects
-        .prefetch_related("user_set")
-        .order_by("name")
-    )
-
-    context = {
-        "users": users,
-        "groups": groups,
-    }
-
-    return render(
-        request,
-        "records/settings.html",
-        context
-    )
 
 @login_required
 @require_POST

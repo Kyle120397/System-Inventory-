@@ -370,3 +370,108 @@ class SecurityAndFilterStabilityTests(TestCase):
                 self.assertTrue(
                     response["Content-Type"].startswith("text/csv")
                 )
+
+
+class ListPerformanceAndPaginationTests(TestCase):
+    def setUp(self):
+        from django.contrib.auth import get_user_model
+
+        self.local = Local.objects.create(name="PERFORMANCE LOCAL")
+        self.client_record = Client.objects.create(
+            account_number="PERF-001",
+            client_name="PERFORMANCE CLIENT",
+            local=self.local,
+        )
+        self.user = get_user_model().objects.create_superuser(
+            username="performance-admin",
+            email="performance@example.com",
+            password="test-password",
+        )
+        self.web = WebClient()
+        self.web.force_login(self.user)
+
+    def _create_activations(self, start, stop):
+        RequestRecord.objects.bulk_create([
+            RequestRecord(
+                client=self.client_record,
+                account_number=f"PERF-{number:03d}",
+                client_name=f"PERFORMANCE CLIENT {number:03d}",
+                request_type=RequestRecord.RequestType.ACTIVATION,
+                request_date=date(2026, 10, 6),
+                local=self.local,
+                status=RequestRecord.Status.COMPLETED,
+                created_by=self.user,
+                processed_by=self.user,
+            )
+            for number in range(start, stop)
+        ])
+
+    def test_activation_list_paginates_at_25_and_preserves_full_count(self):
+        self._create_activations(1, 61)
+
+        response = self.web.get(
+            reverse("activation_list"),
+            {"start_date": "2026-10-06", "end_date": "2026-10-06"},
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.context["total_entries"], 60)
+        self.assertEqual(len(response.context["activations"]), 25)
+        self.assertEqual(response.context["page_obj"].paginator.num_pages, 3)
+
+        page_two = self.web.get(
+            reverse("activation_list"),
+            {
+                "start_date": "2026-10-06",
+                "end_date": "2026-10-06",
+                "page": "2",
+            },
+        )
+        self.assertEqual(page_two.status_code, 200)
+        self.assertEqual(page_two.context["page_obj"].number, 2)
+        self.assertEqual(len(page_two.context["activations"]), 25)
+
+    def test_print_all_keeps_all_filtered_rows(self):
+        self._create_activations(1, 41)
+        response = self.web.get(
+            reverse("activation_list"),
+            {
+                "start_date": "2026-10-06",
+                "end_date": "2026-10-06",
+                "all": "1",
+            },
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(response.context["print_all"])
+        self.assertIsNone(response.context["page_obj"])
+        self.assertEqual(len(response.context["activations"]), 40)
+
+    def test_activation_query_count_does_not_grow_per_row(self):
+        from django.db import connection
+        from django.test.utils import CaptureQueriesContext
+
+        self._create_activations(1, 11)
+        url = reverse("activation_list")
+        params = {"start_date": "2026-10-06", "end_date": "2026-10-06"}
+
+        with CaptureQueriesContext(connection) as small_context:
+            response = self.web.get(url, params)
+            self.assertEqual(response.status_code, 200)
+        small_count = len(small_context)
+
+        self._create_activations(11, 51)
+        with CaptureQueriesContext(connection) as large_context:
+            response = self.web.get(url, params)
+            self.assertEqual(response.status_code, 200)
+        large_count = len(large_context)
+
+        # Pagination caps rendered rows at 25 and select_related() prevents
+        # Local/User foreign keys from adding queries per displayed record.
+        self.assertLessEqual(large_count, small_count + 2)
+
+    def test_requests_requires_record_view_permission(self):
+        user = get_user_model().objects.create_user(
+            username="request-no-permission",
+            password="test-password",
+        )
+        self.web.force_login(user)
+        self.assertEqual(self.web.get(reverse("request_list")).status_code, 403)

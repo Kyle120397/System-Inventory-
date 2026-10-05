@@ -19,13 +19,15 @@ Reconnection | Reconnection Records
         >
             <i class="bi bi-filetype-csv me-1"></i> Export for Google Sheets
         </a>
-        <button
-            type="button"
+        <a
+            href="?{% if list_query %}{{ list_query }}&{% endif %}all=1"
+            target="_blank"
+            rel="noopener"
             class="btn btn-outline-secondary"
-            onclick="window.print()"
+            title="Print all records matching the current filters"
         >
             Print / PDF
-        </button>
+        </a>
     </div>
 </div>
 
@@ -272,5 +274,7 @@ Reconnection | Reconnection Records
 
     </div>
 </div>
+
+{% include "records/_pagination.html" %}
 
 {% endblock %}
