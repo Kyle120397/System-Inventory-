@@ -94,6 +94,7 @@ class RequestRecord(models.Model):
 
     class RequestType(models.TextChoices):
         ACTIVATION = "activation", "Activation"
+        REACTIVATION = "reactivation", "Reactivation"
         RECONNECTION = "reconnection", "Reconnection"
         UPGRADE = "upgrade", "Upgrade"
         DOWNGRADE = "downgrade", "Downgrade"

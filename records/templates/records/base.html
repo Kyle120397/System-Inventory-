@@ -106,6 +106,16 @@
             </a>
 
             <a
+                href="{% url 'reactivation_list' %}"
+                class="sidebar-link {% if request.resolver_match.url_name == 'reactivation_list' %}active{% endif %}"
+                title="Reactivation"
+                {% if request.resolver_match.url_name == 'reactivation_list' %}aria-current="page"{% endif %}
+            >
+                <i class="bi bi-arrow-clockwise sidebar-icon"></i>
+                <span class="sidebar-label">Reactivation</span>
+            </a>
+
+            <a
                 href="{% url 'reconnection_list' %}"
                 class="sidebar-link {% if request.resolver_match.url_name == 'reconnection_list' %}active{% endif %}"
                 title="Reconnection"

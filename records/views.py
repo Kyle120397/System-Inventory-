@@ -50,6 +50,10 @@ def dashboard(request):
         request_type=RequestRecord.RequestType.ACTIVATION
     ).count()
 
+    reactivations_today = today_requests.filter(
+        request_type=RequestRecord.RequestType.REACTIVATION
+    ).count()
+
     reconnections_today = today_requests.filter(
         request_type=RequestRecord.RequestType.RECONNECTION
     ).count()
@@ -88,6 +92,7 @@ def dashboard(request):
         "today": today,
         "total_today": total_today,
         "activations_today": activations_today,
+        "reactivations_today": reactivations_today,
         "reconnections_today": reconnections_today,
         "change_plans_today": change_plans_today,
         "disconnections_today": disconnections_today,
@@ -151,6 +156,7 @@ def _export_records_csv(request, request_types, filename):
 
     completed_labels = {
         RequestRecord.RequestType.ACTIVATION: "Activated",
+        RequestRecord.RequestType.REACTIVATION: "Reactivated",
         RequestRecord.RequestType.RECONNECTION: "Reconnected",
         RequestRecord.RequestType.UPGRADE: "Upgraded",
         RequestRecord.RequestType.DOWNGRADE: "Downgraded",
@@ -251,6 +257,63 @@ def activation_list(request):
         context
     )
 
+@login_required
+@permission_required(
+    "records.view_requestrecord",
+    raise_exception=True
+)
+def reactivation_list(request):
+    selected_local = request.GET.get("local")
+    selected_search = request.GET.get("search", "").strip()
+    selected_sort = request.GET.get("sort", "")
+    selected_direction = request.GET.get("direction", "asc")
+
+    reactivations, selected_start_date, selected_end_date = _filtered_records(
+        request,
+        [RequestRecord.RequestType.REACTIVATION],
+    )
+
+    total_entries = reactivations.count()
+
+    total_reactivated = reactivations.filter(
+        status=RequestRecord.Status.COMPLETED
+    ).count()
+
+    total_processing = reactivations.filter(
+        status=RequestRecord.Status.PROCESSING
+    ).count()
+
+    sort_fields = {
+        "status": "status",
+        "processed_by": "processed_by__username",
+    }
+
+    if selected_sort in sort_fields:
+        sort_field = sort_fields[selected_sort]
+        if selected_direction == "desc":
+            sort_field = f"-{sort_field}"
+        reactivations = reactivations.order_by(sort_field, "-created_at")
+    else:
+        reactivations = reactivations.order_by("-request_date", "-created_at")
+
+    locals = Local.objects.all().order_by("name")
+
+    context = {
+        "reactivations": reactivations,
+        "locals": locals,
+        "selected_start_date": selected_start_date,
+        "selected_end_date": selected_end_date,
+        "selected_local": selected_local,
+        "selected_search": selected_search,
+        "selected_sort": selected_sort,
+        "selected_direction": selected_direction,
+        "total_entries": total_entries,
+        "total_reactivated": total_reactivated,
+        "total_processing": total_processing,
+    }
+
+    return render(request, "records/reactivation_list.html", context)
+
 
 @login_required
 @permission_required("records.view_requestrecord", raise_exception=True)
@@ -259,6 +322,15 @@ def activation_export(request):
         request,
         [RequestRecord.RequestType.ACTIVATION],
         "activation_records_google_sheets.csv",
+    )
+
+@login_required
+@permission_required("records.view_requestrecord", raise_exception=True)
+def reactivation_export(request):
+    return _export_records_csv(
+        request,
+        [RequestRecord.RequestType.REACTIVATION],
+        "reactivation_records_google_sheets.csv",
     )
 
 

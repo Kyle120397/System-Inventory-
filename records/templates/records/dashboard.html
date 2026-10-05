@@ -32,177 +32,90 @@
     </small>
 </div>
 
-<div class="row g-3 mb-4">
-
+<div class="row g-2 mb-4">
 
     <!-- REQUESTS -->
-
-    <div class="col-md-4 col-xl-2">
-
-        <a
-            href="{% url 'request_list' %}"
-            class="dashboard-card-link"
-        >
-
+    <div class="col">
+        <a href="{% url 'request_list' %}" class="dashboard-card-link">
             <div class="card shadow-sm h-100">
-
                 <div class="card-body">
-
-                    <small class="text-muted">
-                        Requests Today
-                    </small>
-
-                    <h3 class="mb-0">
-                        {{ total_today }}
-                    </h3>
-
+                    <small class="text-muted">Requests Today</small>
+                    <h3 class="mb-0">{{ total_today }}</h3>
                 </div>
-
             </div>
-
         </a>
-
     </div>
-
-
 
     <!-- ACTIVATIONS -->
-
-    <div class="col-md-4 col-xl-2">
-
-        <a
-            href="{% url 'activation_list' %}"
-            class="dashboard-card-link"
-        >
+    <div class="col">
+        <a href="{% url 'activation_list' %}" class="dashboard-card-link">
             <div class="card shadow-sm h-100">
-
                 <div class="card-body">
-
-                    <small class="text-muted">
-                        Activations
-                    </small>
-
-                    <h3 class="mb-0">
-                        {{ activations_today }}
-                    </h3>
-
+                    <small class="text-muted">Activations</small>
+                    <h3 class="mb-0">{{ activations_today }}</h3>
                 </div>
-
             </div>
         </a>
     </div>
 
-
+    <!-- REACTIVATIONS -->
+    <div class="col">
+        <a href="{% url 'reactivation_list' %}" class="dashboard-card-link">
+            <div class="card shadow-sm h-100">
+                <div class="card-body">
+                    <small class="text-muted">Reactivations</small>
+                    <h3 class="mb-0">{{ reactivations_today }}</h3>
+                </div>
+            </div>
+        </a>
+    </div>
 
     <!-- RECONNECTIONS -->
-
-    <div class="col-md-4 col-xl-2">
-
-        <a
-            href="{% url 'reconnection_list' %}"
-            class="dashboard-card-link"
-        >
+    <div class="col">
+        <a href="{% url 'reconnection_list' %}" class="dashboard-card-link">
             <div class="card shadow-sm h-100">
-
                 <div class="card-body">
-
-                    <small class="text-muted">
-                        Reconnections
-                    </small>
-
-                    <h3 class="mb-0">
-                        {{ reconnections_today }}
-                    </h3>
-
+                    <small class="text-muted">Reconnections</small>
+                    <h3 class="mb-0">{{ reconnections_today }}</h3>
                 </div>
-
             </div>
         </a>
     </div>
-
-
 
     <!-- CHANGE PLANS -->
-
-    <div class="col-md-4 col-xl-2">
-
-        <a
-            href="{% url 'change_plan_list' %}"
-            class="dashboard-card-link"
-        >
+    <div class="col">
+        <a href="{% url 'change_plan_list' %}" class="dashboard-card-link">
             <div class="card shadow-sm h-100">
-
                 <div class="card-body">
-
-                    <small class="text-muted">
-                        Change Plans
-                    </small>
-
-                    <h3 class="mb-0">
-                        {{ change_plans_today }}
-                    </h3>
-
+                    <small class="text-muted">Change Plans</small>
+                    <h3 class="mb-0">{{ change_plans_today }}</h3>
                 </div>
-
             </div>
         </a>
     </div>
-
-
 
     <!-- DISCONNECTIONS -->
-
-    <div class="col-md-4 col-xl-2">
-        <a
-            href="{% url 'disconnection_list' %}"
-            class="dashboard-card-link"
-        >
+    <div class="col">
+        <a href="{% url 'disconnection_list' %}" class="dashboard-card-link">
             <div class="card shadow-sm h-100">
-
                 <div class="card-body">
-
-                    <small class="text-muted">
-                        Disconnections
-                    </small>
-
-                    <h3 class="mb-0">
-                        {{ disconnections_today }}
-                    </h3>
-
+                    <small class="text-muted">Disconnections</small>
+                    <h3 class="mb-0">{{ disconnections_today }}</h3>
                 </div>
-
             </div>
         </a>
     </div>
 
-
-
     <!-- OUTSTANDING -->
-
-    <div class="col-md-4 col-xl-2">
-
-        <a
-            href="{% url 'request_list' %}"
-            class="dashboard-card-link"
-        >
+    <div class="col">
+        <a href="{% url 'request_list' %}" class="dashboard-card-link">
             <div class="card shadow-sm border-warning h-100">
-
                 <div class="card-body">
-
-                    <small class="text-muted">
-                        Outstanding Processing
-                    </small>
-
-                    <h3 class="mb-0 text-warning">
-
-                        {{ processing_total }}
-
-                    </h3>
-
+                    <small class="text-muted">Outstanding Processing</small>
+                    <h3 class="mb-0 text-warning">{{ processing_total }}</h3>
                 </div>
             </div>
         </a>
-
     </div>
 
 </div>

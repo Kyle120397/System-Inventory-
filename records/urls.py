@@ -52,6 +52,18 @@ urlpatterns = [
         views.activation_export,
         name="activation_export"
     ),
+
+    path(
+        "reactivation/",
+        views.reactivation_list,
+        name="reactivation_list"
+    ),
+    path(
+        "reactivation/export/",
+        views.reactivation_export,
+        name="reactivation_export"
+    ),
+
     path(
         "reconnection/",
         views.reconnection_list,
