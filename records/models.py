@@ -244,3 +244,11 @@ class UserPreference(models.Model):
 
     def __str__(self):
         return f"{self.user} - {self.get_theme_display()}"
+
+class Logs (models.Model):
+
+    user_activator = models.CharField(max_length=100)
+    created_date = models.DateField(null=True, blank=True)
+    created_time = models.TimeField(null=True, blank=True)
+    request_type = models.CharField(max_length=100, null=True)
+    device_type = models.CharField(max_length=160,null=True)
