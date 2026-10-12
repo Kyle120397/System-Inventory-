@@ -32,6 +32,9 @@ urlpatterns = [
 
     # Circuits Profiling
     path("circuits/", include("circuits_profiling.urls")),
+
+    # Technical Engineer Schedule
+    path("schedule/", include("technical_schedule.urls")),
 ]
 
 if settings.DEBUG:

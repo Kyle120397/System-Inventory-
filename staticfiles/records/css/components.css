@@ -241,3 +241,29 @@
 @media (prefers-reduced-motion: reduce) {
     .content .theme-option { transition: none; }
 }
+
+
+/* =========================================
+   RECORD LIST PAGINATION
+========================================= */
+.content .record-pagination .page-link {
+    background: var(--surface-raised);
+    color: var(--text);
+    border-color: var(--card-border);
+}
+.content .record-pagination .page-link:hover {
+    background: var(--table-hover);
+    color: var(--accent);
+    border-color: var(--accent);
+}
+.content .record-pagination .page-item.active .page-link {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--accent-contrast, #fff);
+}
+.content .record-pagination .page-item.disabled .page-link {
+    background: var(--card-bg);
+    color: var(--muted);
+    border-color: var(--card-border);
+    opacity: .65;
+}

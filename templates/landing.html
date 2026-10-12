@@ -62,7 +62,7 @@
             display: grid;
             grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
             gap: 24px;
-            max-width: 800px;
+            max-width: 1120px;
             width: 100%;
         }
         .selector-card {
@@ -154,6 +154,14 @@
             </div>
             <div class="selector-title">Circuit Profiling</div>
             <p class="selector-desc">Track corporate circuits, locations, and attachments</p>
+        </a>
+
+        <a href="{% url 'technical_schedule:schedule' %}" class="selector-card">
+            <div class="selector-icon">
+                <i class="bi bi-calendar3-week"></i>
+            </div>
+            <div class="selector-title">Technical Engineer Schedule</div>
+            <p class="selector-desc">View monthly shifts, rest days, and daily coverage</p>
         </a>
     </div>
 </main>

@@ -1,0 +1,74 @@
+/* Printer-friendly output independent of the on-screen theme. */
+@media print {
+    @page { size: landscape; margin: 12mm; }
+    html, body {
+        background: #fff !important;
+        color: #000 !important;
+        background-image: none !important;
+        print-color-adjust: economy;
+        -webkit-print-color-adjust: economy;
+    }
+    body::before, .sidebar, .no-print { display: none !important; }
+    .content { width: 100% !important; margin: 0 !important; padding: 0 !important; color: #000 !important; }
+    .content h1, .content h2, .content h3, .content h4,
+    .content h5, .content h6, .content .theme-text { color: #000 !important; }
+    .content .text-muted, .content .theme-muted,
+    .content .edit-card label { color: #444 !important; }
+    .content .card, .content .card.bg-light,
+    .content .card.bg-success-subtle, .content .card.bg-warning-subtle,
+    .content .card.bg-info-subtle {
+        background: #fff !important;
+        background-image: none !important;
+        color: #000 !important;
+        box-shadow: none !important;
+        border: none !important;
+        backdrop-filter: none !important;
+    }
+    .content .dashboard-header, .content .edit-header {
+        background: #fff !important;
+        color: #000 !important;
+        box-shadow: none !important;
+    }
+    .content .table {
+        --bs-table-bg: #fff !important;
+        --bs-table-color: #000 !important;
+        --bs-table-border-color: #ccc !important;
+        --bs-table-hover-bg: #fff !important;
+        color: #000 !important;
+        width: 100% !important;
+    }
+    .content .table thead th, .content .table tbody td,
+    .content .table thead th a, .content .table thead th a.text-dark {
+        background: #fff !important;
+        color: #000 !important;
+        border-color: #ccc !important;
+    }
+    .content .badge.bg-success, .content .badge.bg-warning,
+    .content .badge.bg-info, .content .badge.bg-primary,
+    .content .badge.bg-secondary {
+        background: transparent !important;
+        color: #000 !important;
+        border: 1px solid #999 !important;
+    }
+    .activation-summary, .reconnection-summary,
+    .disconnection-summary, .change-plan-summary {
+        display: flex !important;
+        flex-wrap: nowrap !important;
+        margin: 15px 0 20px !important;
+    }
+    .activation-summary > div, .reconnection-summary > div,
+    .disconnection-summary > div {
+        width: 33.333% !important;
+        flex: 0 0 33.333% !important;
+    }
+    .change-plan-summary > div {
+        width: 25% !important;
+        flex: 0 0 25% !important;
+    }
+    .activation-summary .card-body, .reconnection-summary .card-body,
+    .disconnection-summary .card-body, .change-plan-summary .card-body {
+        padding: 8px 12px !important;
+    }
+    .activation-summary h4, .reconnection-summary h4,
+    .disconnection-summary h4, .change-plan-summary h4 { margin: 0 !important; }
+}
