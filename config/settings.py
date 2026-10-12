@@ -177,7 +177,7 @@ MAILERS = {
 # ==================================
 
 # Logout after 30 minutes of inactivity
-SESSION_COOKIE_AGE = 30 * 60
+SESSION_COOKIE_AGE = 60 * 60
 
 # Refresh session expiration on each request
 SESSION_SAVE_EVERY_REQUEST = True
