@@ -7,6 +7,7 @@ from django.urls import reverse
 
 from .forms import CorporateCircuitForm, TransportCircuitForm
 from .models import CorporateCircuit, TransportCircuit, LOCAL_CHOICES
+from django.core.paginator import Paginator
 
 
 # Map circuit_type strings to their models and forms
@@ -159,3 +160,45 @@ def circuit_import(request):
             messages.error(request, f"Error importing CSV: {exc}")
 
     return redirect(f"{reverse('circuits_profiling:mainpage')}?type={circuit_type}")
+
+@login_required
+def mainpage(request):
+    current_type = request.GET.get("type", "corporate")
+    registry = _get_registry(current_type)
+
+    query = request.GET.get("search", "").strip()
+    selected_local = request.GET.get("local", "").strip()
+
+    circuits = registry["model"].objects.all()
+
+    if query:
+        circuits = circuits.filter(
+            Q(company_name__icontains=query) | Q(circuit_id__icontains=query)
+        )
+
+    if selected_local:
+        circuits = circuits.filter(local=selected_local)
+
+    # Order by latest first
+    circuits = circuits.order_by("-registration_date")
+
+       # --- PAGINATION LOGIC ---
+    paginator = Paginator(circuits, 10) 
+    page_number = request.GET.get('page')
+    page_obj = paginator.get_page(page_number)
+    
+    page_range = paginator.get_elided_page_range(page_obj.number, on_each_side=1, on_ends=1)
+    # ------------------------
+
+    return render(
+        request,
+        "circuits_profiling/mainpage.html",
+        {
+            "page_obj": page_obj,
+            "page_range": page_range,  # <-- Pass this to the template
+            "search_query": query,
+            "selected_local": selected_local,
+            "locals": LOCAL_CHOICES,
+            "current_type": current_type,
+        },
+    )

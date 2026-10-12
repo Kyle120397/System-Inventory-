@@ -12,18 +12,17 @@
         <!-- IMPORT CSV FORM -->
         <form action="{% url 'circuits_profiling:circuit_import' %}" method="POST" enctype="multipart/form-data">
             {% csrf_token %}
-            <!-- Pass the current type to the import view -->
             <input type="hidden" name="circuit_type" value="{{ current_type }}">
             <input type="file" name="csv_file" id="csv_file" accept=".csv" style="display:none;" onchange="this.form.submit()">
             <button type="button" class="btn btn-outline-success" onclick="document.getElementById('csv_file').click()">
                 <i class="bi bi-filetype-csv me-1"></i> Import CSV
             </button>
         </form>
-        
+
         <!-- ADD CIRCUIT BUTTON -->
         <a href="{% url 'circuits_profiling:circuit_create' current_type %}" class="btn btn-primary">
-    <i class="bi bi-plus-circle me-1"></i> Add {{ current_type|capfirst }} Circuit
-</a>
+            <i class="bi bi-plus-circle me-1"></i> Add {{ current_type|capfirst }} Circuit
+        </a>
     </div>
 </div>
 
@@ -49,13 +48,12 @@
 <div class="card shadow-sm">
     <div class="card-body">
         <form method="GET" class="row g-3 mb-4">
-            <!-- Preserve the current type when searching -->
             <input type="hidden" name="type" value="{{ current_type }}">
-            
+
             <div class="col-md-4">
                 <input type="text" name="search" class="form-control" placeholder="Search by Company Name or Circuit ID..." value="{{ search_query }}">
             </div>
-            
+
             <div class="col-md-3">
                 <select name="local" class="form-select">
                     <option value="">All Locals</option>
@@ -90,7 +88,7 @@
                     </tr>
                 </thead>
                 <tbody>
-                    {% for circuit in circuits %}
+                    {% for circuit in page_obj %}
                     <tr>
                         <td>{{ circuit.registration_date|date:"M d, Y" }}</td>
                         <td><strong>{{ circuit.company_name }}</strong></td>
@@ -126,6 +124,42 @@
                 </tbody>
             </table>
         </div>
+
+        <!-- CUSTOM MINIMALIST PAGINATION -->
+        {% if page_obj.has_other_pages %}
+        <div class="custom-pagination">
+            <!-- Previous Arrow -->
+            {% if page_obj.has_previous %}
+                <a href="?type={{ current_type }}&search={{ search_query }}&local={{ selected_local }}&page={{ page_obj.previous_page_number }}" class="page-btn">
+                    <i class="bi bi-chevron-left"></i>
+                </a>
+            {% else %}
+                <span class="page-btn disabled"><i class="bi bi-chevron-left"></i></span>
+            {% endif %}
+
+            <!-- Page Numbers with Ellipsis -->
+            {% for page_num in page_range %}
+                {% if page_num == page_obj.number %}
+                    <span class="page-btn active">{{ page_num }}</span>
+                {% elif page_num == '…' %}
+                    <span class="page-btn disabled">…</span>
+                {% else %}
+                    <a href="?type={{ current_type }}&search={{ search_query }}&local={{ selected_local }}&page={{ page_num }}" class="page-btn">{{ page_num }}</a>
+                {% endif %}
+            {% endfor %}
+
+            <!-- Next Arrow -->
+            {% if page_obj.has_next %}
+                <a href="?type={{ current_type }}&search={{ search_query }}&local={{ selected_local }}&page={{ page_obj.next_page_number }}" class="page-btn">
+                    <i class="bi bi-chevron-right"></i>
+                </a>
+            {% else %}
+                <span class="page-btn disabled"><i class="bi bi-chevron-right"></i></span>
+            {% endif %}
+        </div>
+        {% endif %}
+        <!-- END CUSTOM PAGINATION -->
+
     </div>
 </div>
 {% endblock %}
