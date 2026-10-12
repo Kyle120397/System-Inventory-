@@ -1,0 +1,72 @@
+{% extends "circuits_profiling/base.html" %}
+{% load static %}
+
+{% block title %}{{ title }} | Circuit Profiling{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+{% endblock %}
+
+{% block content %}
+<div class="edit-header mb-4">
+    <h2 class="mb-1"><i class="bi bi-truck me-2"></i>{{ title }}</h2>
+    <p class="mb-0">Enter the details for the transport circuit below.</p>
+</div>
+
+<div class="card edit-card shadow-sm w-100">
+    <div class="card-body">
+        <form method="POST" enctype="multipart/form-data">
+            {% csrf_token %}
+            
+            <div class="row g-3">
+                {% for field in form %}
+                    {% if field.name != "location_link" %}
+                        <div class="col-12">
+                            <label class="form-label text-muted small uppercase">{{ field.label }}</label>
+                            {{ field }}
+                            {% if field.help_text %}<small class="text-muted d-block">{{ field.help_text }}</small>{% endif %}
+                            {% for error in field.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+                        </div>
+                    {% endif %}
+                {% endfor %}
+
+                <div class="col-12 mt-4">
+                    <label class="form-label text-muted small uppercase">Location Search</label>
+                    <p class="text-muted small mb-2">
+                        1. Type an address or landmark below. It will search only within the Philippines.<br>
+                        2. Click a result to drop a pin, or click anywhere on the map.<br>
+                        3. You can drag the pin to fine-tune the exact location.
+                    </p>
+
+                    <div class="position-relative mb-2">
+                        <input type="text" id="mapSearchInput" class="form-control" placeholder="Search for a location in the Philippines..." autocomplete="off">
+                        <ul id="searchResults" class="list-group position-absolute w-100 shadow" style="z-index: 1000; display: none; max-height: 250px; overflow-y: auto;"></ul>
+                    </div>
+
+                    <div id="map" style="height: 450px; border-radius: 8px; border: 1px solid #ccc; z-index: 1;"></div>
+                    
+                    <div class="mt-3">
+                        <label class="form-label text-muted small uppercase">Selected Location Link</label>
+                        {{ form.location_link }}
+                        <small class="text-muted">This will automatically populate with the Google Maps link when you drop a pin.</small>
+                    </div>
+                </div>
+            </div>
+
+            <div class="d-flex gap-2 mt-4">
+                <button type="submit" class="btn btn-primary">
+                    <i class="bi bi-check-circle me-1"></i> Save Transport Circuit
+                </button>
+                <a href="{% url 'circuits_profiling:mainpage' %}?type=transport" class="btn btn-outline-secondary">
+                    <i class="bi bi-x-circle me-1"></i> Cancel
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="{% static 'circuits_profiling/js/circuit_map.js' %}"></script>
+{% endblock %}

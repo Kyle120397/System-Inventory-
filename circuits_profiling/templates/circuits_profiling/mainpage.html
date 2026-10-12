@@ -1,0 +1,131 @@
+{% extends "circuits_profiling/base.html" %}
+
+{% block title %}Circuit Profiling | System Inventory{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2>Circuit Profiling</h2>
+        <p class="text-muted mb-0">Manage corporate and transport circuits</p>
+    </div>
+    <div class="d-flex gap-2">
+        <!-- IMPORT CSV FORM -->
+        <form action="{% url 'circuits_profiling:circuit_import' %}" method="POST" enctype="multipart/form-data">
+            {% csrf_token %}
+            <!-- Pass the current type to the import view -->
+            <input type="hidden" name="circuit_type" value="{{ current_type }}">
+            <input type="file" name="csv_file" id="csv_file" accept=".csv" style="display:none;" onchange="this.form.submit()">
+            <button type="button" class="btn btn-outline-success" onclick="document.getElementById('csv_file').click()">
+                <i class="bi bi-filetype-csv me-1"></i> Import CSV
+            </button>
+        </form>
+        
+        <!-- ADD CIRCUIT BUTTON -->
+        <a href="{% url 'circuits_profiling:circuit_create' current_type %}" class="btn btn-primary">
+    <i class="bi bi-plus-circle me-1"></i> Add {{ current_type|capfirst }} Circuit
+</a>
+    </div>
+</div>
+
+<!-- TOGGLE BUTTONS FOR CIRCUIT TYPE -->
+<div class="btn-group mb-4" role="group" aria-label="Circuit Type Toggle">
+    <a href="?type=corporate" class="btn btn-outline-primary {% if current_type == 'corporate' %}active{% endif %}">
+        <i class="bi bi-building me-1"></i> Corporate Circuits
+    </a>
+    <a href="?type=transport" class="btn btn-outline-primary {% if current_type == 'transport' %}active{% endif %}">
+        <i class="bi bi-truck me-1"></i> Transport Circuits
+    </a>
+</div>
+
+{% if messages %}
+    {% for message in messages %}
+        <div class="alert alert-{{ message.tags }} alert-dismissible fade show">
+            {{ message }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    {% endfor %}
+{% endif %}
+
+<div class="card shadow-sm">
+    <div class="card-body">
+        <form method="GET" class="row g-3 mb-4">
+            <!-- Preserve the current type when searching -->
+            <input type="hidden" name="type" value="{{ current_type }}">
+            
+            <div class="col-md-4">
+                <input type="text" name="search" class="form-control" placeholder="Search by Company Name or Circuit ID..." value="{{ search_query }}">
+            </div>
+            
+            <div class="col-md-3">
+                <select name="local" class="form-select">
+                    <option value="">All Locals</option>
+                    {% for value, label in locals %}
+                        <option value="{{ value }}" {% if selected_local == value %}selected{% endif %}>
+                            {{ label }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="col-md-2">
+                <button type="submit" class="btn btn-primary w-100">Search</button>
+            </div>
+            <div class="col-md-2">
+                <a href="?type={{ current_type }}" class="btn btn-outline-secondary w-100">Clear</a>
+            </div>
+        </form>
+
+        <div class="table-responsive">
+            <table class="table table-hover align-middle">
+                <thead>
+                    <tr>
+                        <th>Date Registered</th>
+                        <th>Company Name (Client)</th>
+                        <th>Circuit ID</th>
+                        <th>Local</th>
+                        <th>Length</th>
+                        <th>Location</th>
+                        <th>Attachment</th>
+                        <th class="text-end">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for circuit in circuits %}
+                    <tr>
+                        <td>{{ circuit.registration_date|date:"M d, Y" }}</td>
+                        <td><strong>{{ circuit.company_name }}</strong></td>
+                        <td>{{ circuit.circuit_id }}</td>
+                        <td>{{ circuit.get_local_display|default:"-" }}</td>
+                        <td>{{ circuit.circuit_length|default:"-" }}</td>
+                        <td>
+                            {% if circuit.location_link %}
+                                <a href="{{ circuit.location_link }}" target="_blank" class="btn btn-sm btn-outline-info">
+                                    <i class="bi bi-geo-alt"></i> View Map
+                                </a>
+                            {% else %}-{% endif %}
+                        </td>
+                        <td>
+                            {% if circuit.attachment %}
+                                <a href="{{ circuit.attachment.url }}" target="_blank" class="btn btn-sm btn-outline-secondary">
+                                    <i class="bi bi-paperclip"></i> File
+                                </a>
+                            {% else %}-{% endif %}
+                        </td>
+                        <td class="text-end">
+                            <a href="{% url 'circuits_profiling:circuit_update' circuit.pk %}" class="btn btn-sm btn-outline-primary">Edit</a>
+                            <a href="{% url 'circuits_profiling:circuit_delete' circuit.pk %}" class="btn btn-sm btn-outline-danger">Delete</a>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="8" class="text-center text-muted py-4">
+                            No {{ current_type }} circuits found.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

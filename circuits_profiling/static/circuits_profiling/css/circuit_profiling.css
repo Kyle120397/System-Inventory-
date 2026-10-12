@@ -1,0 +1,17 @@
+/* Force the entire layout to take full width */
+.app-shell, 
+.content, 
+.card, 
+.edit-card, 
+.card-body, 
+form, 
+.row {
+    width: 100% !important;
+    max-width: 100% !important;
+}
+
+/* Specifically target the edit card to ensure no max-width restriction */
+.edit-card {
+    max-width: 100% !important;
+    margin: 0 !important; /* Remove any auto-centering margins */
+}
