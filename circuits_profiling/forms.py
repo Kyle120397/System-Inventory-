@@ -1,13 +1,14 @@
 from django import forms
-from .models import CircuitProfile
+from .models import CorporateCircuit, TransportCircuit
 
-class CircuitProfileForm(forms.ModelForm):
+
+class BaseCircuitForm(forms.ModelForm):
+    """Shared widget configuration for both forms."""
     class Meta:
-        model = CircuitProfile
         fields = [
-            "company_name",    # Client/Company Name
-            "circuit_id",      # ID
-            "local",           
+            "company_name",
+            "circuit_id",
+            "local",
             "registration_date",
             "circuit_length",
             "location_link",
@@ -20,9 +21,7 @@ class CircuitProfileForm(forms.ModelForm):
             "circuit_id": forms.TextInput(
                 attrs={"class": "form-control", "placeholder": "e.g., CKT-12345"}
             ),
-            "local": forms.Select(
-                attrs={"class": "form-select"} 
-            ),
+            "local": forms.Select(attrs={"class": "form-select"}),
             "registration_date": forms.DateInput(
                 attrs={"class": "form-control", "type": "date"}
             ),
@@ -37,3 +36,13 @@ class CircuitProfileForm(forms.ModelForm):
             ),
             "attachment": forms.FileInput(attrs={"class": "form-control"}),
         }
+
+
+class CorporateCircuitForm(BaseCircuitForm):
+    class Meta(BaseCircuitForm.Meta):
+        model = CorporateCircuit
+
+
+class TransportCircuitForm(BaseCircuitForm):
+    class Meta(BaseCircuitForm.Meta):
+        model = TransportCircuit

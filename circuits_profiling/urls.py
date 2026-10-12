@@ -6,7 +6,7 @@ app_name = "circuits_profiling"
 urlpatterns = [
     path("", views.mainpage, name="mainpage"),
     path("add/<str:circuit_type>/", views.circuit_create, name="circuit_create"),
-    path("<int:pk>/edit/", views.circuit_update, name="circuit_update"),
-    path("<int:pk>/delete/", views.circuit_delete, name="circuit_delete"),
+    path("<str:circuit_type>/<int:pk>/edit/", views.circuit_update, name="circuit_update"),
+    path("<str:circuit_type>/<int:pk>/delete/", views.circuit_delete, name="circuit_delete"),
     path("import/", views.circuit_import, name="circuit_import"),
 ]

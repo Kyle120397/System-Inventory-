@@ -112,8 +112,8 @@
                             {% else %}-{% endif %}
                         </td>
                         <td class="text-end">
-                            <a href="{% url 'circuits_profiling:circuit_update' circuit.pk %}" class="btn btn-sm btn-outline-primary">Edit</a>
-                            <a href="{% url 'circuits_profiling:circuit_delete' circuit.pk %}" class="btn btn-sm btn-outline-danger">Delete</a>
+                            <a href="{% url 'circuits_profiling:circuit_update' current_type circuit.pk %}" class="btn btn-sm btn-outline-primary">Edit</a>
+                            <a href="{% url 'circuits_profiling:circuit_delete' current_type circuit.pk %}" class="btn btn-sm btn-outline-danger">Delete</a>
                         </td>
                     </tr>
                     {% empty %}

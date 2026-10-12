@@ -9,19 +9,9 @@ LOCAL_CHOICES = [
     ("SBC", "SBC"),
 ]
 
-class CircuitProfile(models.Model):
 
-    CIRCUIT_TYPE_CHOICES = [
-        ("corporate", "Corporate Circuit"),
-        ("transport", "Transport Circuit"),
-    ]
-    
-    circuit_type = models.CharField(
-        max_length=20,
-        choices=CIRCUIT_TYPE_CHOICES,
-        default="corporate",
-    )
-
+class BaseCircuit(models.Model):
+    """Abstract base — no table is created for this model."""
     company_name = models.CharField(max_length=200)
     circuit_id = models.CharField(max_length=100, unique=True)
     local = models.CharField(
@@ -49,5 +39,22 @@ class CircuitProfile(models.Model):
         help_text="e.g., 10 km, 500 m",
     )
 
+    class Meta:
+        abstract = True
+
     def __str__(self):
         return f"{self.company_name} - {self.circuit_id}"
+
+
+class CorporateCircuit(BaseCircuit):
+    """Separate table: circuits_profiling_corporatecircuit"""
+    class Meta:
+        verbose_name = "Corporate Circuit"
+        verbose_name_plural = "Corporate Circuits"
+
+
+class TransportCircuit(BaseCircuit):
+    """Separate table: circuits_profiling_transportcircuit"""
+    class Meta:
+        verbose_name = "Transport Circuit"
+        verbose_name_plural = "Transport Circuits"
