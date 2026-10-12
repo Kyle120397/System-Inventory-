@@ -6,8 +6,8 @@
 <section class="schedule-header no-print">
     <div>
         <div class="schedule-eyebrow">Operations coverage</div>
-        <h1>Technical Engineer Schedule</h1>
-        <p>Monthly shifts, rest days, leave, and daily coverage in one view.</p>
+        <h1>Schedule ng mga Pumapatay</h1>
+        <p>Monthly shifts, rest days, and leave</p>
     </div>
 
     <div class="schedule-actions">
@@ -44,7 +44,7 @@
 {% if messages %}
 <div class="no-print">
     {% for message in messages %}
-    <div class="alert alert-{% if message.tags == 'error' %}danger{% else %}{{ message.tags|default:'info' }}{% endif %} schedule-alert" role="status">{{ message }}</div>
+    <div class="alert alert-success schedule-alert" role="status">{{ message }}</div>
     {% endfor %}
 </div>
 {% endif %}
@@ -86,38 +86,19 @@
     <div class="col-6 col-xl-3">
         <div class="schedule-stat schedule-stat-rest">
             <span class="schedule-stat-icon"><i class="bi bi-moon-stars"></i></span>
-            <span><small>Rest day</small><strong>{{ rest_count }}</strong></span>
+            <span><small>Rest day</small><strong>{{ rest_count }}<git
+                /strong></span>
         </div>
     </div>
     <div class="col-6 col-xl-3">
         <div class="schedule-stat schedule-stat-unavailable">
             <span class="schedule-stat-icon"><i class="bi bi-calendar-x"></i></span>
-            <span><small>Leave / absent</small><strong>{{ unavailable_count }}</strong></span>
+            <span><small>Leave / Absent</small><strong>{{ unavailable_count }}</strong></span>
         </div>
     </div>
 </section>
 
 {% if edit_mode %}
-<section class="schedule-structure-tools no-print" aria-label="Schedule structure editor">
-    <div>
-        <strong>Add Staff Row</strong>
-        <span>Add another person under an existing team heading.</span>
-    </div>
-    <form method="post" action="{% url 'technical_schedule:add_staff_row' %}" class="schedule-add-row-form">
-        {% csrf_token %}
-        <input type="hidden" name="month" value="{{ month_value }}">
-        <select class="form-select" name="team" required aria-label="Team heading">
-            {% for team in teams %}
-            <option value="{{ team.id }}">{{ team.name }}</option>
-            {% endfor %}
-        </select>
-        <input class="form-control" type="text" name="name" maxlength="100" placeholder="Staff name" required>
-        <button class="btn btn-outline-primary" type="submit">
-            <i class="bi bi-plus-circle me-1"></i>Add Row
-        </button>
-    </form>
-</section>
-
 <form method="post" action="{% url 'technical_schedule:save_schedule' %}" id="scheduleEditForm">
     {% csrf_token %}
     <input type="hidden" name="month" value="{{ month_value }}">
@@ -125,7 +106,7 @@
 
 <section class="schedule-board" aria-label="{{ month_label }} schedule">
     <div class="schedule-table-scroll">
-        <table class="schedule-table" style="min-width: {{ table_min_width }}px;">
+        <table class="schedule-table" style="min-width: {{ table_min_width }}px";>
             <thead>
                 <tr>
                     <th class="schedule-team schedule-sticky-heading">Team</th>
@@ -142,36 +123,14 @@
             </thead>
             <tbody>
                 {% for row in rows %}
-                <tr{% if row.show_team and not forloop.first %} class="schedule-team-separator"{% endif %}>
+                <tr>
                     {% if row.show_team %}
                     <th class="schedule-team" rowspan="{{ row.team_rowspan }}" scope="rowgroup">
-                        {% if edit_mode %}
-                        <input
-                            class="schedule-identity-input schedule-team-input"
-                            type="text"
-                            name="team_name_{{ row.member.team.id }}"
-                            value="{{ row.member.team.name }}"
-                            maxlength="100"
-                            aria-label="Edit team heading {{ row.member.team.name }}"
-                        >
-                        {% else %}
                         {{ row.member.team.name }}
-                        {% endif %}
                     </th>
                     {% endif %}
                     <th class="schedule-name" scope="row">
-                        {% if edit_mode %}
-                        <input
-                            class="schedule-identity-input schedule-member-input"
-                            type="text"
-                            name="member_name_{{ row.member.id }}"
-                            value="{{ row.member.name }}"
-                            maxlength="100"
-                            aria-label="Edit staff name {{ row.member.name }}"
-                        >
-                        {% else %}
                         <strong>{{ row.member.name }}</strong>
-                        {% endif %}
                         <small>{{ row.member.team.name }}</small>
                     </th>
                     {% for cell in row.cells %}
@@ -220,7 +179,7 @@
 <div class="schedule-save-bar no-print">
     <div>
         <strong>Editing {{ month_label }}</strong>
-        <span>Edit team headings, staff names, and shifts, then save all changes.</span>
+        <span>Use the dropdown in each cell, then save all changes.</span>
     </div>
     <div class="d-flex gap-2">
         <a
@@ -239,7 +198,7 @@
     <div class="col-xl-7">
         <div class="card h-100">
             <div class="card-header d-flex justify-content-between align-items-center">
-                <strong>Selected Date</strong>
+                <strong>Selected Date Coverage</strong>
                 <span class="badge bg-primary">{{ selected_day|date:"F j, Y" }}</span>
             </div>
             <div class="card-body p-0">
@@ -256,17 +215,16 @@
                     {% endfor %}
                 </div>
                 {% else %}
-                <div class="schedule-detail-empty">No assignments saved for this date.</div>
+                <div class="schedule-detail-empty">Walang tao boss!</div>
                 {% endif %}
                 {% if unassigned_count %}
                 <div class="coverage-unassigned">
-                    <i class="bi bi-info-circle me-1"></i>{{ unassigned_count }} team member{{ unassigned_count|pluralize }} without an assignment
+                    <i class="bi bi-info-circle me-1"></i>{{ unassigned_count }} team member{{ unassigned_count|pluralize }} without schedule
                 </div>
                 {% endif %}
             </div>
         </div>
     </div>
-    
 
     <div class="col-xl-5">
         <div class="card h-100">
