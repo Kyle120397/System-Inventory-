@@ -11,14 +11,6 @@ ITEMS_PER_PAGE = 10
 
 
 # ---------------------------------------------------------------------------
-# Landing / module selector (dark dashboard)
-# ---------------------------------------------------------------------------
-@login_required
-def landing(request):
-    return render(request, "inventory/landing.html")
-
-
-# ---------------------------------------------------------------------------
 # Product list (with search, filter, stats, pagination)
 # ---------------------------------------------------------------------------
 @login_required
@@ -40,7 +32,6 @@ def product_list(request):
 
     products = products.order_by("-created_at", "-pk")
 
-    # Stats (computed on the unfiltered set)
     total_products = Product.objects.count()
     total_quantity = (
         Product.objects.aggregate(total=Sum("quantity"))["total"] or 0
@@ -72,9 +63,6 @@ def product_list(request):
     return render(request, "inventory/product_list.html", context)
 
 
-# ---------------------------------------------------------------------------
-# Create / Update (shared implementation)
-# ---------------------------------------------------------------------------
 def _product_form_view(request, instance=None):
     is_edit = instance is not None
 
@@ -109,9 +97,6 @@ def product_update(request, pk):
     return _product_form_view(request, instance=product)
 
 
-# ---------------------------------------------------------------------------
-# Delete
-# ---------------------------------------------------------------------------
 @login_required
 def product_delete(request, pk):
     product = get_object_or_404(Product, pk=pk)
