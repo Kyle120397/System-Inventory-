@@ -13,8 +13,8 @@ class CorporateCircuitForm(forms.ModelForm):
             "company_name",
             "circuit_id",
             "local",
-            "registration_date",
-            "circuit_length",
+            "activation_date",
+            "powermeter",
             "location_link",
             "attachment",
         ]
@@ -29,7 +29,7 @@ class CorporateCircuitForm(forms.ModelForm):
             "registration_date": forms.DateInput(
                 attrs={"class": "form-control", "type": "date"}
             ),
-            "circuit_length": forms.TextInput(
+            "powermeter": forms.TextInput(
                 attrs={"class": "form-control", "placeholder": "e.g., 15 km"}
             ),
             "location_link": forms.URLInput(
@@ -56,8 +56,8 @@ class TransportCircuitForm(forms.ModelForm):
             "company_name",
             "circuit_id",
             "local",
-            "registration_date",
-            "circuit_length",
+            "activation_date",
+            "powermeter",
             "location_link",
             "attachment",
         ]

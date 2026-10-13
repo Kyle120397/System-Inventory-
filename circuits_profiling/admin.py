@@ -4,13 +4,13 @@ from .models import CorporateCircuit, TransportCircuit
 
 @admin.register(CorporateCircuit)
 class CorporateCircuitAdmin(admin.ModelAdmin):
-    list_display = ("company_name", "circuit_id", "registration_date", "circuit_length")
+    list_display = ("company_name", "circuit_id", "activation_date", "powermeter")
     search_fields = ("company_name", "circuit_id")
-    list_filter = ("registration_date", "local")
+    list_filter = ("activation_date", "local")
 
 
 @admin.register(TransportCircuit)
 class TransportCircuitAdmin(admin.ModelAdmin):
-    list_display = ("company_name", "circuit_id", "registration_date", "circuit_length")
+    list_display = ("company_name", "circuit_id", "activation_date", "powermeter")
     search_fields = ("company_name", "circuit_id")
-    list_filter = ("registration_date", "local")
+    list_filter = ("activation_date", "local")

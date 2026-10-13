@@ -42,13 +42,13 @@ ITEMS_PER_PAGE = 10
 # CSV import settings
 MAX_IMPORT_BYTES = 2 * 1024 * 1024  # 2 MB
 MAX_ERRORS_SHOWN = 5
-CSV_REQUIRED_COLUMNS = ["Company Name", "Circuit ID", "Registration Date"]
+CSV_REQUIRED_COLUMNS = ["Company Name", "Circuit ID", "Activation Date"]
 CSV_COLUMN_MAP = {
     "company_name": "Company Name",
     "circuit_id": "Circuit ID",
     "local": "Local",
-    "registration_date": "Registration Date",
-    "circuit_length": "Circuit Length",
+    "activation_date": "Activation Date",
+    "powert meter": "Power meter",
     "location_link": "Location Link",
 }
 
@@ -99,7 +99,7 @@ def mainpage(request):
         circuits = circuits.filter(local=selected_local)
 
     # "-pk" keeps ordering stable between pages when dates are equal
-    circuits = circuits.order_by("-registration_date", "-pk")
+    circuits = circuits.order_by("-activation_date", "-pk")
 
     paginator = Paginator(circuits, ITEMS_PER_PAGE)
     page_obj = paginator.get_page(request.GET.get("page"))

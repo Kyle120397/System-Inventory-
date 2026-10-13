@@ -20,7 +20,7 @@ class BaseCircuit(models.Model):
         blank=True,
         null=True,
     )
-    registration_date = models.DateField()
+    activation_date = models.DateField()
     attachment = models.FileField(
         upload_to="circuit_attachments/",
         blank=True,
@@ -32,11 +32,11 @@ class BaseCircuit(models.Model):
         null=True,
         help_text="Paste Google Maps link here",
     )
-    circuit_length = models.CharField(
+    powermeter = models.CharField(
         max_length=50,
         blank=True,
         null=True,
-        help_text="e.g., 10 km, 500 m",
+        help_text="e.g., 20dBm",
     )
 
     class Meta:
