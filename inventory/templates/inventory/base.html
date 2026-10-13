@@ -19,26 +19,20 @@
         const allowed = ["standard-light", "modern-light", "dark", "cyber"];
         const savedTheme = root.dataset.themeCurrent || "standard-light";
         const theme = allowed.includes(savedTheme) ? savedTheme : "standard-light";
-
         root.dataset.theme = theme;
-        root.dataset.bsTheme = (theme === "dark" || theme === "cyber")
-            ? "dark"
-            : "light";
+        root.dataset.bsTheme = (theme === "dark" || theme === "cyber") ? "dark" : "light";
     })();
     </script>
 
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
 
-    <!-- Reuse the exact same styling from the records app -->
     <link rel="stylesheet" href="{% static 'records/css/layout.css' %}?v=4">
     <link rel="stylesheet" href="{% static 'records/css/components.css' %}?v=5">
-
     <link rel="stylesheet" href="{% static 'records/css/themes/standard-light.css' %}?v=4">
     <link rel="stylesheet" href="{% static 'records/css/themes/modern-light.css' %}?v=4">
     <link rel="stylesheet" href="{% static 'records/css/themes/dark.css' %}?v=4">
     <link rel="stylesheet" href="{% static 'records/css/themes/cyber.css' %}?v=4">
-
     <link rel="stylesheet" href="{% static 'records/css/print.css' %}">
 
     {% block extra_css %}{% endblock %}
@@ -48,14 +42,10 @@
 
 <div class="d-flex app-shell">
 
-    <!-- INVENTORY SIDEBAR -->
     <aside class="sidebar d-flex flex-column" id="sidebar">
 
         <div class="sidebar-header d-flex align-items-center justify-content-between p-3">
-            <span class="sidebar-title text-white fw-bold">
-                Inventory
-            </span>
-
+            <span class="sidebar-title text-white fw-bold">Inventory</span>
             <button
                 type="button"
                 class="btn btn-sm btn-outline-light sidebar-toggle"
@@ -69,44 +59,24 @@
 
         <nav class="sidebar-nav" aria-label="Main navigation">
 
-            <!-- All Products -->
-            <a
-                href="{% url 'inventory:product_list' %}"
-                class="sidebar-link {% if request.resolver_match.url_name == 'product_list' %}active{% endif %}"
-                title="All Products"
-                {% if request.resolver_match.url_name == 'product_list' %}aria-current="page"{% endif %}
-            >
+            <a href="{% url 'inventory:product_list' %}"
+               class="sidebar-link {% if request.resolver_match.url_name == 'product_list' %}active{% endif %}">
                 <i class="bi bi-box-seam sidebar-icon"></i>
                 <span class="sidebar-label">All Products</span>
             </a>
 
-            <!-- Add Product -->
-            <a
-                href="{% url 'inventory:product_create' %}"
-                class="sidebar-link {% if request.resolver_match.url_name == 'product_create' %}active{% endif %}"
-                title="Add Product"
-                {% if request.resolver_match.url_name == 'product_create' %}aria-current="page"{% endif %}
-            >
+            <a href="{% url 'inventory:product_create' %}"
+               class="sidebar-link {% if request.resolver_match.url_name == 'product_create' %}active{% endif %}">
                 <i class="bi bi-plus-circle sidebar-icon"></i>
                 <span class="sidebar-label">Add Product</span>
             </a>
 
-            <!-- Back to Records -->
-            <a
-                href="/records/"
-                class="sidebar-link"
-                title="Back to Activation Records"
-            >
+            <a href="/records/" class="sidebar-link">
                 <i class="bi bi-arrow-left-circle sidebar-icon"></i>
                 <span class="sidebar-label">Back to Records</span>
             </a>
 
-            <!-- System Selector -->
-            <a
-                href="/"
-                class="sidebar-link"
-                title="System Selector"
-            >
+            <a href="/" class="sidebar-link">
                 <i class="bi bi-grid-1x2 sidebar-icon"></i>
                 <span class="sidebar-label">System Selector</span>
             </a>
@@ -114,24 +84,12 @@
         </nav>
 
         <div class="user-info p-3">
-            <div class="user-details">
-                <small class="sidebar-user-muted">
-                    Logged in as
-                </small>
-
-                <div class="sidebar-user-name mb-2">
-                    {{ request.user.username }}
-                </div>
-            </div>
+            <small class="sidebar-user-muted">Logged in as</small>
+            <div class="sidebar-user-name mb-2">{{ request.user.username }}</div>
 
             <form method="POST" action="/records/logout/">
                 {% csrf_token %}
-                <button
-                    type="submit"
-                    class="btn btn-outline-light btn-sm w-100 logout-button"
-                    title="Logout"
-                    aria-label="Logout"
-                >
+                <button type="submit" class="btn btn-outline-light btn-sm w-100 logout-button">
                     <i class="bi bi-box-arrow-right sidebar-icon"></i>
                     <span class="sidebar-label">Logout</span>
                 </button>
@@ -140,10 +98,8 @@
 
     </aside>
 
-    <!-- MAIN CONTENT AREA -->
     <main class="content">
-        {% block content %}
-        {% endblock %}
+        {% block content %}{% endblock %}
     </main>
 
 </div>
