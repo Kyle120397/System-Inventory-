@@ -13,10 +13,10 @@ LOCAL_CHOICES = [
 
 class Product(models.Model):
     CATEGORY_CHOICES = [
-        ("electronics", "Electronics"),
-        ("clothing", "Clothing"),
-        ("food", "Food"),
-        ("books", "Books"),
+        ("modem", "Modem"),
+        ("keyboard", "Keyboard"),
+        ("monitor", "Monitor"),
+        ("switch", "Switch"),
         ("other", "Other"),
     ]
 
