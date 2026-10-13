@@ -90,7 +90,7 @@
                 <tbody>
                     {% for circuit in page_obj %}
                     <tr>
-                        <td>{{ circuit.registration_date|date:"M d, Y" }}</td>
+                        <td>{{ circuit.activation_date|date:"M d, Y" }}</td>
                         <td><strong>{{ circuit.company_name }}</strong></td>
                         <td>{{ circuit.circuit_id }}</td>
                         <td>{{ circuit.get_local_display|default:"-" }}</td>

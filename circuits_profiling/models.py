@@ -32,11 +32,15 @@ class BaseCircuit(models.Model):
         null=True,
         help_text="Paste Google Maps link here",
     )
-    powermeter = models.CharField(
+    powermeter_tx = models.CharField(
         max_length=50,
         blank=True,
         null=True,
-        help_text="e.g., 20dBm",
+    )
+    powermeter_rx = models.CharField(
+        max_length=50,
+        blank=True,
+        null=True,
     )
 
     class Meta:

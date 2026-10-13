@@ -14,7 +14,8 @@ class CorporateCircuitForm(forms.ModelForm):
             "circuit_id",
             "local",
             "activation_date",
-            "powermeter",
+            "powermeter_rx",
+            "powermeter_tx",
             "location_link",
             "attachment",
         ]
@@ -29,8 +30,11 @@ class CorporateCircuitForm(forms.ModelForm):
             "activation_date": forms.DateInput(
                 attrs={"class": "form-control", "type": "date"}
             ),
-            "powermeter": forms.TextInput(
-                attrs={"class": "form-control", "placeholder": "e.g., 15 km"}
+            "powermeter_tx": forms.TextInput(
+                attrs={"class": "form-control", "placeholder": "e.g., 21 dBm"}
+            ),
+            "powermeter_rx": forms.TextInput(
+                attrs={"class": "form-control", "placeholder": "e.g., -21 dBm"}
             ),
             "location_link": forms.URLInput(
                 attrs={
@@ -57,7 +61,8 @@ class TransportCircuitForm(forms.ModelForm):
             "circuit_id",
             "local",
             "activation_date",
-            "powermeter",
+            "powermeter_tx",
+            "powermeter_rx",
             "location_link",
             "attachment",
         ]
@@ -72,8 +77,11 @@ class TransportCircuitForm(forms.ModelForm):
             "activation_date": forms.DateInput(
                 attrs={"class": "form-control", "type": "date"}
             ),
-            "circuit_length": forms.TextInput(
-                attrs={"class": "form-control", "placeholder": "e.g., 15 km"}
+            "powermeter_tx": forms.TextInput(
+                attrs={"class": "form-control", "placeholder": "e.g., -21 dBm"}
+            ),
+            "powermeter_rx": forms.TextInput(
+                attrs={"class": "form-control", "placeholder": "e.g., -21 dBm"}
             ),
             "location_link": forms.URLInput(
                 attrs={

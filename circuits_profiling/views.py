@@ -48,7 +48,8 @@ CSV_COLUMN_MAP = {
     "circuit_id": "Circuit ID",
     "local": "Local",
     "activation_date": "Activation Date",
-    "powert meter": "Power meter",
+    "powermeter_tx": "Power meter TX",
+    "powermeter_rx": "Power meter RX",
     "location_link": "Location Link",
 }
 
