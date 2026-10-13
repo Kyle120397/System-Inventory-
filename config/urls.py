@@ -35,6 +35,11 @@ urlpatterns = [
 
     # Technical Engineer Schedule
     path("schedule/", include("technical_schedule.urls")),
+
+
+# <-- Inventory System
+    path("inventory/", include("inventory.urls")),   # <-- ADD THIS
+
 ]
 
 if settings.DEBUG:

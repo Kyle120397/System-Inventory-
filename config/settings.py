@@ -67,6 +67,7 @@ INSTALLED_APPS = [
     "records",
     "circuits_profiling",
     "technical_schedule",
+    "inventory", 
 ]
 
 MIDDLEWARE = [

@@ -1,0 +1,22 @@
+{% extends 'inventory/base.html' %}
+
+{% block title %}Delete Product — Inventory{% endblock %}
+
+{% block content %}
+<div class="inner-page">
+    <a href="{% url 'inventory:product_list' %}" class="back-link">← Back to Products</a>
+    <h1>Delete Product</h1>
+</div>
+
+<div class="panel form-panel">
+    <p>Are you sure you want to delete
+        <strong>{{ product.name }}</strong> ({{ product.sku }})?</p>
+    <form method="post">
+        {% csrf_token %}
+        <div class="form-actions">
+            <button type="submit" class="btn btn-danger">Yes, Delete</button>
+            <a href="{% url 'inventory:product_list' %}" class="btn btn-secondary">Cancel</a>
+        </div>
+    </form>
+</div>
+{% endblock %}

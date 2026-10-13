@@ -26,7 +26,7 @@ class CorporateCircuitForm(forms.ModelForm):
                 attrs={"class": "form-control", "placeholder": "e.g., CKT-12345"}
             ),
             "local": forms.Select(attrs={"class": "form-select"}),
-            "registration_date": forms.DateInput(
+            "activation_date": forms.DateInput(
                 attrs={"class": "form-control", "type": "date"}
             ),
             "powermeter": forms.TextInput(
@@ -69,7 +69,7 @@ class TransportCircuitForm(forms.ModelForm):
                 attrs={"class": "form-control", "placeholder": "e.g., CKT-12345"}
             ),
             "local": forms.Select(attrs={"class": "form-select"}),
-            "registration_date": forms.DateInput(
+            "activation_date": forms.DateInput(
                 attrs={"class": "form-control", "type": "date"}
             ),
             "circuit_length": forms.TextInput(
