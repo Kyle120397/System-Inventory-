@@ -91,7 +91,9 @@
                     {% for circuit in page_obj %}
                     <tr>
                         <td>{{ circuit.activation_date|date:"M d, Y" }}</td>
-                        <td><strong>{{ circuit.company_name }}</strong></td>
+                        <td>
+                            <a href="{% url 'circuits_profiling:circuit_detail' current_type circuit.pk %}" class="fw-bold text-decoration-none">{{ circuit.company_name }}</a>
+                        </td>
                         <td>{{ circuit.circuit_id }}</td>
                         <td>{{ circuit.get_local_display|default:"-" }}</td>
                         <td>{{ circuit.circuit_length|default:"-" }}</td>
@@ -110,6 +112,7 @@
                             {% else %}-{% endif %}
                         </td>
                         <td class="text-end">
+                            <a href="{% url 'circuits_profiling:circuit_detail' current_type circuit.pk %}" class="btn btn-sm btn-primary"><i class="bi bi-eye"></i> View</a>
                             <a href="{% url 'circuits_profiling:circuit_update' current_type circuit.pk %}" class="btn btn-sm btn-outline-primary">Edit</a>
                             <a href="{% url 'circuits_profiling:circuit_delete' current_type circuit.pk %}" class="btn btn-sm btn-outline-danger">Delete</a>
                         </td>

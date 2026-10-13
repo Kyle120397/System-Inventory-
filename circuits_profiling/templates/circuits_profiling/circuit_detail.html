@@ -1,0 +1,193 @@
+{% extends "circuits_profiling/base.html" %}
+{% load static %}
+
+{% block title %}{{ circuit.company_name }} | Circuit Profiling{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<link rel="stylesheet" href="{% static 'circuits_profiling/css/circuit_detail.css' %}">
+{% endblock %}
+
+{% block content %}
+<div id="circuitDetail" data-update-url="{% url 'circuits_profiling:circuit_field_update' circuit_type circuit.pk %}">
+    {% csrf_token %}
+
+    <!-- BREADCRUMB -->
+    <nav class="cd-crumbs" aria-label="Breadcrumb">
+        <a href="{{ mainpage_url }}"><i class="bi bi-arrow-left"></i> Back to {{ label }} Circuits</a>
+    </nav>
+
+    <!-- HERO -->
+    <header class="cd-hero">
+        <div class="cd-hero-icon"><i class="bi {{ icon }}"></i></div>
+        <div class="cd-hero-text">
+            <div class="cd-eyebrow">
+                <span class="cd-badge">{{ label }}</span>
+                <span data-bind="circuit_id">{{ circuit.circuit_id }}</span>
+            </div>
+            <h2 data-bind="company_name">{{ circuit.company_name }}</h2>
+            <p class="cd-sub">Activated <span data-bind="activation_date">{{ circuit.activation_date|date:"M d, Y" }}</span></p>
+        </div>
+        <div class="cd-hero-actions">
+            {% if can_delete %}
+            <a href="{% url 'circuits_profiling:circuit_delete' circuit_type circuit.pk %}" class="btn btn-outline-danger btn-sm">
+                <i class="bi bi-trash"></i> Delete
+            </a>
+            {% endif %}
+        </div>
+    </header>
+
+    <div class="cd-layout">
+
+        <!-- LEFT COLUMN: DETAILS -->
+        <div class="cd-col">
+
+            <section class="cd-card">
+                <div class="cd-card-head">
+                    <h5><i class="bi bi-info-circle"></i> Circuit information</h5>
+                    <span class="cd-card-hint">Hover a row and click <i class="bi bi-pencil"></i> to edit</span>
+                </div>
+
+                <div class="cd-list">
+                    <div class="cd-field" data-field="company_name" data-type="text" data-value="{{ circuit.company_name }}">
+                        <div class="cd-field-label">Company name</div>
+                        <div class="cd-field-body">
+                            <div class="cd-field-value" data-role="display">{{ circuit.company_name }}</div>
+                            <button type="button" class="cd-edit-btn" data-role="edit" title="Edit company name" aria-label="Edit company name"><i class="bi bi-pencil"></i></button>
+                        </div>
+                    </div>
+
+                    <div class="cd-field" data-field="circuit_id" data-type="text" data-value="{{ circuit.circuit_id }}">
+                        <div class="cd-field-label">Circuit ID</div>
+                        <div class="cd-field-body">
+                            <div class="cd-field-value cd-mono" data-role="display">{{ circuit.circuit_id }}</div>
+                            <button type="button" class="cd-edit-btn" data-role="edit" title="Edit circuit ID" aria-label="Edit circuit ID"><i class="bi bi-pencil"></i></button>
+                        </div>
+                    </div>
+
+                    <div class="cd-field" data-field="local" data-type="select" data-value="{{ circuit.local|default:'' }}">
+                        <div class="cd-field-label">Local</div>
+                        <div class="cd-field-body">
+                            <div class="cd-field-value" data-role="display">
+                                {% if circuit.local %}{{ circuit.get_local_display }}{% else %}<span class="cd-empty">Not set</span>{% endif %}
+                            </div>
+                            <button type="button" class="cd-edit-btn" data-role="edit" title="Edit local" aria-label="Edit local"><i class="bi bi-pencil"></i></button>
+                        </div>
+                    </div>
+
+                    <div class="cd-field" data-field="activation_date" data-type="date" data-value="{{ circuit.activation_date|date:'Y-m-d' }}">
+                        <div class="cd-field-label">Activation date</div>
+                        <div class="cd-field-body">
+                            <div class="cd-field-value" data-role="display">{{ circuit.activation_date|date:"M d, Y" }}</div>
+                            <button type="button" class="cd-edit-btn" data-role="edit" title="Edit activation date" aria-label="Edit activation date"><i class="bi bi-pencil"></i></button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="cd-card">
+                <div class="cd-card-head">
+                    <h5><i class="bi bi-reception-4"></i> Optical power</h5>
+                </div>
+
+                <div class="cd-tiles">
+                    <div class="cd-field cd-tile cd-rx" data-field="powermeter_rx" data-type="text" data-placeholder="e.g., -21 dBm" data-value="{{ circuit.powermeter_rx|default:'' }}">
+                        <div class="cd-field-label"><i class="bi bi-arrow-down-circle-fill"></i> Power meter RX</div>
+                        <div class="cd-field-body">
+                            <div class="cd-field-value" data-role="display">
+                                {% if circuit.powermeter_rx %}{{ circuit.powermeter_rx }}{% else %}<span class="cd-empty">Not set</span>{% endif %}
+                            </div>
+                            <button type="button" class="cd-edit-btn" data-role="edit" title="Edit RX" aria-label="Edit RX"><i class="bi bi-pencil"></i></button>
+                        </div>
+                    </div>
+
+                    <div class="cd-field cd-tile cd-tx" data-field="powermeter_tx" data-type="text" data-placeholder="e.g., 21 dBm" data-value="{{ circuit.powermeter_tx|default:'' }}">
+                        <div class="cd-field-label"><i class="bi bi-arrow-up-circle-fill"></i> Power meter TX</div>
+                        <div class="cd-field-body">
+                            <div class="cd-field-value" data-role="display">
+                                {% if circuit.powermeter_tx %}{{ circuit.powermeter_tx }}{% else %}<span class="cd-empty">Not set</span>{% endif %}
+                            </div>
+                            <button type="button" class="cd-edit-btn" data-role="edit" title="Edit TX" aria-label="Edit TX"><i class="bi bi-pencil"></i></button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="cd-card">
+                <div class="cd-card-head">
+                    <h5><i class="bi bi-paperclip"></i> Attachment</h5>
+                </div>
+
+                <div class="cd-list">
+                    <div class="cd-field" data-field="attachment" data-type="file" data-value="">
+                        <div class="cd-field-label">File</div>
+                        <div class="cd-field-body">
+                            <div class="cd-field-value" data-role="display">
+                                {% if circuit.attachment %}
+                                <a class="cd-file-link" href="{{ circuit.attachment.url }}" target="_blank" rel="noopener"><i class="bi bi-paperclip"></i> {{ circuit.attachment.name|cut:"circuit_attachments/" }}</a>
+                                {% else %}
+                                <span class="cd-empty">Not set</span>
+                                {% endif %}
+                            </div>
+                            <button type="button" class="cd-edit-btn" data-role="edit" title="Replace file" aria-label="Replace file"><i class="bi bi-pencil"></i></button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <!-- RIGHT COLUMN: MAP -->
+        <aside class="cd-col">
+            <section class="cd-card cd-map-card" id="mapCard">
+                <div class="cd-card-head">
+                    <h5><i class="bi bi-geo-alt-fill"></i> Location</h5>
+                    <div class="cd-map-actions">
+                        <button type="button" class="cd-edit-btn cd-map-edit" id="mapEditBtn" title="Edit location" aria-label="Edit location"><i class="bi bi-pencil"></i></button>
+                        <div class="cd-map-edit-actions">
+                            <button type="button" class="cd-icon-btn cd-cancel" id="mapCancelBtn" title="Cancel" aria-label="Cancel"><i class="bi bi-x-lg"></i></button>
+                            <button type="button" class="cd-icon-btn cd-save" id="mapSaveBtn" title="Save location" aria-label="Save location"><i class="bi bi-check-lg"></i></button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="cd-map-search">
+                    <div class="position-relative">
+                        <input type="text" id="mapSearchInput" class="form-control" placeholder="Search a place in the Philippines..." autocomplete="off">
+                        <ul id="searchResults" class="list-group cd-search-results" hidden></ul>
+                    </div>
+                </div>
+
+                <div class="cd-map-wrap">
+                    <div id="detailMap"></div>
+
+                    <div class="cd-map-hint">
+                        <i class="bi bi-cursor"></i> Click the map or drag the pin to move it
+                    </div>
+
+                    <div class="cd-map-empty" id="mapEmpty" hidden>
+                        <i class="bi bi-geo-alt"></i>
+                        <p>No location pinned yet</p>
+                        <button type="button" class="btn btn-primary btn-sm" id="mapPinBtn"><i class="bi bi-pin-map me-1"></i> Pin a location</button>
+                    </div>
+                </div>
+
+                <div class="cd-map-foot">
+                    <span class="cd-coords" id="coordsLabel">No pin set</span>
+                    <a id="openInMaps" class="btn btn-sm btn-outline-info" href="{{ circuit.location_link|default:'#' }}" target="_blank" rel="noopener" {% if not circuit.location_link %}hidden{% endif %}>
+                        <i class="bi bi-box-arrow-up-right"></i> Open in Google Maps
+                    </a>
+                </div>
+            </section>
+        </aside>
+    </div>
+
+    <div class="cd-toast" id="cdToast" role="status" aria-live="polite"></div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+{{ locals|json_script:"local-choices" }}
+{{ map_data|json_script:"map-data" }}
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="{% static 'circuits_profiling/js/circuit_detail.js' %}"></script>
+{% endblock %}

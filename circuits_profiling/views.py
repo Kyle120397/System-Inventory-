@@ -1,6 +1,8 @@
 import csv
 import io
-from urllib.parse import urlencode
+import os
+import re
+from urllib.parse import unquote, urlencode
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
@@ -8,17 +10,17 @@ from django.core.exceptions import PermissionDenied
 from django.core.paginator import Paginator
 from django.db import IntegrityError, transaction
 from django.db.models import Q
-from django.http import Http404
+from django.forms.models import model_to_dict
+from django.http import Http404, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
+from django.utils.formats import date_format
 from django.views.decorators.http import require_POST
 
 from .forms import CorporateCircuitForm, TransportCircuitForm
 from .models import LOCAL_CHOICES, CorporateCircuit, TransportCircuit
 
-# ---------------------------------------------------------------------------
 # Registry: maps a circuit_type string to its model, form and display info
-# ---------------------------------------------------------------------------
 CIRCUIT_REGISTRY = {
     "corporate": {
         "model": CorporateCircuit,
@@ -54,6 +56,26 @@ CSV_COLUMN_MAP = {
 }
 
 
+# Fields that can be edited inline from the detail page
+INLINE_EDITABLE_FIELDS = {
+    "company_name",
+    "circuit_id",
+    "local",
+    "activation_date",
+    "powermeter_rx",
+    "powermeter_tx",
+    "location_link",
+    "attachment",
+}
+
+# Patterns used to pull a lat/lng pair out of a Google Maps link
+_COORD_PATTERNS = [
+    re.compile(r"[?&]query=(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)"),
+    re.compile(r"@(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)"),
+    re.compile(r"!3d(-?\d+(?:\.\d+)?)!4d(-?\d+(?:\.\d+)?)"),
+]
+
+
 # Helpers
 def _get_registry_or_404(circuit_type):
     """Strict lookup: unknown circuit types are a 404, never a silent fallback."""
@@ -75,6 +97,39 @@ def _require_perm(request, action, model):
     perm = f"{model._meta.app_label}.{action}_{model._meta.model_name}"
     if not request.user.has_perm(perm):
         raise PermissionDenied
+
+
+def _extract_coords(link):
+    """Return {"lat": float, "lng": float} parsed from a Google Maps link, or None."""
+    if not link:
+        return None
+    link = unquote(link)
+    for pattern in _COORD_PATTERNS:
+        match = pattern.search(link)
+        if match:
+            lat, lng = float(match.group(1)), float(match.group(2))
+            if -90 <= lat <= 90 and -180 <= lng <= 180:
+                return {"lat": lat, "lng": lng}
+    return None
+
+
+def _field_payload(circuit, field):
+    """What the browser needs to redraw one field after a successful save."""
+    url = None
+    if field == "activation_date":
+        value = circuit.activation_date.isoformat()
+        display = date_format(circuit.activation_date, "M d, Y")
+    elif field == "local":
+        value = circuit.local or ""
+        display = circuit.get_local_display() or ""
+    elif field == "attachment":
+        value = ""
+        display = os.path.basename(circuit.attachment.name) if circuit.attachment else ""
+        url = circuit.attachment.url if circuit.attachment else None
+    else:
+        value = getattr(circuit, field) or ""
+        display = value
+    return {"value": value, "display": display, "url": url}
 
 
 # List page
@@ -174,6 +229,63 @@ def circuit_update(request, circuit_type, pk):
     registry = _get_registry_or_404(circuit_type)
     circuit = get_object_or_404(registry["model"], pk=pk)
     return _circuit_form_view(request, circuit_type, instance=circuit)
+
+
+# Detail page (read-only layout with inline editing)
+@login_required
+def circuit_detail(request, circuit_type, pk):
+    registry = _get_registry_or_404(circuit_type)
+    model = registry["model"]
+    circuit = get_object_or_404(model, pk=pk)
+
+    return render(
+        request,
+        "circuits_profiling/circuit_detail.html",
+        {
+            "circuit": circuit,
+            "circuit_type": circuit_type,
+            "label": registry["label"],
+            "icon": registry["icon"],
+            "locals": LOCAL_CHOICES,
+            "map_data": _extract_coords(circuit.location_link),
+            "mainpage_url": _mainpage_url(circuit_type),
+            "can_delete": request.user.has_perm(
+                f"{model._meta.app_label}.delete_{model._meta.model_name}"
+            ),
+        },
+    )
+
+
+# Inline edit endpoint: saves ONE field and answers with JSON
+@login_required
+@require_POST
+def circuit_field_update(request, circuit_type, pk):
+    registry = _get_registry_or_404(circuit_type)
+    circuit = get_object_or_404(registry["model"], pk=pk)
+    FormClass = registry["form"]
+
+    field = request.POST.get("field", "")
+    if field not in INLINE_EDITABLE_FIELDS or field not in FormClass.base_fields:
+        return JsonResponse({"ok": False, "error": "This field cannot be edited."}, status=400)
+
+    if field == "attachment" and "attachment" not in request.FILES:
+        return JsonResponse({"ok": False, "error": "Choose a file first."}, status=400)
+
+    # Start from the circuit's current values and override only the edited field,
+    # so the normal form validation (required, unique Circuit ID, URL format) still runs.
+    data = model_to_dict(circuit, fields=list(FormClass.base_fields))
+    if field != "attachment":
+        data[field] = request.POST.get("value", "").strip()
+
+    form = FormClass(data, request.FILES if field == "attachment" else None, instance=circuit)
+    if not form.is_valid():
+        errors = list(form.errors.get(field, [])) or [
+            message for messages_ in form.errors.values() for message in messages_
+        ]
+        return JsonResponse({"ok": False, "error": " ".join(errors)}, status=400)
+
+    form.save()
+    return JsonResponse({"ok": True, **_field_payload(circuit, field)})
 
 
 # Delete
