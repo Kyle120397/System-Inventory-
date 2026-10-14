@@ -1,4 +1,4 @@
-{% extends "base.html" %}
+{% extends "circuits_profiling/base.html" %}
 {% load static %}
 
 {% block title %}{{ circuit.company_name }} | Circuit Profiling{% endblock %}
@@ -80,6 +80,25 @@
                         <div class="cd-field-body">
                             <div class="cd-field-value" data-role="display">{{ circuit.activation_date|date:"M d, Y" }}</div>
                             <button type="button" class="cd-edit-btn" data-role="edit" title="Edit activation date" aria-label="Edit activation date"><i class="bi bi-pencil"></i></button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- BANDWIDTH CARD (NEW) -->
+            <section class="cd-card">
+                <div class="cd-card-head">
+                    <h5><i class="bi bi-speedometer2"></i> Bandwidth</h5>
+                </div>
+
+                <div class="cd-list">
+                    <div class="cd-field" data-field="bandwidth" data-type="text" data-placeholder="e.g., 1 Gbps" data-value="{{ circuit.bandwidth|default:'' }}">
+                        <div class="cd-field-label">Capacity</div>
+                        <div class="cd-field-body">
+                            <div class="cd-field-value" data-role="display">
+                                {% if circuit.bandwidth %}{{ circuit.bandwidth }}{% else %}<span class="cd-empty">Not set</span>{% endif %}
+                            </div>
+                            <button type="button" class="cd-edit-btn" data-role="edit" title="Edit bandwidth" aria-label="Edit bandwidth"><i class="bi bi-pencil"></i></button>
                         </div>
                     </div>
                 </div>
