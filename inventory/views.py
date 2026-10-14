@@ -23,7 +23,7 @@ def product_list(request):
 
     if query:
         products = products.filter(
-            Q(name__icontains=query) | Q(sku__icontains=query)
+            Q(name__icontains=query) | Q(serial__icontains=query)
         )
     if selected_category:
         products = products.filter(category=selected_category)

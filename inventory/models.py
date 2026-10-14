@@ -8,7 +8,9 @@ LOCAL_CHOICES = [
     ("L & S", "L & S"),
     ("Terraserv Inc", "Terraserv Inc"),
     ("SBC", "SBC"),
+    ("New World ", "New World"),
 ]
+
 
 
 class Product(models.Model):
@@ -21,7 +23,7 @@ class Product(models.Model):
     ]
 
     name = models.CharField(max_length=200)
-    sku = models.CharField(max_length=50, unique=True)
+    serial = models.CharField(max_length=50, unique=True)
     category = models.CharField(
         max_length=50, choices=CATEGORY_CHOICES, default="other"
     )
