@@ -41,7 +41,7 @@ SECRET_KEY = os.getenv("DJANGO_SECRET_KEY")
 
 # SECURITY WARNING: don't run with debug turned on in production!
 # Production default is False. Set DJANGO_DEBUG=True only on a development PC.
-DEBUG = _env_bool("DJANGO_DEBUG", False)
+DEBUG = _env_bool("DJANGO_DEBUG", True)
 
 # Comma-separated hostnames/IPs, for example:
 # DJANGO_ALLOWED_HOSTS=127.0.0.1,localhost,activationrecords,192.168.20.193
