@@ -16,6 +16,7 @@ class CorporateCircuitForm(forms.ModelForm):
             "activation_date",
             "powermeter_rx",
             "powermeter_tx",
+            "bandwidth",
             "location_link",
             "attachment",
         ]
@@ -35,6 +36,9 @@ class CorporateCircuitForm(forms.ModelForm):
             ),
             "powermeter_rx": forms.TextInput(
                 attrs={"class": "form-control", "placeholder": "e.g., -21 dBm"}
+            ),
+            "bandwidth": forms.TextInput(
+                attrs={"class": "form-control", "placeholder": "1 Gbps"}
             ),
             "location_link": forms.URLInput(
                 attrs={

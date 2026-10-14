@@ -52,6 +52,7 @@ CSV_COLUMN_MAP = {
     "activation_date": "Activation Date",
     "powermeter_tx": "Power meter TX",
     "powermeter_rx": "Power meter RX",
+    "bandwidth" : "Bandwidth",
     "location_link": "Location Link",
 }
 
@@ -65,6 +66,7 @@ INLINE_EDITABLE_FIELDS = {
     "powermeter_rx",
     "powermeter_tx",
     "location_link",
+    "bandwidth",
     "attachment",
 }
 
