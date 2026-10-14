@@ -370,11 +370,11 @@ def circuit_import(request):
 
         data = {field: clean.get(column, "") for field, column in CSV_COLUMN_MAP.items()}
 
-        circuit_id = data["circuit_id"]
-        if circuit_id in seen_ids:
-            errors.append(f"Row {line_no}: Circuit ID '{circuit_id}' appears more than once in the file.")
-            continue
-        seen_ids.add(circuit_id)
+        #circuit_id = data["circuit_id"]
+        #if circuit_id in seen_ids:
+        #    errors.append(f"Row {line_no}: Circuit ID '{circuit_id}' appears more than once in the file.")
+        #    continue
+        #seen_ids.add(circuit_id)
 
         form = FormClass(data)
         if form.is_valid():
