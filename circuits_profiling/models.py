@@ -13,7 +13,7 @@ LOCAL_CHOICES = [
 class BaseCircuit(models.Model):
     """Abstract base — no table is created for this model."""
     company_name = models.CharField(max_length=200)
-    circuit_id = models.CharField(max_length=100, unique=True)
+    circuit_id = models.CharField(max_length=100, unique=False)
     local = models.CharField(
         max_length=100,
         choices=LOCAL_CHOICES,
