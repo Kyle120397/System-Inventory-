@@ -81,7 +81,6 @@
                         <th>Company Name (Client)</th>
                         <th>Circuit ID</th>
                         <th>Local</th>
-                        <th>Length</th>
                         <th>Location</th>
                         <th>Attachment</th>
                         <th class="text-end">Actions</th>
@@ -96,7 +95,6 @@
                         </td>
                         <td>{{ circuit.circuit_id }}</td>
                         <td>{{ circuit.get_local_display|default:"-" }}</td>
-                        <td>{{ circuit.circuit_length|default:"-" }}</td>
                         <td>
                             {% if circuit.location_link %}
                                 <a href="{{ circuit.location_link }}" target="_blank" class="btn btn-sm btn-outline-info">
@@ -119,7 +117,7 @@
                     </tr>
                     {% empty %}
                     <tr>
-                        <td colspan="8" class="text-center text-muted py-4">
+                        <td colspan="7" class="text-center text-muted py-4">
                             No {{ current_type }} circuits found.
                         </td>
                     </tr>
