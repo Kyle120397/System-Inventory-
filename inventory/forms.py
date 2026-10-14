@@ -11,7 +11,6 @@ class ProductForm(forms.ModelForm):
             "local",
             "quantity",
             "price",
-            "date",
             "description",
             "attachment",
         ]
@@ -30,11 +29,9 @@ class ProductForm(forms.ModelForm):
             "price": forms.NumberInput(
                 attrs={"class": "form-control", "step": "0.01", "min": 0}
             ),
-            "date": forms.DateInput(
-                attrs={"class": "form-control", "type": "date"} # This creates a date picker in HTML
-            ),
+            # The "date" widget that used to be here has been removed.
             "description": forms.Textarea(
-                attrs={"class": "form-control", "rows": 4}
+                attrs={"class": "form-control", "rows": 3}
             ),
             "attachment": forms.FileInput(attrs={"class": "form-control"}),
         }
