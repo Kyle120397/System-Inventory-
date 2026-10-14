@@ -1,14 +1,14 @@
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
-from django.db.models import Q, Sum
+from django.db.models import Q, Sum, F, DecimalField
+from django.db.models.functions import Coalesce
 from django.shortcuts import get_object_or_404, redirect, render
 
 from .forms import ProductForm
 from .models import LOCAL_CHOICES, Product
 
 ITEMS_PER_PAGE = 10
-
 
 # ---------------------------------------------------------------------------
 # Product list (with search, filter, stats, pagination)
@@ -36,7 +36,12 @@ def product_list(request):
     total_quantity = (
         Product.objects.aggregate(total=Sum("quantity"))["total"] or 0
     )
-    total_value = sum(p.total_value for p in Product.objects.all())
+    
+    # More efficient and safe calculation for total value
+    total_value = Product.objects.aggregate(
+        total=Coalesce(Sum(F('quantity') * F('price'), output_field=DecimalField()), 0)
+    )['total']
+    
     low_stock = Product.objects.filter(quantity__lt=10, quantity__gt=0).count()
     out_of_stock = Product.objects.filter(quantity=0).count()
 

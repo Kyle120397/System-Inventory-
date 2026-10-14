@@ -1,5 +1,5 @@
 from django.db import models
-
+from django.utils import timezone
 
 LOCAL_CHOICES = [
     ("PADECO", "PADECO"),
@@ -10,8 +10,6 @@ LOCAL_CHOICES = [
     ("SBC", "SBC"),
     ("New World ", "New World"),
 ]
-
-
 
 class Product(models.Model):
     CATEGORY_CHOICES = [
@@ -36,6 +34,13 @@ class Product(models.Model):
     )
     quantity = models.IntegerField(default=0)
     price = models.DecimalField(max_digits=10, decimal_places=2)
+    
+    # New field to track when the item was received
+    date = models.DateField(
+        default=timezone.now,
+        help_text="Date the item was received"
+    )
+    
     description = models.TextField(blank=True)
     attachment = models.FileField(
         upload_to="inventory_attachments/", blank=True, null=True
@@ -49,7 +54,8 @@ class Product(models.Model):
         verbose_name_plural = "Products"
 
     def __str__(self):
-        return f"{self.name} ({self.sku})"
+        # Fixed bug: changed self.sku to self.serial
+        return f"{self.name} ({self.serial})"
 
     @property
     def total_value(self):

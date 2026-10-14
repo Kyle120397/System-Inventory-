@@ -1,7 +1,5 @@
 from django import forms
-
 from .models import Product
-
 
 class ProductForm(forms.ModelForm):
     class Meta:
@@ -12,11 +10,10 @@ class ProductForm(forms.ModelForm):
             "category",
             "local",
             "quantity",
+            "price",
             "date",
             "description",
-            "Date",
             "attachment",
-        
         ]
         widgets = {
             "name": forms.TextInput(
@@ -32,6 +29,9 @@ class ProductForm(forms.ModelForm):
             ),
             "price": forms.NumberInput(
                 attrs={"class": "form-control", "step": "0.01", "min": 0}
+            ),
+            "date": forms.DateInput(
+                attrs={"class": "form-control", "type": "date"} # This creates a date picker in HTML
             ),
             "description": forms.Textarea(
                 attrs={"class": "form-control", "rows": 4}
