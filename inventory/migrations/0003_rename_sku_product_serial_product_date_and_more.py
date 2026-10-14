@@ -13,7 +13,7 @@ class Migration(migrations.Migration):
     operations = [
         migrations.RenameField(
             model_name='product',
-            new_name='serial',
+            old_name='serial',
         ),
         migrations.AddField(
             model_name='product',
