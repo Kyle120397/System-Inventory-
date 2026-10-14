@@ -6,7 +6,7 @@
 <div class="card shadow-sm mt-4">
     <div class="card-body text-center py-5">
         <h3>Are you sure you want to delete this product?</h3>
-        <p class="text-muted">{{ product.name }} ({{ product.sku }})</p>
+        <p class="text-muted">{{ product.name }} ({{ product.serial }})</p>
         <form method="POST" class="mt-4">
             {% csrf_token %}
             <button type="submit" class="btn btn-danger px-4">Yes, Delete</button>

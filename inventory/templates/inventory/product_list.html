@@ -62,7 +62,7 @@
         <form method="GET" class="row g-3 mb-4">
             <div class="col-md-4">
                 <input type="text" name="search" class="form-control"
-                       placeholder="Search name or SKU..." value="{{ search_query }}">
+                       placeholder="Search name or serial..." value="{{ search_query }}">
             </div>
             <div class="col-md-3">
                 <select name="category" class="form-select">
@@ -94,7 +94,7 @@
                 <thead>
                     <tr>
                         <th>Name</th>
-                        <th>SKU</th>
+                        <th>Serial</th>
                         <th>Category</th>
                         <th>Local</th>
                         <th>Qty</th>
@@ -108,7 +108,7 @@
                     {% for product in page_obj %}
                     <tr>
                         <td><strong>{{ product.name }}</strong></td>
-                        <td><code>{{ product.sku }}</code></td>
+                        <td><code>{{ product.serial }}</code></td>
                         <td>{{ product.get_category_display }}</td>
                         <td>{{ product.local|default:"—" }}</td>
                         <td>{{ product.quantity }}</td>
