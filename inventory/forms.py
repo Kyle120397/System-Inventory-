@@ -29,10 +29,7 @@ class ProductForm(forms.ModelForm):
             "price": forms.NumberInput(
                 attrs={"class": "form-control", "step": "0.01", "min": 0}
             ),
-            # The "date" widget that used to be here has been removed.
-            "description": forms.Textarea(
-                attrs={"class": "form-control", "rows": 3}
-            ),
+        
             "attachment": forms.FileInput(attrs={"class": "form-control"}),
         }
 
