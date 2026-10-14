@@ -8,20 +8,22 @@ class ProductForm(forms.ModelForm):
         model = Product
         fields = [
             "name",
-            "sku",
+            "serial",
             "category",
             "local",
             "quantity",
-            "price",
+            "date",
             "description",
+            "Date",
             "attachment",
+        
         ]
         widgets = {
             "name": forms.TextInput(
                 attrs={"class": "form-control", "placeholder": "Product name"}
             ),
-            "sku": forms.TextInput(
-                attrs={"class": "form-control", "placeholder": "SKU-001"}
+            "serial": forms.TextInput(
+                attrs={"class": "form-control", "placeholder": "serial-001"}
             ),
             "category": forms.Select(attrs={"class": "form-select"}),
             "local": forms.Select(attrs={"class": "form-select"}),
@@ -32,7 +34,7 @@ class ProductForm(forms.ModelForm):
                 attrs={"class": "form-control", "step": "0.01", "min": 0}
             ),
             "description": forms.Textarea(
-                attrs={"class": "form-control", "rows": 3}
+                attrs={"class": "form-control", "rows": 4}
             ),
             "attachment": forms.FileInput(attrs={"class": "form-control"}),
         }
@@ -40,6 +42,6 @@ class ProductForm(forms.ModelForm):
     def clean_name(self):
         return self.cleaned_data["name"].strip()
 
-    def clean_sku(self):
-        # Strip stray spaces so "SKU-1 " and "SKU-1" can't both exist
-        return self.cleaned_data["sku"].strip()
+    def clean_serial(self):
+        # Strip stray spaces so "SERIAL-1 " and "SERIAL-1" can't both exist
+        return self.cleaned_data["serial"].strip()
