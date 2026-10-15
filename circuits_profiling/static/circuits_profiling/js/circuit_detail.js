@@ -7,6 +7,7 @@
     var updateUrl = root.dataset.updateUrl;
     var uploadUrl = root.dataset.uploadUrl;
     var deleteUrlTemplate = root.dataset.deleteUrlTemplate;
+    var relatedDeleteUrlTemplate = root.dataset.relatedDeleteUrlTemplate;
     var csrfToken = root.querySelector("[name=csrfmiddlewaretoken]").value;
     var localChoices = JSON.parse(document.getElementById("local-choices").textContent);
     var statusChoices = JSON.parse(document.getElementById("status-choices").textContent);
@@ -408,6 +409,7 @@
     var attachmentList = document.getElementById("attachmentList");
     var attachmentInput = document.getElementById("attachmentInput");
     var attachmentUploadBtn = document.getElementById("attachmentUploadBtn");
+    var relatedLinkList = document.getElementById("relatedLinkList");
 
     function renderEmptyAttachments() {
         if (attachmentList.querySelector(".cd-attachment-item")) return;
@@ -496,6 +498,44 @@
             btn.disabled = false;
         }
     });
+
+    /* Related circuit links */
+    function renderEmptyRelatedLinks() {
+        if (!relatedLinkList) return;
+        if (relatedLinkList.querySelector(".cd-attachment-item")) return;
+        relatedLinkList.replaceChildren();
+        var p = document.createElement("p");
+        p.className = "cd-empty";
+        p.textContent = "No related circuits yet.";
+        relatedLinkList.append(p);
+    }
+
+    if (relatedLinkList) {
+        relatedLinkList.addEventListener("click", async function (e) {
+            var btn = e.target.closest("[data-role=related-link-delete]");
+            if (!btn) return;
+            var item = btn.closest(".cd-attachment-item");
+            if (!item) return;
+
+            var url = relatedDeleteUrlTemplate.replace(/0\/$/, item.dataset.linkId + "/");
+            btn.disabled = true;
+            try {
+                var response = await fetch(url, {
+                    method: "POST",
+                    headers: { "X-CSRFToken": csrfToken, "X-Requested-With": "XMLHttpRequest" },
+                    credentials: "same-origin"
+                });
+                var data = await response.json();
+                if (!response.ok || !data.ok) throw new Error(data.error || "Remove failed.");
+                item.remove();
+                renderEmptyRelatedLinks();
+                toast("Related circuit removed");
+            } catch (err) {
+                toast(err.message, "error");
+                btn.disabled = false;
+            }
+        });
+    }
 
     /* Initial state */
     if (savedPin) {

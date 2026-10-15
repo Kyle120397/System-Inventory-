@@ -12,7 +12,8 @@
 <div id="circuitDetail"
      data-update-url="{% url 'circuits_profiling:circuit_field_update' circuit_type circuit.pk %}"
      data-upload-url="{% url 'circuits_profiling:circuit_attachment_upload' circuit_type circuit.pk %}"
-     data-delete-url-template="{% url 'circuits_profiling:circuit_attachment_delete' circuit_type circuit.pk 0 %}">
+     data-delete-url-template="{% url 'circuits_profiling:circuit_attachment_delete' circuit_type circuit.pk 0 %}"
+     data-related-delete-url-template="{% url 'circuits_profiling:circuit_related_link_delete' circuit_type circuit.pk 0 %}">
     {% csrf_token %}
 
     <nav class="cd-crumbs" aria-label="Breadcrumb">
@@ -169,6 +170,28 @@
                     <button type="button" class="btn btn-primary btn-sm" id="attachmentUploadBtn">
                         <i class="bi bi-upload"></i> Upload
                     </button>
+                </div>
+            </section>
+
+            <section class="cd-card">
+                <div class="cd-card-head">
+                    <h5><i class="bi bi-link-45deg"></i> Related Circuits</h5>
+                    <span class="cd-card-hint">{{ opposite_label }} only</span>
+                </div>
+
+                <div class="cd-list" id="relatedLinkList">
+                    {% for rl in related_links %}
+                    <div class="cd-attachment-item" data-link-id="{{ rl.link_id }}">
+                        <a class="cd-file-link" href="{{ rl.url }}">
+                            <i class="bi {% if rl.type == 'corporate' %}bi-building{% else %}bi-truck{% endif %}"></i>
+                            <span class="badge bg-info text-dark me-1">{{ rl.label }}</span>
+                            {{ rl.circuit.company_name }} — {{ rl.circuit.circuit_id }}
+                        </a>
+                        <button type="button" class="cd-icon-btn cd-cancel" data-role="related-link-delete" title="Remove related circuit" aria-label="Remove related circuit"><i class="bi bi-trash"></i></button>
+                    </div>
+                    {% empty %}
+                    <p class="cd-empty">No related circuits yet.</p>
+                    {% endfor %}
                 </div>
             </section>
         </div>

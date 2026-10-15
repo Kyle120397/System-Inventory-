@@ -23,6 +23,7 @@ from .models import (
     LOCAL_CHOICES,
     STATUS_CHOICES,
     CircuitAttachment,
+    CircuitRelatedLink,
     CorporateCircuit,
     TransportCircuit,
 )
@@ -93,6 +94,57 @@ def _get_registry_or_404(circuit_type):
         return CIRCUIT_REGISTRY[circuit_type]
     except KeyError:
         raise Http404("Unknown circuit type.")
+
+
+def _opposite_circuit_type(circuit_type):
+    """Return the circuit type that can be linked to the given type."""
+    return "transport" if circuit_type == "corporate" else "corporate"
+
+
+def _related_links_for_circuit(circuit):
+    """Return a list of dicts describing every circuit linked to `circuit`."""
+    from .models import CorporateCircuit
+
+    content_type = ContentType.objects.get_for_model(circuit)
+    links = CircuitRelatedLink.objects.filter(
+        Q(source_content_type=content_type, source_object_id=circuit.pk)
+        | Q(target_content_type=content_type, target_object_id=circuit.pk)
+    )
+
+    results = []
+    for link in links:
+        if link.source == circuit:
+            other = link.target
+        else:
+            other = link.source
+        if not other:
+            continue
+        other_type = "corporate" if isinstance(other, CorporateCircuit) else "transport"
+        results.append(
+            {
+                "link_id": link.pk,
+                "circuit": other,
+                "type": other_type,
+                "label": CIRCUIT_REGISTRY[other_type]["label"],
+                "url": reverse(
+                    "circuits_profiling:circuit_detail",
+                    kwargs={"circuit_type": other_type, "pk": other.pk},
+                ),
+            }
+        )
+    return results
+
+
+def _circuit_belongs_to_link(circuit, link):
+    """Return True if `circuit` is either end of the related link."""
+    content_type = ContentType.objects.get_for_model(circuit)
+    return (
+        link.source_content_type == content_type
+        and link.source_object_id == circuit.pk
+    ) or (
+        link.target_content_type == content_type
+        and link.target_object_id == circuit.pk
+    )
 
 
 def _mainpage_url(circuit_type):
@@ -222,6 +274,57 @@ def _circuit_form_view(request, circuit_type, instance=None):
                         file=f,
                     )
 
+            # Handle related circuit links (edit mode deletion)
+            if is_edit:
+                delete_link_ids = request.POST.getlist("delete_related_links")
+                if delete_link_ids:
+                    CircuitRelatedLink.objects.filter(
+                        pk__in=delete_link_ids,
+                    ).filter(
+                        Q(source_content_type=content_type, source_object_id=circuit.pk)
+                        | Q(target_content_type=content_type, target_object_id=circuit.pk)
+                    ).delete()
+
+            # Add a new related circuit link if a valid opposite-type target was selected
+            target_type_str = request.POST.get("related_target_type", "").strip()
+            target_id = request.POST.get("related_target_id", "").strip()
+            if target_type_str and target_id:
+                opposite_type = _opposite_circuit_type(circuit_type)
+                if target_type_str == opposite_type:
+                    try:
+                        target_model = CIRCUIT_REGISTRY[opposite_type]["model"]
+                        target_obj = target_model.objects.get(pk=int(target_id))
+                    except (ValueError, target_model.DoesNotExist):
+                        messages.warning(
+                            request, "The selected related circuit could not be found."
+                        )
+                    else:
+                        target_ct = ContentType.objects.get_for_model(target_model)
+                        # Prevent a duplicate link in either direction
+                        already_linked = CircuitRelatedLink.objects.filter(
+                            (
+                                Q(
+                                    source_content_type=content_type,
+                                    source_object_id=circuit.pk,
+                                    target_content_type=target_ct,
+                                    target_object_id=target_obj.pk,
+                                )
+                                | Q(
+                                    source_content_type=target_ct,
+                                    source_object_id=target_obj.pk,
+                                    target_content_type=content_type,
+                                    target_object_id=circuit.pk,
+                                )
+                            )
+                        ).exists()
+                        if not already_linked:
+                            CircuitRelatedLink.objects.create(
+                                source_content_type=content_type,
+                                source_object_id=circuit.pk,
+                                target_content_type=target_ct,
+                                target_object_id=target_obj.pk,
+                            )
+
             if is_edit:
                 messages.success(request, f"{registry['label']} circuit updated successfully.")
             else:
@@ -232,10 +335,12 @@ def _circuit_form_view(request, circuit_type, instance=None):
 
     # Existing attachments shown on the edit form
     attachments = []
+    related_links = []
     if is_edit:
         attachments = CircuitAttachment.objects.filter(
             content_type=content_type, object_id=instance.pk
         )
+        related_links = _related_links_for_circuit(instance)
 
     title = f"Edit {registry['label']} Circuit" if is_edit else f"Add {registry['label']} Circuit"
 
@@ -250,6 +355,9 @@ def _circuit_form_view(request, circuit_type, instance=None):
             "icon": registry["icon"],
             "attachments": attachments,
             "max_attachments": MAX_ATTACHMENTS,
+            "related_links": related_links,
+            "opposite_type": _opposite_circuit_type(circuit_type),
+            "opposite_label": CIRCUIT_REGISTRY[_opposite_circuit_type(circuit_type)]["label"],
         },
     )
 
@@ -279,6 +387,8 @@ def circuit_detail(request, circuit_type, pk):
         object_id=circuit.pk,
     )
 
+    related_links_data = _related_links_for_circuit(circuit)
+
     return render(
         request,
         "circuits_profiling/circuit_detail.html",
@@ -290,6 +400,13 @@ def circuit_detail(request, circuit_type, pk):
             "locals": LOCAL_CHOICES,
             "status_choices": STATUS_CHOICES,
             "attachments": attachments,
+            "related_links": related_links_data,
+            "opposite_type": _opposite_circuit_type(circuit_type),
+            "opposite_label": CIRCUIT_REGISTRY[_opposite_circuit_type(circuit_type)]["label"],
+            "related_search_url": reverse(
+                "circuits_profiling:related_circuit_search",
+                kwargs={"circuit_type": circuit_type},
+            ),
             "map_data": _extract_coords(circuit.location_link),
             "mainpage_url": _mainpage_url(circuit_type),
             "can_delete": request.user.has_perm(
@@ -379,6 +496,52 @@ def circuit_attachment_delete(request, circuit_type, pk, attachment_id):
     )
     att.file.delete(save=False)
     att.delete()
+    return JsonResponse({"ok": True})
+
+
+# Related circuit link helpers
+@login_required
+def related_circuit_search(request, circuit_type):
+    """AJAX search for circuits of the opposite type."""
+    if circuit_type not in CIRCUIT_REGISTRY:
+        raise Http404("Unknown circuit type.")
+
+    opposite_type = _opposite_circuit_type(circuit_type)
+    model = CIRCUIT_REGISTRY[opposite_type]["model"]
+    label = CIRCUIT_REGISTRY[opposite_type]["label"]
+
+    query = request.GET.get("q", "").strip()
+    qs = model.objects.all()
+    if query:
+        qs = qs.filter(
+            Q(company_name__icontains=query) | Q(circuit_id__icontains=query)
+        )
+    qs = qs.order_by("company_name", "circuit_id")[:20]
+
+    results = [
+        {
+            "id": obj.pk,
+            "circuit_id": obj.circuit_id,
+            "company_name": obj.company_name,
+            "label": label,
+            "type": opposite_type,
+        }
+        for obj in qs
+    ]
+    return JsonResponse({"results": results})
+
+
+@login_required
+@require_POST
+def circuit_related_link_delete(request, circuit_type, pk, link_id):
+    """Remove a related circuit link from the detail page."""
+    registry = _get_registry_or_404(circuit_type)
+    circuit = get_object_or_404(registry["model"], pk=pk)
+
+    link = get_object_or_404(CircuitRelatedLink, pk=link_id)
+    if not _circuit_belongs_to_link(circuit, link):
+        raise PermissionDenied("This related link does not belong to the current circuit.")
+    link.delete()
     return JsonResponse({"ok": True})
 
 
