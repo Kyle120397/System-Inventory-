@@ -1,0 +1,40 @@
+{% extends 'inventory/base.html' %}
+{% block title %}{{ title }} — Technical Inventory{% endblock %}
+{% block content %}
+<div class="page-title-row">
+    <div>
+        <h2 class="mb-1">{{ title }}</h2>
+        <p class="text-muted mb-0">Release records are tracked separately from stock quantity.</p>
+    </div>
+    <a href="{% url 'inventory:release_list' %}" class="btn btn-outline-secondary">Back to Releases</a>
+</div>
+
+<div class="card shadow-sm form-card">
+    <div class="card-body">
+        {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
+        <form method="POST">
+            {% csrf_token %}
+            <div class="row g-3">
+                {% for field in form %}
+                    <div class="{% if field.name == 'remarks' or field.name == 'technical_in_charge' or field.name == 'endorsed_to' %}col-md-6{% else %}col-md-4{% endif %}">
+                        <label class="form-label">{{ field.label }}</label>
+                        {{ field }}
+                        {% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}
+                        {% for error in field.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+                    </div>
+                {% endfor %}
+            </div>
+
+            <div class="inventory-note mt-4 mb-3">
+                <strong>Workflow:</strong> When equipment leaves the stockroom, save the release even if the current status is still unknown. Leave <strong>Status</strong> and <strong>Endorsed To</strong> blank, then edit the record after the Field Engineer confirms the result through Viber. <strong>Endorsed To</strong> is the engineer who provided that update.
+            </div>
+
+            <button class="btn btn-primary">
+                <i class="bi bi-check2-circle me-1"></i>
+                {% if is_edit %}Save Changes{% else %}Save Release{% endif %}
+            </button>
+            <a href="{% url 'inventory:release_list' %}" class="btn btn-outline-secondary">Cancel</a>
+        </form>
+    </div>
+</div>
+{% endblock %}

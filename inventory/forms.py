@@ -1,5 +1,9 @@
+from decimal import Decimal
+
 from django import forms
-from .models import Product
+
+from .models import CollectionRecord, EquipmentRelease, Product
+
 
 class ProductForm(forms.ModelForm):
     class Meta:
@@ -11,25 +15,21 @@ class ProductForm(forms.ModelForm):
             "local",
             "quantity",
             "price",
+            "date",
             "description",
             "attachment",
         ]
         widgets = {
-            "name": forms.TextInput(
-                attrs={"class": "form-control", "placeholder": "Product name"}
-            ),
-            "serial": forms.TextInput(
-                attrs={"class": "form-control", "placeholder": "serial-001"}
-            ),
+            "name": forms.TextInput(attrs={"class": "form-control"}),
+            "serial": forms.TextInput(attrs={"class": "form-control"}),
             "category": forms.Select(attrs={"class": "form-select"}),
             "local": forms.Select(attrs={"class": "form-select"}),
-            "quantity": forms.NumberInput(
-                attrs={"class": "form-control", "min": 0}
-            ),
+            "quantity": forms.NumberInput(attrs={"class": "form-control", "min": 0}),
             "price": forms.NumberInput(
                 attrs={"class": "form-control", "step": "0.01", "min": 0}
             ),
-        
+            "date": forms.DateInput(attrs={"class": "form-control", "type": "date"}),
+            "description": forms.Textarea(attrs={"class": "form-control", "rows": 3}),
             "attachment": forms.FileInput(attrs={"class": "form-control"}),
         }
 
@@ -37,5 +37,125 @@ class ProductForm(forms.ModelForm):
         return self.cleaned_data["name"].strip()
 
     def clean_serial(self):
-        # Strip stray spaces so "SERIAL-1 " and "SERIAL-1" can't both exist
         return self.cleaned_data["serial"].strip()
+
+
+class EquipmentReleaseForm(forms.ModelForm):
+    equipment = forms.ChoiceField(
+        choices=(),
+        widget=forms.Select(attrs={"class": "form-select"}),
+    )
+
+    class Meta:
+        model = EquipmentRelease
+        fields = [
+            "release_date",
+            "activity",
+            "equipment",
+            "gpon",
+            "serial_number",
+            "mac_address",
+            "remarks",
+            "status",
+            "technical_in_charge",
+            "endorsed_to",
+        ]
+        widgets = {
+            "release_date": forms.DateInput(
+                attrs={"class": "form-control", "type": "date"}
+            ),
+            "activity": forms.Select(attrs={"class": "form-select"}),
+            "gpon": forms.TextInput(attrs={"class": "form-control"}),
+            "serial_number": forms.TextInput(attrs={"class": "form-control"}),
+            "mac_address": forms.TextInput(attrs={"class": "form-control"}),
+            "remarks": forms.TextInput(attrs={"class": "form-control"}),
+            "status": forms.Select(attrs={"class": "form-select"}),
+            "technical_in_charge": forms.TextInput(attrs={"class": "form-control"}),
+            "endorsed_to": forms.TextInput(attrs={"class": "form-control"}),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+
+        product_names = list(
+            Product.objects.order_by("name")
+            .values_list("name", flat=True)
+            .distinct()
+        )
+
+        current_equipment = ""
+        if self.instance and self.instance.pk:
+            current_equipment = self.instance.equipment or ""
+            if current_equipment and current_equipment not in product_names:
+                product_names.append(current_equipment)
+                product_names.sort(key=str.casefold)
+
+        self.fields["equipment"].choices = [("", "---------")] + [
+            (name, name) for name in product_names
+        ]
+        self.fields["status"].required = False
+        self.fields["status"].choices = [("", "")] + list(
+            EquipmentRelease.Status.choices
+        )
+
+    def clean_mac_address(self):
+        return self.cleaned_data.get("mac_address", "").strip().upper()
+
+    def clean_serial_number(self):
+        return self.cleaned_data.get("serial_number", "").strip()
+
+    def clean_equipment(self):
+        return self.cleaned_data.get("equipment", "").strip()
+
+
+class CollectionRecordForm(forms.ModelForm):
+    class Meta:
+        model = CollectionRecord
+        fields = [
+            "collection_date",
+            "cash_amount",
+            "online_payment",
+            "prepared_by",
+            "approved_by",
+            "date_received",
+            "date_remitted",
+            "status",
+            "remarks",
+        ]
+        widgets = {
+            "collection_date": forms.DateInput(
+                attrs={"class": "form-control", "type": "date"}
+            ),
+            "cash_amount": forms.NumberInput(
+                attrs={"class": "form-control", "min": "0", "step": "0.01"}
+            ),
+            "online_payment": forms.NumberInput(
+                attrs={"class": "form-control", "min": "0", "step": "0.01"}
+            ),
+            "prepared_by": forms.TextInput(attrs={"class": "form-control"}),
+            "approved_by": forms.TextInput(attrs={"class": "form-control"}),
+            "date_received": forms.DateInput(
+                attrs={"class": "form-control", "type": "date"}
+            ),
+            "date_remitted": forms.DateInput(
+                attrs={"class": "form-control", "type": "date"}
+            ),
+            "status": forms.Select(attrs={"class": "form-select"}),
+            "remarks": forms.TextInput(attrs={"class": "form-control"}),
+        }
+
+    def clean(self):
+        cleaned = super().clean()
+        cash = cleaned.get("cash_amount") or Decimal("0.00")
+        online = cleaned.get("online_payment") or Decimal("0.00")
+        status = cleaned.get("status")
+        date_received = cleaned.get("date_received")
+        date_remitted = cleaned.get("date_remitted")
+
+        if cash < 0 or online < 0:
+            raise forms.ValidationError("Collection amounts cannot be negative.")
+        if status == CollectionRecord.Status.RECEIVED and not date_received:
+            self.add_error("date_received", "Date received is required for Received status.")
+        if status == CollectionRecord.Status.REMITTED and not date_remitted:
+            self.add_error("date_remitted", "Date remitted is required for Remitted status.")
+        return cleaned

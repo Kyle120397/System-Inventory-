@@ -1,18 +1,153 @@
+import calendar
+import csv
+from datetime import date
+from decimal import Decimal
+
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
-from decimal import Decimal
-from django.db.models import Q, Sum, F, DecimalField, Value
+from django.db.models import DecimalField, F, Q, Sum, Value
 from django.db.models.functions import Coalesce
+from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils import timezone
+from django.utils.dateparse import parse_date
 
-from .forms import ProductForm
-from .models import LOCAL_CHOICES, Product
+from .forms import CollectionRecordForm, EquipmentReleaseForm, ProductForm
+from .models import LOCAL_CHOICES, CollectionRecord, EquipmentRelease, Product
 
-ITEMS_PER_PAGE = 10
+PRODUCTS_PER_PAGE = 10
+RELEASES_PER_PAGE = 25
+COLLECTIONS_PER_PAGE = 25
+
+
+def _month_bounds(raw_month):
+    today = timezone.localdate()
+    try:
+        year, month = [int(part) for part in (raw_month or "").split("-")]
+        start = date(year, month, 1)
+    except (TypeError, ValueError):
+        start = today.replace(day=1)
+    last_day = calendar.monthrange(start.year, start.month)[1]
+    end = date(start.year, start.month, last_day)
+    return start, end, start.strftime("%Y-%m")
+
+
+def _money_total(queryset, field_name):
+    money = DecimalField(max_digits=20, decimal_places=2)
+    return queryset.aggregate(
+        total=Coalesce(
+            Sum(field_name, output_field=money),
+            Value(Decimal("0.00"), output_field=money),
+            output_field=money,
+        )
+    )["total"]
+
+
+def _release_queryset_from_request(request, *, default_to_month=True):
+    qs = EquipmentRelease.objects.select_related("created_by", "updated_by")
+
+    search = request.GET.get("search", "").strip()
+    activity = request.GET.get("activity", "").strip()
+    status = request.GET.get("status", "").strip()
+    start_raw = request.GET.get("start_date", "").strip()
+    end_raw = request.GET.get("end_date", "").strip()
+
+    if default_to_month and not start_raw and not end_raw:
+        month_start, month_end, _ = _month_bounds(request.GET.get("month"))
+        start_date = month_start
+        end_date = month_end
+    else:
+        start_date = parse_date(start_raw) if start_raw else None
+        end_date = parse_date(end_raw) if end_raw else None
+
+    if search:
+        qs = qs.filter(
+            Q(equipment__icontains=search)
+            | Q(gpon__icontains=search)
+            | Q(serial_number__icontains=search)
+            | Q(mac_address__icontains=search)
+            | Q(remarks__icontains=search)
+            | Q(technical_in_charge__icontains=search)
+            | Q(endorsed_to__icontains=search)
+        )
+
+    valid_activities = {value for value, _ in EquipmentRelease.Activity.choices}
+    valid_statuses = {value for value, _ in EquipmentRelease.Status.choices}
+
+    if activity in valid_activities:
+        qs = qs.filter(activity=activity)
+    if status == "blank":
+        qs = qs.filter(status="")
+    elif status in valid_statuses:
+        qs = qs.filter(status=status)
+    if start_date:
+        qs = qs.filter(release_date__gte=start_date)
+    if end_date:
+        qs = qs.filter(release_date__lte=end_date)
+
+    selected_status = status if status in valid_statuses or status == "blank" else ""
+    return qs.order_by("-release_date", "-created_at"), {
+        "search_query": search,
+        "selected_activity": activity if activity in valid_activities else "",
+        "selected_status": selected_status,
+        "start_date": start_date,
+        "end_date": end_date,
+    }
+
+
+@login_required
+def dashboard(request):
+    month_start, month_end, month_value = _month_bounds(request.GET.get("month"))
+    month_releases = EquipmentRelease.objects.filter(
+        release_date__range=(month_start, month_end)
+    )
+    month_collections = CollectionRecord.objects.filter(
+        collection_date__range=(month_start, month_end)
+    )
+
+    stats = {
+        "installation": month_releases.filter(
+            activity=EquipmentRelease.Activity.INSTALLATION
+        ).count(),
+        "pull_out": month_releases.filter(
+            activity=EquipmentRelease.Activity.PULL_OUT
+        ).count(),
+        "changed_modem": month_releases.filter(
+            activity=EquipmentRelease.Activity.TROUBLESHOOT_CHANGE_MODEM
+        ).count(),
+        "activation": month_releases.filter(
+            activity=EquipmentRelease.Activity.ACTIVATION
+        ).count(),
+        "total": month_releases.count(),
+    }
+
+    total_quantity = Product.objects.aggregate(total=Sum("quantity"))["total"] or 0
+    low_stock = Product.objects.filter(quantity__lt=10, quantity__gt=0).count()
+    out_of_stock = Product.objects.filter(quantity=0).count()
+    awaiting_status = month_releases.filter(status="").count()
+
+    cash_total = _money_total(month_collections, "cash_amount")
+    online_total = _money_total(month_collections, "online_payment")
+
+    context = {
+        "month_value": month_value,
+        "month_label": month_start.strftime("%B %Y"),
+        "stats": stats,
+        "total_quantity": total_quantity,
+        "low_stock": low_stock,
+        "out_of_stock": out_of_stock,
+        "awaiting_status": awaiting_status,
+        "cash_total": cash_total,
+        "online_total": online_total,
+        "collection_total": cash_total + online_total,
+        "recent_releases": EquipmentRelease.objects.all()[:10],
+    }
+    return render(request, "inventory/dashboard.html", context)
+
 
 # ---------------------------------------------------------------------------
-# Product list (with search, filter, stats, pagination)
+# Stockroom / products
 # ---------------------------------------------------------------------------
 @login_required
 def product_list(request):
@@ -21,83 +156,70 @@ def product_list(request):
     selected_local = request.GET.get("local", "").strip()
 
     products = Product.objects.all()
-
     if query:
-        products = products.filter(
-            Q(name__icontains=query) | Q(serial__icontains=query)
-        )
+        products = products.filter(Q(name__icontains=query) | Q(serial__icontains=query))
     if selected_category:
         products = products.filter(category=selected_category)
     if selected_local:
         products = products.filter(local=selected_local)
-
-    products = products.order_by("-created_at", "-pk")
+    products = products.order_by("name", "serial")
 
     total_products = Product.objects.count()
-    total_quantity = (
-        Product.objects.aggregate(total=Sum("quantity"))["total"] or 0
-    )
-    
-    # More efficient and safe calculation for total value
-    money_field = DecimalField(max_digits=20, decimal_places=2)
-
+    total_quantity = Product.objects.aggregate(total=Sum("quantity"))["total"] or 0
+    money = DecimalField(max_digits=20, decimal_places=2)
     total_value = Product.objects.aggregate(
         total=Coalesce(
-            Sum(
-                F("quantity") * F("price"),
-                output_field=money_field,
-            ),
-            Value(Decimal("0.00")),
-            output_field=money_field,
+            Sum(F("quantity") * F("price"), output_field=money),
+            Value(Decimal("0.00"), output_field=money),
+            output_field=money,
         )
     )["total"]
-    
     low_stock = Product.objects.filter(quantity__lt=10, quantity__gt=0).count()
     out_of_stock = Product.objects.filter(quantity=0).count()
 
-    paginator = Paginator(products, ITEMS_PER_PAGE)
+    paginator = Paginator(products, PRODUCTS_PER_PAGE)
     page_obj = paginator.get_page(request.GET.get("page"))
     page_range = paginator.get_elided_page_range(
         page_obj.number, on_each_side=1, on_ends=1
     )
 
-    context = {
-        "page_obj": page_obj,
-        "page_range": page_range,
-        "search_query": query,
-        "selected_category": selected_category,
-        "selected_local": selected_local,
-        "categories": Product.CATEGORY_CHOICES,
-        "locals": LOCAL_CHOICES,
-        "total_products": total_products,
-        "total_quantity": total_quantity,
-        "total_value": total_value,
-        "low_stock": low_stock,
-        "out_of_stock": out_of_stock,
-    }
-    return render(request, "inventory/product_list.html", context)
+    return render(
+        request,
+        "inventory/product_list.html",
+        {
+            "page_obj": page_obj,
+            "page_range": page_range,
+            "search_query": query,
+            "selected_category": selected_category,
+            "selected_local": selected_local,
+            "categories": Product.CATEGORY_CHOICES,
+            "locals": LOCAL_CHOICES,
+            "total_products": total_products,
+            "total_quantity": total_quantity,
+            "total_value": total_value,
+            "low_stock": low_stock,
+            "out_of_stock": out_of_stock,
+        },
+    )
 
 
 def _product_form_view(request, instance=None):
     is_edit = instance is not None
-
     if request.method == "POST":
         form = ProductForm(request.POST, request.FILES, instance=instance)
         if form.is_valid():
             form.save()
-            if is_edit:
-                messages.success(request, "Product updated successfully.")
-            else:
-                messages.success(request, "Product added successfully.")
+            messages.success(
+                request,
+                "Product updated successfully." if is_edit else "Product added successfully.",
+            )
             return redirect("inventory:product_list")
     else:
         form = ProductForm(instance=instance)
-
-    title = "Edit Product" if is_edit else "Add Product"
     return render(
         request,
         "inventory/product_form.html",
-        {"form": form, "title": title},
+        {"form": form, "title": "Edit Product" if is_edit else "Add Product"},
     )
 
 
@@ -108,21 +230,285 @@ def product_create(request):
 
 @login_required
 def product_update(request, pk):
-    product = get_object_or_404(Product, pk=pk)
-    return _product_form_view(request, instance=product)
+    return _product_form_view(request, get_object_or_404(Product, pk=pk))
 
 
 @login_required
 def product_delete(request, pk):
     product = get_object_or_404(Product, pk=pk)
-
     if request.method == "POST":
         product.delete()
         messages.success(request, "Product deleted successfully.")
         return redirect("inventory:product_list")
+    return render(request, "inventory/product_confirm_delete.html", {"product": product})
+
+
+# ---------------------------------------------------------------------------
+# Equipment release records
+# ---------------------------------------------------------------------------
+@login_required
+def release_list(request):
+    releases, filters = _release_queryset_from_request(request)
+    total = releases.count()
+    awaiting_status = releases.filter(status="").count()
+    installed = releases.filter(status=EquipmentRelease.Status.INSTALLED).count()
+    returned = releases.filter(status=EquipmentRelease.Status.RETURNED).count()
+
+    paginator = Paginator(releases, RELEASES_PER_PAGE)
+    page_obj = paginator.get_page(request.GET.get("page"))
+    page_range = paginator.get_elided_page_range(page_obj.number, on_each_side=1, on_ends=1)
+
+    context = {
+        **filters,
+        "page_obj": page_obj,
+        "page_range": page_range,
+        "activities": EquipmentRelease.Activity.choices,
+        "statuses": EquipmentRelease.Status.choices,
+        "total": total,
+        "awaiting_status": awaiting_status,
+        "installed": installed,
+        "returned": returned,
+    }
+    return render(request, "inventory/release_list.html", context)
+
+
+def _release_form_view(request, instance=None):
+    is_edit = instance is not None
+    if request.method == "POST":
+        form = EquipmentReleaseForm(request.POST, instance=instance)
+        if form.is_valid():
+            release = form.save(commit=False)
+            if not is_edit:
+                release.created_by = request.user
+            release.updated_by = request.user
+            # New records are intentionally independent from stock Product rows.
+            if not is_edit:
+                release.legacy_product = None
+            release.save()
+            messages.success(
+                request,
+                "Release record updated successfully."
+                if is_edit
+                else "Equipment release recorded successfully.",
+            )
+            return redirect("inventory:release_list")
+    else:
+        initial = {"release_date": timezone.localdate()} if not is_edit else None
+        form = EquipmentReleaseForm(instance=instance, initial=initial)
 
     return render(
         request,
-        "inventory/product_confirm_delete.html",
-        {"product": product},
+        "inventory/release_form.html",
+        {
+            "form": form,
+            "title": "Edit Equipment Release" if is_edit else "Record Equipment Release",
+            "is_edit": is_edit,
+        },
     )
+
+
+@login_required
+def release_create(request):
+    return _release_form_view(request)
+
+
+@login_required
+def release_update(request, pk):
+    return _release_form_view(request, get_object_or_404(EquipmentRelease, pk=pk))
+
+
+# ---------------------------------------------------------------------------
+# Collections
+# ---------------------------------------------------------------------------
+@login_required
+def collection_list(request):
+    month_start, month_end, month_value = _month_bounds(request.GET.get("month"))
+    records = CollectionRecord.objects.filter(
+        collection_date__range=(month_start, month_end)
+    ).order_by("-collection_date", "-created_at")
+
+    cash_total = _money_total(records, "cash_amount")
+    online_total = _money_total(records, "online_payment")
+
+    paginator = Paginator(records, COLLECTIONS_PER_PAGE)
+    page_obj = paginator.get_page(request.GET.get("page"))
+    page_range = paginator.get_elided_page_range(page_obj.number, on_each_side=1, on_ends=1)
+
+    return render(
+        request,
+        "inventory/collection_list.html",
+        {
+            "page_obj": page_obj,
+            "page_range": page_range,
+            "month_value": month_value,
+            "month_label": month_start.strftime("%B %Y"),
+            "cash_total": cash_total,
+            "online_total": online_total,
+            "grand_total": cash_total + online_total,
+        },
+    )
+
+
+def _collection_form_view(request, instance=None):
+    is_edit = instance is not None
+    if request.method == "POST":
+        form = CollectionRecordForm(request.POST, instance=instance)
+        if form.is_valid():
+            record = form.save(commit=False)
+            if not is_edit:
+                record.created_by = request.user
+            record.updated_by = request.user
+            record.save()
+            messages.success(
+                request,
+                "Collection updated successfully." if is_edit else "Collection recorded successfully.",
+            )
+            return redirect("inventory:collection_list")
+    else:
+        initial = None
+        if not is_edit:
+            initial = {
+                "collection_date": timezone.localdate(),
+                "prepared_by": request.user.get_full_name() or request.user.username,
+            }
+        form = CollectionRecordForm(instance=instance, initial=initial)
+    return render(
+        request,
+        "inventory/collection_form.html",
+        {"form": form, "title": "Edit Collection" if is_edit else "Record Daily Collection"},
+    )
+
+
+@login_required
+def collection_create(request):
+    return _collection_form_view(request)
+
+
+@login_required
+def collection_update(request, pk):
+    return _collection_form_view(request, get_object_or_404(CollectionRecord, pk=pk))
+
+
+# ---------------------------------------------------------------------------
+# Reports / exports
+# ---------------------------------------------------------------------------
+@login_required
+def reports(request):
+    month_start, month_end, month_value = _month_bounds(request.GET.get("month"))
+    releases = EquipmentRelease.objects.filter(
+        release_date__range=(month_start, month_end)
+    )
+    collections = CollectionRecord.objects.filter(
+        collection_date__range=(month_start, month_end)
+    )
+
+    summary = {
+        "installation": releases.filter(activity=EquipmentRelease.Activity.INSTALLATION).count(),
+        "pull_out": releases.filter(activity=EquipmentRelease.Activity.PULL_OUT).count(),
+        "changed_modem": releases.filter(
+            activity=EquipmentRelease.Activity.TROUBLESHOOT_CHANGE_MODEM
+        ).count(),
+        "activation": releases.filter(activity=EquipmentRelease.Activity.ACTIVATION).count(),
+        "total": releases.count(),
+    }
+    cash_total = _money_total(collections, "cash_amount")
+    online_total = _money_total(collections, "online_payment")
+
+    return render(
+        request,
+        "inventory/reports.html",
+        {
+            "month_value": month_value,
+            "month_label": month_start.strftime("%B %Y"),
+            "summary": summary,
+            "releases": releases.order_by("release_date", "created_at"),
+            "collections": collections.order_by("collection_date", "created_at"),
+            "cash_total": cash_total,
+            "online_total": online_total,
+            "grand_total": cash_total + online_total,
+        },
+    )
+
+
+@login_required
+def release_export_csv(request):
+    month_start, month_end, month_value = _month_bounds(request.GET.get("month"))
+    releases = EquipmentRelease.objects.filter(
+        release_date__range=(month_start, month_end)
+    ).order_by("release_date", "created_at")
+
+    response = HttpResponse(content_type="text/csv; charset=utf-8")
+    response["Content-Disposition"] = f'attachment; filename="inventory-releases-{month_value}.csv"'
+    writer = csv.writer(response)
+    writer.writerow(
+        [
+            "DATE",
+            "ACTIVITY",
+            "EQUIPMENT",
+            "GPON",
+            "SERIAL #",
+            "MAC ADDRESS",
+            "REMARKS",
+            "STATUS",
+            "TECHNICAL IN CHARGE",
+            "ENDORSED TO",
+        ]
+    )
+    for row in releases:
+        writer.writerow(
+            [
+                row.release_date.strftime("%m/%d/%Y"),
+                row.get_activity_display(),
+                row.equipment,
+                row.gpon,
+                row.serial_number,
+                row.mac_address,
+                row.remarks,
+                row.get_status_display() if row.status else "",
+                row.technical_in_charge,
+                row.endorsed_to,
+            ]
+        )
+    return response
+
+
+@login_required
+def collection_export_csv(request):
+    month_start, month_end, month_value = _month_bounds(request.GET.get("month"))
+    records = CollectionRecord.objects.filter(
+        collection_date__range=(month_start, month_end)
+    ).order_by("collection_date", "created_at")
+
+    response = HttpResponse(content_type="text/csv; charset=utf-8")
+    response["Content-Disposition"] = f'attachment; filename="daily-collections-{month_value}.csv"'
+    writer = csv.writer(response)
+    writer.writerow(
+        [
+            "DATE",
+            "CASH AMOUNT",
+            "ONLINE PAYMENT",
+            "TOTAL",
+            "PREP BY F.E.",
+            "APPROVER",
+            "DATE RECEIVED",
+            "DATE REMITTED",
+            "STATUS",
+            "REMARKS",
+        ]
+    )
+    for row in records:
+        writer.writerow(
+            [
+                row.collection_date.strftime("%m/%d/%Y"),
+                row.cash_amount,
+                row.online_payment,
+                row.total_amount,
+                row.prepared_by,
+                row.approved_by,
+                row.date_received.strftime("%m/%d/%Y") if row.date_received else "",
+                row.date_remitted.strftime("%m/%d/%Y") if row.date_remitted else "",
+                row.get_status_display(),
+                row.remarks,
+            ]
+        )
+    return response

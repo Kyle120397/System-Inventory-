@@ -1,0 +1,26 @@
+{% extends 'inventory/base.html' %}
+{% block title %}{{ title }} — Technical Inventory{% endblock %}
+{% block content %}
+<div class="page-title-row">
+    <div><h2 class="mb-1">{{ title }}</h2><p class="text-muted mb-0">Track end-of-day cash and online payments received by the technical team.</p></div>
+    <a href="{% url 'inventory:collection_list' %}" class="btn btn-outline-secondary">Back to Collections</a>
+</div>
+<div class="card shadow-sm form-card">
+    <div class="card-body">
+        {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
+        <form method="POST">{% csrf_token %}
+            <div class="row g-3">
+                {% for field in form %}
+                <div class="{% if field.name == 'remarks' %}col-12{% else %}col-md-4{% endif %}">
+                    <label class="form-label">{{ field.label }}</label>{{ field }}
+                    {% for error in field.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+                </div>
+                {% endfor %}
+            </div>
+            <div class="inventory-note mt-4 mb-3"><strong>Audit note:</strong> Collection records are edited in place and retain created/updated user and timestamps. They are not hard-deleted from this screen.</div>
+            <button class="btn btn-primary"><i class="bi bi-check2-circle me-1"></i> Save Collection</button>
+            <a href="{% url 'inventory:collection_list' %}" class="btn btn-outline-secondary">Cancel</a>
+        </form>
+    </div>
+</div>
+{% endblock %}
