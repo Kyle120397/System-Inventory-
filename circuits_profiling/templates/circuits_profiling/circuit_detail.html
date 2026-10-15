@@ -9,15 +9,16 @@
 {% endblock %}
 
 {% block content %}
-<div id="circuitDetail" data-update-url="{% url 'circuits_profiling:circuit_field_update' circuit_type circuit.pk %}">
+<div id="circuitDetail"
+     data-update-url="{% url 'circuits_profiling:circuit_field_update' circuit_type circuit.pk %}"
+     data-upload-url="{% url 'circuits_profiling:circuit_attachment_upload' circuit_type circuit.pk %}"
+     data-delete-url-template="{% url 'circuits_profiling:circuit_attachment_delete' circuit_type circuit.pk 0 %}">
     {% csrf_token %}
 
-    <!-- BREADCRUMB -->
     <nav class="cd-crumbs" aria-label="Breadcrumb">
         <a href="{{ mainpage_url }}"><i class="bi bi-arrow-left"></i> Back to {{ label }} Circuits</a>
     </nav>
 
-    <!-- HERO -->
     <header class="cd-hero">
         <div class="cd-hero-icon"><i class="bi {{ icon }}"></i></div>
         <div class="cd-hero-text">
@@ -39,7 +40,6 @@
 
     <div class="cd-layout">
 
-        <!-- LEFT COLUMN: DETAILS -->
         <div class="cd-col">
 
             <section class="cd-card">
@@ -82,8 +82,23 @@
                             <button type="button" class="cd-edit-btn" data-role="edit" title="Edit activation date" aria-label="Edit activation date"><i class="bi bi-pencil"></i></button>
                         </div>
                     </div>
+
+                    <div class="cd-field" data-field="status" data-type="select" data-value="{{ circuit.status }}">
+                        <div class="cd-field-label">Status</div>
+                        <div class="cd-field-body">
+                            <div class="cd-field-value" data-role="display">
+                                {% if circuit.status == 'active' %}
+                                    <span class="badge bg-success">Active</span>
+                                {% else %}
+                                    <span class="badge bg-secondary">Inactive</span>
+                                {% endif %}
+                            </div>
+                            <button type="button" class="cd-edit-btn" data-role="edit" title="Edit status" aria-label="Edit status"><i class="bi bi-pencil"></i></button>
+                        </div>
+                    </div>
                 </div>
             </section>
+
             <section class="cd-card">
                 <div class="cd-card-head">
                     <h5><i class="bi bi-speedometer2"></i> Bandwidth</h5>
@@ -132,28 +147,32 @@
 
             <section class="cd-card">
                 <div class="cd-card-head">
-                    <h5><i class="bi bi-paperclip"></i> Attachment</h5>
+                    <h5><i class="bi bi-paperclip"></i> Attachments</h5>
+                    <span class="cd-card-hint">Up to 10 files</span>
                 </div>
 
-                <div class="cd-list">
-                    <div class="cd-field" data-field="attachment" data-type="file" data-value="">
-                        <div class="cd-field-label">File</div>
-                        <div class="cd-field-body">
-                            <div class="cd-field-value" data-role="display">
-                                {% if circuit.attachment %}
-                                <a class="cd-file-link" href="{{ circuit.attachment.url }}" target="_blank" rel="noopener"><i class="bi bi-paperclip"></i> {{ circuit.attachment.name|cut:"circuit_attachments/" }}</a>
-                                {% else %}
-                                <span class="cd-empty">Not set</span>
-                                {% endif %}
-                            </div>
-                            <button type="button" class="cd-edit-btn" data-role="edit" title="Replace file" aria-label="Replace file"><i class="bi bi-pencil"></i></button>
-                        </div>
+                <div class="cd-list" id="attachmentList">
+                    {% for att in attachments %}
+                    <div class="cd-attachment-item" data-attachment-id="{{ att.pk }}">
+                        <a class="cd-file-link" href="{{ att.file.url }}" target="_blank" rel="noopener">
+                            <i class="bi bi-paperclip"></i> {{ att.filename }}
+                        </a>
+                        <button type="button" class="cd-icon-btn cd-cancel" data-role="attachment-delete" title="Delete attachment" aria-label="Delete attachment"><i class="bi bi-trash"></i></button>
                     </div>
+                    {% empty %}
+                    <p class="cd-empty">No attachments yet.</p>
+                    {% endfor %}
+                </div>
+
+                <div class="cd-attachment-upload">
+                    <input type="file" id="attachmentInput" class="form-control form-control-sm" multiple>
+                    <button type="button" class="btn btn-primary btn-sm" id="attachmentUploadBtn">
+                        <i class="bi bi-upload"></i> Upload
+                    </button>
                 </div>
             </section>
         </div>
 
-        <!-- RIGHT COLUMN: MAP -->
         <aside class="cd-col">
             <section class="cd-card cd-map-card" id="mapCard">
                 <div class="cd-card-head">
@@ -204,6 +223,7 @@
 
 {% block extra_js %}
 {{ locals|json_script:"local-choices" }}
+{{ status_choices|json_script:"status-choices" }}
 {{ map_data|json_script:"map-data" }}
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="{% static 'circuits_profiling/js/circuit_detail.js' %}"></script>

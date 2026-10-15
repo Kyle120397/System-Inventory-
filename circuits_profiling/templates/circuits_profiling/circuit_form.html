@@ -38,6 +38,36 @@
                 {% endfor %}
 
                 <div class="col-12 mt-4">
+                    <label class="form-label text-muted small uppercase">Attachments</label>
+                    <p class="text-muted small mb-2">
+                        Upload up to {{ max_attachments }} files per circuit.
+                        {% if attachments %}{{ attachments|length }} already uploaded.{% endif %}
+                    </p>
+
+                    {% if attachments %}
+                    <div class="mb-3">
+                        <div class="form-label text-muted small">Existing attachments</div>
+                        {% for att in attachments %}
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox"
+                                   name="delete_attachments" value="{{ att.pk }}"
+                                   id="del_att_{{ att.pk }}">
+                            <label class="form-check-label" for="del_att_{{ att.pk }}">
+                                <a href="{{ att.file.url }}" target="_blank" rel="noopener">
+                                    <i class="bi bi-paperclip"></i> {{ att.filename }}
+                                </a>
+                                <small class="text-muted">— check to delete on save</small>
+                            </label>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% endif %}
+
+                    <input type="file" name="attachments" class="form-control" multiple>
+                    <small class="text-muted d-block mt-1">Select one or more files to attach.</small>
+                </div>
+
+                <div class="col-12 mt-4">
                     <label class="form-label text-muted small uppercase">Location Search</label>
                     <p class="text-muted small mb-2">
                         1. Type an address or landmark below. It will search only within the Philippines.<br>
@@ -64,7 +94,7 @@
                 <button type="submit" class="btn btn-primary">
                     <i class="bi bi-check-circle me-1"></i> Save Transport Circuit
                 </button>
-                <a href="{% url 'circuits_profiling:mainpage' %}?type=transport" class="btn btn-outline-secondary">
+                <a href="{% url 'circuits_profiling:mainpage' %}?type=corporate" class="btn btn-outline-secondary">
                     <i class="bi bi-x-circle me-1"></i> Cancel
                 </a>
             </div>

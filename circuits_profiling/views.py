@@ -6,6 +6,7 @@ from urllib.parse import unquote, urlencode
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.contrib.contenttypes.models import ContentType
 from django.core.exceptions import PermissionDenied
 from django.core.paginator import Paginator
 from django.db import IntegrityError, transaction
@@ -18,7 +19,13 @@ from django.utils.formats import date_format
 from django.views.decorators.http import require_POST
 
 from .forms import CorporateCircuitForm, TransportCircuitForm
-from .models import LOCAL_CHOICES, CorporateCircuit, TransportCircuit
+from .models import (
+    LOCAL_CHOICES,
+    STATUS_CHOICES,
+    CircuitAttachment,
+    CorporateCircuit,
+    TransportCircuit,
+)
 
 # Registry: maps a circuit_type string to its model, form and display info
 CIRCUIT_REGISTRY = {
@@ -52,10 +59,9 @@ CSV_COLUMN_MAP = {
     "activation_date": "Activation Date",
     "powermeter_tx": "Power meter TX",
     "powermeter_rx": "Power meter RX",
-    "bandwidth" : "Bandwidth",
+    "bandwidth": "Bandwidth",
     "location_link": "Location Link",
 }
-
 
 # Fields that can be edited inline from the detail page
 INLINE_EDITABLE_FIELDS = {
@@ -63,12 +69,15 @@ INLINE_EDITABLE_FIELDS = {
     "circuit_id",
     "local",
     "activation_date",
+    "status",
     "powermeter_rx",
     "powermeter_tx",
     "location_link",
     "bandwidth",
-    "attachment",
 }
+
+# Maximum attachments allowed per circuit
+MAX_ATTACHMENTS = 10
 
 # Patterns used to pull a lat/lng pair out of a Google Maps link
 _COORD_PATTERNS = [
@@ -80,7 +89,6 @@ _COORD_PATTERNS = [
 
 # Helpers
 def _get_registry_or_404(circuit_type):
-    """Strict lookup: unknown circuit types are a 404, never a silent fallback."""
     try:
         return CIRCUIT_REGISTRY[circuit_type]
     except KeyError:
@@ -92,17 +100,12 @@ def _mainpage_url(circuit_type):
 
 
 def _require_perm(request, action, model):
-    """
-    Raise 403 unless the user has the Django model permission
-    (e.g. circuits_profiling.delete_corporatecircuit). Superusers always pass.
-    """
     perm = f"{model._meta.app_label}.{action}_{model._meta.model_name}"
     if not request.user.has_perm(perm):
         raise PermissionDenied
 
 
 def _extract_coords(link):
-    """Return {"lat": float, "lng": float} parsed from a Google Maps link, or None."""
     if not link:
         return None
     link = unquote(link)
@@ -116,7 +119,6 @@ def _extract_coords(link):
 
 
 def _field_payload(circuit, field):
-    """What the browser needs to redraw one field after a successful save."""
     url = None
     if field == "activation_date":
         value = circuit.activation_date.isoformat()
@@ -124,10 +126,9 @@ def _field_payload(circuit, field):
     elif field == "local":
         value = circuit.local or ""
         display = circuit.get_local_display() or ""
-    elif field == "attachment":
-        value = ""
-        display = os.path.basename(circuit.attachment.name) if circuit.attachment else ""
-        url = circuit.attachment.url if circuit.attachment else None
+    elif field == "status":
+        value = circuit.status
+        display = circuit.get_status_display()
     else:
         value = getattr(circuit, field) or ""
         display = value
@@ -137,7 +138,6 @@ def _field_payload(circuit, field):
 # List page
 @login_required
 def mainpage(request):
-    # The list page is the only place where an unknown type falls back to default.
     current_type = request.GET.get("type", DEFAULT_TYPE)
     if current_type not in CIRCUIT_REGISTRY:
         current_type = DEFAULT_TYPE
@@ -156,7 +156,6 @@ def mainpage(request):
     if selected_local:
         circuits = circuits.filter(local=selected_local)
 
-    # "-pk" keeps ordering stable between pages when dates are equal
     circuits = circuits.order_by("-activation_date", "-pk")
 
     paginator = Paginator(circuits, ITEMS_PER_PAGE)
@@ -165,7 +164,6 @@ def mainpage(request):
         page_obj.number, on_each_side=1, on_ends=1
     )
 
-    # Properly URL-encoded querystring (without "page") reused by pagination links
     base_query = urlencode(
         {"type": current_type, "search": query, "local": selected_local}
     )
@@ -192,12 +190,38 @@ def mainpage(request):
 def _circuit_form_view(request, circuit_type, instance=None):
     registry = _get_registry_or_404(circuit_type)
     FormClass = registry["form"]
+    model = registry["model"]
     is_edit = instance is not None
+    content_type = ContentType.objects.get_for_model(model)
 
     if request.method == "POST":
         form = FormClass(request.POST, request.FILES, instance=instance)
         if form.is_valid():
-            form.save()
+            circuit = form.save()
+
+            # Delete checked existing attachments (edit mode only)
+            delete_ids = request.POST.getlist("delete_attachments")
+            if delete_ids:
+                CircuitAttachment.objects.filter(
+                    pk__in=delete_ids,
+                    content_type=content_type,
+                    object_id=circuit.pk,
+                ).delete()
+
+            # Save new uploaded files (create AND edit)
+            files = request.FILES.getlist("attachments")
+            if files:
+                existing = CircuitAttachment.objects.filter(
+                    content_type=content_type, object_id=circuit.pk
+                ).count()
+                allowed = max(0, MAX_ATTACHMENTS - existing)
+                for f in files[:allowed]:
+                    CircuitAttachment.objects.create(
+                        content_type=content_type,
+                        object_id=circuit.pk,
+                        file=f,
+                    )
+
             if is_edit:
                 messages.success(request, f"{registry['label']} circuit updated successfully.")
             else:
@@ -205,6 +229,13 @@ def _circuit_form_view(request, circuit_type, instance=None):
             return redirect(_mainpage_url(circuit_type))
     else:
         form = FormClass(instance=instance)
+
+    # Existing attachments shown on the edit form
+    attachments = []
+    if is_edit:
+        attachments = CircuitAttachment.objects.filter(
+            content_type=content_type, object_id=instance.pk
+        )
 
     title = f"Edit {registry['label']} Circuit" if is_edit else f"Add {registry['label']} Circuit"
 
@@ -217,6 +248,8 @@ def _circuit_form_view(request, circuit_type, instance=None):
             "circuit_type": circuit_type,
             "label": registry["label"],
             "icon": registry["icon"],
+            "attachments": attachments,
+            "max_attachments": MAX_ATTACHMENTS,
         },
     )
 
@@ -233,12 +266,18 @@ def circuit_update(request, circuit_type, pk):
     return _circuit_form_view(request, circuit_type, instance=circuit)
 
 
-# Detail page (read-only layout with inline editing)
+# Detail page
 @login_required
 def circuit_detail(request, circuit_type, pk):
     registry = _get_registry_or_404(circuit_type)
     model = registry["model"]
     circuit = get_object_or_404(model, pk=pk)
+
+    content_type = ContentType.objects.get_for_model(model)
+    attachments = CircuitAttachment.objects.filter(
+        content_type=content_type,
+        object_id=circuit.pk,
+    )
 
     return render(
         request,
@@ -249,6 +288,8 @@ def circuit_detail(request, circuit_type, pk):
             "label": registry["label"],
             "icon": registry["icon"],
             "locals": LOCAL_CHOICES,
+            "status_choices": STATUS_CHOICES,
+            "attachments": attachments,
             "map_data": _extract_coords(circuit.location_link),
             "mainpage_url": _mainpage_url(circuit_type),
             "can_delete": request.user.has_perm(
@@ -258,7 +299,7 @@ def circuit_detail(request, circuit_type, pk):
     )
 
 
-# Inline edit endpoint: saves ONE field and answers with JSON
+# Inline edit endpoint
 @login_required
 @require_POST
 def circuit_field_update(request, circuit_type, pk):
@@ -270,16 +311,10 @@ def circuit_field_update(request, circuit_type, pk):
     if field not in INLINE_EDITABLE_FIELDS or field not in FormClass.base_fields:
         return JsonResponse({"ok": False, "error": "This field cannot be edited."}, status=400)
 
-    if field == "attachment" and "attachment" not in request.FILES:
-        return JsonResponse({"ok": False, "error": "Choose a file first."}, status=400)
-
-    # Start from the circuit's current values and override only the edited field,
-    # so the normal form validation (required, unique Circuit ID, URL format) still runs.
     data = model_to_dict(circuit, fields=list(FormClass.base_fields))
-    if field != "attachment":
-        data[field] = request.POST.get("value", "").strip()
+    data[field] = request.POST.get("value", "").strip()
 
-    form = FormClass(data, request.FILES if field == "attachment" else None, instance=circuit)
+    form = FormClass(data, instance=circuit)
     if not form.is_valid():
         errors = list(form.errors.get(field, [])) or [
             message for messages_ in form.errors.values() for message in messages_
@@ -288,6 +323,63 @@ def circuit_field_update(request, circuit_type, pk):
 
     form.save()
     return JsonResponse({"ok": True, **_field_payload(circuit, field)})
+
+
+# Attachment upload (multiple files at once) — used by detail page
+@login_required
+@require_POST
+def circuit_attachment_upload(request, circuit_type, pk):
+    registry = _get_registry_or_404(circuit_type)
+    circuit = get_object_or_404(registry["model"], pk=pk)
+    content_type = ContentType.objects.get_for_model(registry["model"])
+
+    files = request.FILES.getlist("attachments")
+    if not files:
+        return JsonResponse({"ok": False, "error": "No files selected."}, status=400)
+
+    existing = CircuitAttachment.objects.filter(
+        content_type=content_type, object_id=circuit.pk
+    ).count()
+    if existing + len(files) > MAX_ATTACHMENTS:
+        return JsonResponse(
+            {
+                "ok": False,
+                "error": (
+                    f"Maximum {MAX_ATTACHMENTS} attachments allowed "
+                    f"({existing} already uploaded)."
+                ),
+            },
+            status=400,
+        )
+
+    created = []
+    for f in files:
+        att = CircuitAttachment.objects.create(
+            content_type=content_type,
+            object_id=circuit.pk,
+            file=f,
+        )
+        created.append({"id": att.pk, "name": att.filename, "url": att.file.url})
+    return JsonResponse({"ok": True, "attachments": created})
+
+
+# Attachment delete (single) — used by detail page
+@login_required
+@require_POST
+def circuit_attachment_delete(request, circuit_type, pk, attachment_id):
+    registry = _get_registry_or_404(circuit_type)
+    circuit = get_object_or_404(registry["model"], pk=pk)
+    content_type = ContentType.objects.get_for_model(registry["model"])
+
+    att = get_object_or_404(
+        CircuitAttachment,
+        pk=attachment_id,
+        content_type=content_type,
+        object_id=circuit.pk,
+    )
+    att.file.delete(save=False)
+    att.delete()
+    return JsonResponse({"ok": True})
 
 
 # Delete
@@ -309,12 +401,10 @@ def circuit_delete(request, circuit_type, pk):
     )
 
 
-
 # CSV import
 @login_required
 @require_POST
 def circuit_import(request):
-    # Resolve the type BEFORE anything else so every code path can redirect safely.
     circuit_type = request.POST.get("circuit_type", DEFAULT_TYPE)
     if circuit_type not in CIRCUIT_REGISTRY:
         circuit_type = DEFAULT_TYPE
@@ -341,7 +431,6 @@ def circuit_import(request):
         return redirect(redirect_url)
 
     try:
-        # utf-8-sig strips the BOM that Excel adds to exported CSVs
         text = csv_file.read().decode("utf-8-sig")
     except UnicodeDecodeError:
         messages.error(request, "Could not read the file. Please save it as CSV (UTF-8).")
@@ -356,25 +445,17 @@ def circuit_import(request):
 
     valid_forms = []
     errors = []
-    seen_ids = set()
 
-    # Validate every row through the same form used for manual entry
-    for line_no, row in enumerate(reader, start=2):  # line 1 is the header
+    for line_no, row in enumerate(reader, start=2):
         clean = {
             key.strip(): (value or "").strip()
             for key, value in row.items()
             if key is not None
         }
         if not any(clean.values()):
-            continue  # skip blank lines
+            continue
 
         data = {field: clean.get(column, "") for field, column in CSV_COLUMN_MAP.items()}
-
-        #circuit_id = data["circuit_id"]
-        #if circuit_id in seen_ids:
-        #    errors.append(f"Row {line_no}: Circuit ID '{circuit_id}' appears more than once in the file.")
-        #    continue
-        #seen_ids.add(circuit_id)
 
         form = FormClass(data)
         if form.is_valid():
@@ -399,7 +480,6 @@ def circuit_import(request):
         messages.warning(request, "The file contained no rows to import.")
         return redirect(redirect_url)
 
-    # All-or-nothing save
     try:
         with transaction.atomic():
             for form in valid_forms:

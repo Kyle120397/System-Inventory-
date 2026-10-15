@@ -63,3 +63,39 @@ form,
 .custom-pagination .page-btn i {
     font-size: 0.85rem;
 }
+
+.cd-attachment-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .5rem;
+    padding: .4rem .5rem;
+    border-bottom: 1px solid rgba(0,0,0,.06);
+}
+.cd-attachment-item:last-child { border-bottom: none; }
+
+.cd-attachment-upload {
+    display: flex;
+    gap: .5rem;
+    padding: .75rem .5rem .25rem;
+    border-top: 1px solid rgba(0,0,0,.08);
+}
+.cd-attachment-upload input[type=file] { flex: 1; }
+
+.cd-attachment-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .5rem;
+    padding: .4rem .5rem;
+    border-bottom: 1px solid rgba(0,0,0,.06);
+}
+.cd-attachment-item:last-child { border-bottom: none; }
+
+.cd-attachment-upload {
+    display: flex;
+    gap: .5rem;
+    padding: .75rem .5rem .25rem;
+    border-top: 1px solid rgba(0,0,0,.08);
+}
+.cd-attachment-upload input[type=file] { flex: 1; }

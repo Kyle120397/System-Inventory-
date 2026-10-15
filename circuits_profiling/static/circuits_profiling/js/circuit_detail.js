@@ -5,16 +5,17 @@
     if (!root) return;
 
     var updateUrl = root.dataset.updateUrl;
+    var uploadUrl = root.dataset.uploadUrl;
+    var deleteUrlTemplate = root.dataset.deleteUrlTemplate;
     var csrfToken = root.querySelector("[name=csrfmiddlewaretoken]").value;
     var localChoices = JSON.parse(document.getElementById("local-choices").textContent);
+    var statusChoices = JSON.parse(document.getElementById("status-choices").textContent);
     var initialPin = JSON.parse(document.getElementById("map-data").textContent);
 
-    var activeField = null; // only one inline editor is open at a time
-    var mapApi = null;      // filled in below so field editing can close map editing
+    var activeField = null;
+    var mapApi = null;
 
-    /* ------------------------------------------------------------------
-       Toast
-    ------------------------------------------------------------------ */
+    /* Toast */
     var toastEl = document.getElementById("cdToast");
     var toastTimer;
 
@@ -33,17 +34,11 @@
         }, 2800);
     }
 
-    /* ------------------------------------------------------------------
-       Server call (one field at a time)
-    ------------------------------------------------------------------ */
-    async function postField(field, value, file) {
+    /* Server call */
+    async function postField(field, value) {
         var body = new FormData();
         body.append("field", field);
-        if (file) {
-            body.append("attachment", file);
-        } else {
-            body.append("value", value);
-        }
+        body.append("value", value);
 
         var response = await fetch(updateUrl, {
             method: "POST",
@@ -64,9 +59,7 @@
         return data;
     }
 
-    /* ------------------------------------------------------------------
-       Inline field editing
-    ------------------------------------------------------------------ */
+    /* Inline editing */
     function iconButton(extraClass, icon, title) {
         var b = document.createElement("button");
         b.type = "button";
@@ -85,15 +78,17 @@
         if (type === "select") {
             input = document.createElement("select");
             input.className = "form-select";
-            input.add(new Option("\u2014 Not set \u2014", ""));
-            localChoices.forEach(function (choice) {
-                input.add(new Option(choice[1], choice[0]));
-            });
+            if (fieldEl.dataset.field === "status") {
+                statusChoices.forEach(function (choice) {
+                    input.add(new Option(choice[1], choice[0]));
+                });
+            } else {
+                input.add(new Option("\u2014 Not set \u2014", ""));
+                localChoices.forEach(function (choice) {
+                    input.add(new Option(choice[1], choice[0]));
+                });
+            }
             input.value = current;
-        } else if (type === "file") {
-            input = document.createElement("input");
-            input.type = "file";
-            input.className = "form-control";
         } else {
             input = document.createElement("input");
             input.type = type === "date" ? "date" : "text";
@@ -110,19 +105,15 @@
         var display = fieldEl.querySelector("[data-role=display]");
         display.replaceChildren();
 
-        if (fieldEl.dataset.type === "file") {
-            if (data.url) {
-                var link = document.createElement("a");
-                link.className = "cd-file-link";
-                link.href = data.url;
-                link.target = "_blank";
-                link.rel = "noopener";
-                link.innerHTML = '<i class="bi bi-paperclip"></i> ';
-                link.append(document.createTextNode(data.display));
-                display.append(link);
-                return;
-            }
-        } else if (data.display) {
+        if (fieldEl.dataset.field === "status") {
+            var badge = document.createElement("span");
+            badge.className = "badge " + (data.value === "active" ? "bg-success" : "bg-secondary");
+            badge.textContent = data.display;
+            display.append(badge);
+            return;
+        }
+
+        if (data.display) {
             display.textContent = data.display;
             return;
         }
@@ -148,7 +139,6 @@
         if (mapApi) mapApi.cancel();
 
         var body = fieldEl.querySelector(".cd-field-body");
-        var type = fieldEl.dataset.type;
         var input = buildInput(fieldEl);
         var saveBtn = iconButton("cd-save", "check-lg", "Save");
         var cancelBtn = iconButton("cd-cancel", "x-lg", "Cancel");
@@ -191,21 +181,16 @@
 
         async function commit() {
             error.hidden = true;
-            var file = type === "file" ? input.files[0] : null;
-            var value = type === "file" ? "" : input.value.trim();
+            var value = input.value.trim();
 
-            if (type === "file" && !file) {
-                showError("Choose a file first.");
-                return;
-            }
-            if (type !== "file" && value === (fieldEl.dataset.value || "")) {
-                closeEdit(fieldEl); // nothing changed
+            if (value === (fieldEl.dataset.value || "")) {
+                closeEdit(fieldEl);
                 return;
             }
 
             setBusy(true);
             try {
-                var data = await postField(fieldEl.dataset.field, value, file);
+                var data = await postField(fieldEl.dataset.field, value);
                 fieldEl.dataset.value = data.value;
                 closeEdit(fieldEl);
                 renderDisplay(fieldEl, data);
@@ -223,7 +208,7 @@
         saveBtn.addEventListener("click", commit);
         cancelBtn.addEventListener("click", function () { closeEdit(fieldEl); });
         input.addEventListener("keydown", function (e) {
-            if (e.key === "Enter" && type !== "file") {
+            if (e.key === "Enter") {
                 e.preventDefault();
                 commit();
             } else if (e.key === "Escape") {
@@ -239,9 +224,7 @@
         if (fieldEl) startEdit(fieldEl);
     });
 
-    /* ------------------------------------------------------------------
-       Map: read-only by default, editable on demand
-    ------------------------------------------------------------------ */
+    /* Map */
     var mapCard = document.getElementById("mapCard");
     var coordsLabel = document.getElementById("coordsLabel");
     var openLink = document.getElementById("openInMaps");
@@ -268,11 +251,11 @@
     var editing = false;
 
     var map = L.map("detailMap", {
-        center: savedPin || [12.8797, 121.7740], // Philippines
+        center: savedPin || [12.8797, 121.7740],
         zoom: savedPin ? 17 : 6,
         layers: [street],
         zoomControl: false,
-        scrollWheelZoom: false // don't hijack page scrolling; enabled once the map has focus
+        scrollWheelZoom: false
     });
     L.control.zoom({ position: "bottomright" }).addTo(map);
     L.control.layers({ "Street Map": street, "Satellite": satellite }).addTo(map);
@@ -378,7 +361,6 @@
 
     mapApi = { cancel: function () { exitMapEdit(true); } };
 
-    // Search (only visible while editing the location)
     var searchTimer;
     searchInput.addEventListener("input", function () {
         clearTimeout(searchTimer);
@@ -422,7 +404,100 @@
         }
     });
 
-    // Initial state
+    /* Attachments */
+    var attachmentList = document.getElementById("attachmentList");
+    var attachmentInput = document.getElementById("attachmentInput");
+    var attachmentUploadBtn = document.getElementById("attachmentUploadBtn");
+
+    function renderEmptyAttachments() {
+        if (attachmentList.querySelector(".cd-attachment-item")) return;
+        attachmentList.replaceChildren();
+        var p = document.createElement("p");
+        p.className = "cd-empty";
+        p.textContent = "No attachments yet.";
+        attachmentList.append(p);
+    }
+
+    function addAttachmentRow(att) {
+        var empty = attachmentList.querySelector(".cd-empty");
+        if (empty) empty.remove();
+
+        var wrap = document.createElement("div");
+        wrap.className = "cd-attachment-item";
+        wrap.dataset.attachmentId = att.id;
+
+        var link = document.createElement("a");
+        link.className = "cd-file-link";
+        link.href = att.url;
+        link.target = "_blank";
+        link.rel = "noopener";
+        link.innerHTML = '<i class="bi bi-paperclip"></i> ';
+        link.append(document.createTextNode(att.name));
+
+        var btn = iconButton("cd-cancel", "trash", "Delete attachment");
+        btn.dataset.role = "attachment-delete";
+
+        wrap.append(link, btn);
+        attachmentList.append(wrap);
+    }
+
+    attachmentUploadBtn.addEventListener("click", async function () {
+        var files = attachmentInput.files;
+        if (!files || !files.length) {
+            toast("Choose at least one file.", "error");
+            return;
+        }
+        var body = new FormData();
+        for (var i = 0; i < files.length; i++) body.append("attachments", files[i]);
+
+        attachmentUploadBtn.disabled = true;
+        attachmentUploadBtn.innerHTML = '<span class="spinner-border spinner-border-sm" aria-hidden="true"></span>';
+        try {
+            var response = await fetch(uploadUrl, {
+                method: "POST",
+                headers: { "X-CSRFToken": csrfToken, "X-Requested-With": "XMLHttpRequest" },
+                credentials: "same-origin",
+                body: body
+            });
+            var data = await response.json();
+            if (!response.ok || !data.ok) throw new Error(data.error || "Upload failed.");
+            data.attachments.forEach(addAttachmentRow);
+            attachmentInput.value = "";
+            toast("Attachment(s) uploaded");
+        } catch (err) {
+            toast(err.message, "error");
+        } finally {
+            attachmentUploadBtn.disabled = false;
+            attachmentUploadBtn.innerHTML = '<i class="bi bi-upload"></i> Upload';
+        }
+    });
+
+    attachmentList.addEventListener("click", async function (e) {
+        var btn = e.target.closest("[data-role=attachment-delete]");
+        if (!btn) return;
+        var item = btn.closest(".cd-attachment-item");
+        if (!item) return;
+
+        var url = deleteUrlTemplate.replace(/0\/$/, item.dataset.attachmentId + "/");
+        btn.disabled = true;
+        try {
+            var response = await fetch(url, {
+                method: "POST",
+                headers: { "X-CSRFToken": csrfToken, "X-Requested-With": "XMLHttpRequest" },
+                credentials: "same-origin"
+            });
+            var data = await response.json();
+            if (!response.ok || !data.ok) throw new Error(data.error || "Delete failed.");
+            item.remove();
+            renderEmptyAttachments();
+            toast("Attachment removed");
+        } catch (err) {
+            toast(err.message, "error");
+            btn.disabled = false;
+        }
+    });
+
+    /* Initial state */
     if (savedPin) {
         placeMarker(savedPin);
     } else {
