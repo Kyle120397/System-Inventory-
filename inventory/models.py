@@ -1,5 +1,5 @@
 from django.db import models
-
+from django.utils import timezone
 
 LOCAL_CHOICES = [
     ("PADECO", "PADECO"),
@@ -36,6 +36,14 @@ class Product(models.Model):
     )
     quantity = models.IntegerField(default=0)
     price = models.DecimalField(max_digits=10, decimal_places=2)
+    price = models.DecimalField(max_digits=10, decimal_places=2)
+
+    date = models.DateField(
+        default=timezone.now,
+        help_text="Date the item was received",
+    )
+
+    description = models.TextField(blank=True)
     description = models.TextField(blank=True)
     attachment = models.FileField(
         upload_to="inventory_attachments/", blank=True, null=True
