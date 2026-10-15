@@ -119,7 +119,7 @@ class EquipmentRelease(models.Model):
         "Remarks / Location",
         max_length=255,
         blank=True,
-        help_text="Location or building",
+        help_text="Location or Building",
     )
     status = models.CharField(
         max_length=30,
@@ -132,7 +132,6 @@ class EquipmentRelease(models.Model):
         "Endorsed To",
         max_length=150,
         blank=True,
-        help_text="Engineer who provided the status update through Viber",
     )
     created_by = models.ForeignKey(
         settings.AUTH_USER_MODEL,
