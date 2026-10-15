@@ -2,6 +2,7 @@ import csv
 import io
 import os
 import re
+from datetime import datetime
 from urllib.parse import unquote, urlencode
 
 from django.contrib import messages
@@ -10,20 +11,23 @@ from django.contrib.contenttypes.models import ContentType
 from django.core.exceptions import PermissionDenied
 from django.core.paginator import Paginator
 from django.db import IntegrityError, transaction
-from django.db.models import Q
+from django.db.models import Count, Q
 from django.forms.models import model_to_dict
 from django.http import Http404, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
+from django.utils import timezone
 from django.utils.formats import date_format
 from django.views.decorators.http import require_POST
 
-from .forms import CorporateCircuitForm, TransportCircuitForm
+from .forms import CircuitTicketForm, CorporateCircuitForm, TransportCircuitForm
 from .models import (
     LOCAL_CHOICES,
     STATUS_CHOICES,
     CircuitAttachment,
     CircuitRelatedLink,
+    CircuitTicket,
+    CircuitTicketAttachment,
     CorporateCircuit,
     TransportCircuit,
 )
@@ -79,6 +83,13 @@ INLINE_EDITABLE_FIELDS = {
 
 # Maximum attachments allowed per circuit
 MAX_ATTACHMENTS = 10
+
+# Tickets shown per page on the circuit detail page
+TICKETS_PER_PAGE = 10
+
+# Corporate auto-generated circuit IDs
+CORPORATE_CIRCUIT_ID_PREFIX = "0221"
+CORPORATE_CIRCUIT_ID_MAX_LENGTH = 12
 
 # Patterns used to pull a lat/lng pair out of a Google Maps link
 _COORD_PATTERNS = [
@@ -151,6 +162,68 @@ def _mainpage_url(circuit_type):
     return f"{reverse('circuits_profiling:mainpage')}?{urlencode({'type': circuit_type})}"
 
 
+def _ticket_paginator_for_circuit(circuit, page_number):
+    """Return a paginated queryset of tickets for a circuit."""
+    content_type = ContentType.objects.get_for_model(circuit)
+    tickets = CircuitTicket.objects.filter(
+        content_type=content_type, object_id=circuit.pk
+    ).select_related("created_by", "closed_by")
+    paginator = Paginator(tickets, TICKETS_PER_PAGE)
+    return paginator.get_page(page_number)
+
+
+def _ticket_counts_for_circuits(circuits, model):
+    """Return a dict mapping circuit pk -> open/closed ticket counts."""
+    if not circuits:
+        return {}
+    content_type = ContentType.objects.get_for_model(model)
+    pks = [c.pk for c in circuits]
+    counts = CircuitTicket.objects.filter(
+        content_type=content_type, object_id__in=pks
+    ).values("object_id", "status").annotate(total=Count("id"))
+    result = {pk: {"open": 0, "closed": 0} for pk in pks}
+    for row in counts:
+        status = row["status"]
+        pk = row["object_id"]
+        if status in result[pk]:
+            result[pk][status] = row["total"]
+    return result
+
+
+def _generate_corporate_circuit_id():
+    """Return the next incremental corporate circuit ID starting with 0221 (max 12 digits)."""
+    prefix = CORPORATE_CIRCUIT_ID_PREFIX
+    prefix_len = len(prefix)
+    max_total_len = CORPORATE_CIRCUIT_ID_MAX_LENGTH
+    suffix_len = max_total_len - prefix_len
+
+    existing = CorporateCircuit.objects.filter(
+        circuit_id__startswith=prefix
+    ).values_list("circuit_id", flat=True)
+
+    max_suffix = 0
+    for cid in existing:
+        suffix_str = cid[prefix_len:]
+        if suffix_str.isdigit():
+            max_suffix = max(max_suffix, int(suffix_str))
+
+    next_suffix = max_suffix + 1
+    next_id = f"{prefix}{next_suffix:0{suffix_len}d}"
+    if len(next_id) > max_total_len:
+        raise RuntimeError("Corporate circuit ID sequence exhausted.")
+    return next_id
+
+
+def _save_ticket_attachments(ticket, request):
+    """Save uploaded files and pasted screenshots for a ticket."""
+    files = request.FILES.getlist("ticket_attachments")
+    for f in files:
+        att = CircuitTicketAttachment(ticket=ticket, file=f)
+        if f.name.startswith("screenshot_"):
+            att.is_screenshot = True
+        att.save()
+
+
 def _require_perm(request, action, model):
     perm = f"{model._meta.app_label}.{action}_{model._meta.model_name}"
     if not request.user.has_perm(perm):
@@ -220,6 +293,10 @@ def mainpage(request):
         {"type": current_type, "search": query, "local": selected_local}
     )
 
+    ticket_counts = _ticket_counts_for_circuits(page_obj.object_list, registry["model"])
+    for circuit in page_obj.object_list:
+        circuit.ticket_counts = ticket_counts.get(circuit.pk, {"open": 0, "closed": 0})
+
     return render(
         request,
         "circuits_profiling/mainpage.html",
@@ -231,6 +308,7 @@ def mainpage(request):
             "selected_local": selected_local,
             "locals": LOCAL_CHOICES,
             "current_type": current_type,
+            "ticket_counts": ticket_counts,
             "can_delete": request.user.has_perm(
                 f"{registry['model']._meta.app_label}.delete_{registry['model']._meta.model_name}"
             ),
@@ -389,6 +467,13 @@ def circuit_detail(request, circuit_type, pk):
 
     related_links_data = _related_links_for_circuit(circuit)
 
+    ticket_page = request.GET.get("ticket_page")
+    ticket_page_obj = _ticket_paginator_for_circuit(circuit, ticket_page)
+    ticket_paginator = ticket_page_obj.paginator
+    ticket_page_range = ticket_paginator.get_elided_page_range(
+        ticket_page_obj.number, on_each_side=1, on_ends=1
+    )
+
     return render(
         request,
         "circuits_profiling/circuit_detail.html",
@@ -407,6 +492,8 @@ def circuit_detail(request, circuit_type, pk):
                 "circuits_profiling:related_circuit_search",
                 kwargs={"circuit_type": circuit_type},
             ),
+            "ticket_page_obj": ticket_page_obj,
+            "ticket_page_range": ticket_page_range,
             "map_data": _extract_coords(circuit.location_link),
             "mainpage_url": _mainpage_url(circuit_type),
             "can_delete": request.user.has_perm(
@@ -561,6 +648,214 @@ def circuit_delete(request, circuit_type, pk):
         request,
         "circuits_profiling/circuit_confirm_delete.html",
         {"circuit": circuit, "circuit_type": circuit_type},
+    )
+
+
+# Ticket helpers
+@login_required
+def _parse_downtime_datetime(request, prefix):
+    """Combine a date + time POST field pair into an aware datetime."""
+    date_str = request.POST.get(f"{prefix}_date", "").strip()
+    time_str = request.POST.get(f"{prefix}_time", "").strip()
+    if not date_str and not time_str:
+        return None
+    if not date_str:
+        raise ValueError(f"{prefix.replace('_', ' ').title()} date is required when a time is provided.")
+    if not time_str:
+        time_str = "00:00"
+    naive = datetime.strptime(f"{date_str} {time_str}", "%Y-%m-%d %H:%M")
+    return timezone.make_aware(naive, timezone.get_current_timezone())
+
+
+def _ticket_create_or_update(request, circuit_type, circuit, ticket=None):
+    registry = _get_registry_or_404(circuit_type)
+    is_edit = ticket is not None
+
+    if request.method == "POST":
+        form = CircuitTicketForm(request.POST, instance=ticket)
+
+        downtime_start = None
+        downtime_end = None
+        try:
+            downtime_start = _parse_downtime_datetime(request, "downtime_start")
+            downtime_end = _parse_downtime_datetime(request, "downtime_end")
+        except ValueError as exc:
+            form.add_error(None, str(exc))
+
+        if form.is_valid():
+            if downtime_start and downtime_end and downtime_end <= downtime_start:
+                form.add_error(None, "Downtime end must be after the downtime start.")
+
+        if form.is_valid():
+            ticket = form.save(commit=False)
+            ticket.content_object = circuit
+            ticket.downtime_start = downtime_start
+            ticket.downtime_end = downtime_end
+            if not is_edit:
+                ticket.created_by = request.user
+            ticket.save()
+
+            # Assign ticket number on creation using the primary key
+            if not ticket.ticket_number:
+                ticket.ticket_number = f"TICK-{ticket.pk:06d}"
+                ticket.save(update_fields=["ticket_number"])
+
+            _save_ticket_attachments(ticket, request)
+
+            # Handle close/reopen actions
+            action = request.POST.get("ticket_action", "").strip().lower()
+            if action == "close" and ticket.status != "closed":
+                ticket.status = "closed"
+                ticket.closed_by = request.user
+                ticket.closed_at = timezone.now()
+                ticket.save(update_fields=["status", "closed_by", "closed_at"])
+                messages.success(request, f"Ticket {ticket.ticket_number} closed.")
+            elif action == "reopen" and ticket.status != "open":
+                ticket.status = "open"
+                ticket.closed_by = None
+                ticket.closed_at = None
+                ticket.save(update_fields=["status", "closed_by", "closed_at"])
+                messages.success(request, f"Ticket {ticket.ticket_number} re-opened.")
+            elif is_edit:
+                messages.success(request, f"Ticket {ticket.ticket_number} updated.")
+            else:
+                messages.success(request, f"Ticket {ticket.ticket_number} created.")
+
+            return redirect(
+                reverse(
+                    "circuits_profiling:circuit_detail",
+                    kwargs={"circuit_type": circuit_type, "pk": circuit.pk},
+                )
+            )
+    else:
+        form = CircuitTicketForm(instance=ticket)
+
+    return render(
+        request,
+        "circuits_profiling/ticket_form.html",
+        {
+            "form": form,
+            "circuit": circuit,
+            "circuit_type": circuit_type,
+            "label": registry["label"],
+            "ticket": ticket,
+            "is_edit": is_edit,
+        },
+    )
+
+
+@login_required
+def circuit_ticket_create(request, circuit_type, pk):
+    registry = _get_registry_or_404(circuit_type)
+    circuit = get_object_or_404(registry["model"], pk=pk)
+    return _ticket_create_or_update(request, circuit_type, circuit)
+
+
+@login_required
+def circuit_ticket_update(request, circuit_type, pk, ticket_id):
+    registry = _get_registry_or_404(circuit_type)
+    circuit = get_object_or_404(registry["model"], pk=pk)
+    content_type = ContentType.objects.get_for_model(registry["model"])
+    ticket = get_object_or_404(
+        CircuitTicket,
+        pk=ticket_id,
+        content_type=content_type,
+        object_id=circuit.pk,
+    )
+    return _ticket_create_or_update(request, circuit_type, circuit, ticket=ticket)
+
+
+@login_required
+@require_POST
+def circuit_ticket_attachment_delete(request, circuit_type, pk, ticket_id, attachment_id):
+    registry = _get_registry_or_404(circuit_type)
+    circuit = get_object_or_404(registry["model"], pk=pk)
+    content_type = ContentType.objects.get_for_model(registry["model"])
+    ticket = get_object_or_404(
+        CircuitTicket,
+        pk=ticket_id,
+        content_type=content_type,
+        object_id=circuit.pk,
+    )
+    att = get_object_or_404(CircuitTicketAttachment, pk=attachment_id, ticket=ticket)
+    att.file.delete(save=False)
+    att.delete()
+    return JsonResponse({"ok": True})
+
+
+@login_required
+def corporate_circuit_id_generate(request):
+    """AJAX endpoint to return the next auto-generated corporate circuit ID."""
+    if request.method == "POST" and request.headers.get("x-requested-with") == "XMLHttpRequest":
+        try:
+            next_id = _generate_corporate_circuit_id()
+            return JsonResponse({"circuit_id": next_id})
+        except Exception as exc:
+            return JsonResponse({"error": str(exc)}, status=500)
+    return JsonResponse({"error": "Invalid request"}, status=400)
+
+
+@login_required
+def ticket_list(request):
+    """Standalone ticket list/search page."""
+    search = request.GET.get("search", "").strip()
+    status_filter = request.GET.get("status", "").strip()
+
+    corporate_ct = ContentType.objects.get_for_model(CorporateCircuit)
+    transport_ct = ContentType.objects.get_for_model(TransportCircuit)
+
+    tickets = CircuitTicket.objects.all().select_related(
+        "created_by", "closed_by", "content_type"
+    ).prefetch_related("attachments")
+
+    if status_filter in ("open", "closed"):
+        tickets = tickets.filter(status=status_filter)
+
+    if search:
+        ticket_q = (
+            Q(ticket_number__icontains=search)
+            | Q(description__icontains=search)
+            | Q(remarks__icontains=search)
+        )
+
+        corporate_ids = CorporateCircuit.objects.filter(
+            Q(company_name__icontains=search) | Q(circuit_id__icontains=search)
+        ).values_list("pk", flat=True)
+        transport_ids = TransportCircuit.objects.filter(
+            Q(company_name__icontains=search) | Q(circuit_id__icontains=search)
+        ).values_list("pk", flat=True)
+
+        circuit_q = Q()
+        if corporate_ids:
+            circuit_q |= Q(content_type=corporate_ct, object_id__in=corporate_ids)
+        if transport_ids:
+            circuit_q |= Q(content_type=transport_ct, object_id__in=transport_ids)
+
+        tickets = tickets.filter(ticket_q | circuit_q)
+
+    tickets = tickets.order_by("-created_at")
+
+    paginator = Paginator(tickets, ITEMS_PER_PAGE)
+    page_obj = paginator.get_page(request.GET.get("page"))
+    page_range = paginator.get_elided_page_range(
+        page_obj.number, on_each_side=1, on_ends=1
+    )
+
+    base_query = urlencode({"search": search, "status": status_filter})
+    if base_query:
+        base_query += "&"
+
+    return render(
+        request,
+        "circuits_profiling/ticket_list.html",
+        {
+            "page_obj": page_obj,
+            "page_range": page_range,
+            "search_query": search,
+            "selected_status": status_filter,
+            "base_query": base_query,
+            "current_type": "tickets",
+        },
     )
 
 

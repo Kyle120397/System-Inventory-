@@ -1,0 +1,256 @@
+{% extends "circuits_profiling/base.html" %}
+{% load static %}
+
+{% block title %}{% if is_edit %}Edit Ticket {{ ticket.ticket_number }}{% else %}Add Ticket{% endif %} | Circuit Profiling{% endblock %}
+
+{% block content %}
+<div class="edit-header mb-4">
+    <h2 class="mb-1">
+        <i class="bi {% if is_edit %}bi-ticket-detailed{% else %}bi-plus-square{% endif %} me-2"></i>
+        {% if is_edit %}Edit Ticket {{ ticket.ticket_number }}{% else %}Add Ticket{% endif %}
+    </h2>
+    <p class="mb-0">
+        {{ label }} circuit: <strong>{{ circuit.company_name }}</strong> — {{ circuit.circuit_id }}
+    </p>
+</div>
+
+<div class="card edit-card shadow-sm w-100">
+    <div class="card-body">
+        <form method="POST" enctype="multipart/form-data" id="ticketForm">
+            {% csrf_token %}
+
+            <div class="row g-3">
+                {% if form.non_field_errors %}
+                <div class="col-12">
+                    {% for error in form.non_field_errors %}
+                    <div class="alert alert-danger small">{{ error }}</div>
+                    {% endfor %}
+                </div>
+                {% endif %}
+
+                {% for field in form %}
+                <div class="col-12">
+                    <label class="form-label text-muted small uppercase">{{ field.label }}</label>
+                    {{ field }}
+                    {% if field.help_text %}<small class="text-muted d-block">{{ field.help_text }}</small>{% endif %}
+                    {% for error in field.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+                </div>
+                {% endfor %}
+
+                <div class="col-12 col-md-6">
+                    <label class="form-label text-muted small uppercase">Downtime Start</label>
+                    <div class="row g-2">
+                        <div class="col-7">
+                            <input type="date" name="downtime_start_date" class="form-control"
+                                   value="{% if ticket and ticket.downtime_start %}{{ ticket.downtime_start|date:'Y-m-d' }}{% endif %}">
+                        </div>
+                        <div class="col-5">
+                            <input type="time" name="downtime_start_time" class="form-control"
+                                   value="{% if ticket and ticket.downtime_start %}{{ ticket.downtime_start|time:'H:i' }}{% endif %}">
+                        </div>
+                    </div>
+                    <small class="text-muted">Date and time (HH:MM)</small>
+                </div>
+
+                <div class="col-12 col-md-6">
+                    <label class="form-label text-muted small uppercase">Downtime End</label>
+                    <div class="row g-2">
+                        <div class="col-7">
+                            <input type="date" name="downtime_end_date" class="form-control"
+                                   value="{% if ticket and ticket.downtime_end %}{{ ticket.downtime_end|date:'Y-m-d' }}{% endif %}">
+                        </div>
+                        <div class="col-5">
+                            <input type="time" name="downtime_end_time" class="form-control"
+                                   value="{% if ticket and ticket.downtime_end %}{{ ticket.downtime_end|time:'H:i' }}{% endif %}">
+                        </div>
+                    </div>
+                    <small class="text-muted">Date and time (HH:MM)</small>
+                </div>
+
+                <div class="col-12 mt-4">
+                    <label class="form-label text-muted small uppercase">Attachments</label>
+                    <input type="file" name="ticket_attachments" class="form-control" multiple>
+                    <small class="text-muted d-block mt-1">Select one or more files. No size/count limit.</small>
+                </div>
+
+                <div class="col-12 mt-4">
+                    <label class="form-label text-muted small uppercase">Paste Screenshot</label>
+                    <div id="screenshotPasteArea"
+                         class="form-control d-flex align-items-center justify-content-center text-muted"
+                         style="min-height: 120px; border-style: dashed; cursor: pointer;"
+                         tabindex="0">
+                        Click here and press Ctrl+V (or Cmd+V) to paste a screenshot
+                    </div>
+                    <small class="text-muted d-block mt-1">Pasted images are converted to JPG attachments.</small>
+                    <div id="screenshotPreviewList" class="d-flex flex-wrap gap-2 mt-2"></div>
+                </div>
+
+                {% if is_edit and ticket.attachments.exists %}
+                <div class="col-12 mt-4">
+                    <label class="form-label text-muted small uppercase">Existing Attachments</label>
+                    <div class="list-group" id="ticketAttachmentList">
+                        {% for att in ticket.attachments.all %}
+                        <div class="list-group-item d-flex justify-content-between align-items-center ticket-attachment-item"
+                             data-attachment-id="{{ att.pk }}"
+                             data-delete-url="{% url 'circuits_profiling:circuit_ticket_attachment_delete' circuit_type circuit.pk ticket.pk att.pk %}">
+                            <a href="{{ att.file.url }}" target="_blank" rel="noopener">
+                                <i class="bi bi-paperclip"></i> {{ att.filename }}
+                                {% if att.is_screenshot %}<span class="badge bg-info text-dark ms-1">screenshot</span>{% endif %}
+                            </a>
+                            <button type="button" class="btn btn-sm btn-outline-danger delete-ticket-attachment">
+                                <i class="bi bi-trash"></i>
+                            </button>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+                {% endif %}
+
+                {% if is_edit %}
+                <div class="col-12 mt-2">
+                    <div class="d-flex gap-2 flex-wrap align-items-center">
+                        <span class="text-muted small">Status:</span>
+                        {% if ticket.status == 'open' %}
+                            <span class="badge bg-success">Open</span>
+                            <span class="text-muted small">Created by {{ ticket.created_by.username|default:'Unknown' }} on {{ ticket.created_at|date:'M d, Y H:i' }}</span>
+                        {% else %}
+                            <span class="badge bg-secondary">Closed</span>
+                            <span class="text-muted small">Created by {{ ticket.created_by.username|default:'Unknown' }} | Closed by {{ ticket.closed_by.username|default:'Unknown' }} on {{ ticket.closed_at|date:'M d, Y H:i' }}</span>
+                        {% endif %}
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+
+            <div class="d-flex gap-2 mt-4">
+                <button type="submit" class="btn btn-primary">
+                    <i class="bi bi-check-circle me-1"></i>
+                    {% if is_edit %}Save Changes{% else %}Create Ticket{% endif %}
+                </button>
+
+                {% if is_edit %}
+                    {% if ticket.status == 'open' %}
+                    <button type="submit" name="ticket_action" value="close" class="btn btn-outline-secondary">
+                        <i class="bi bi-check2-all me-1"></i> Close Ticket
+                    </button>
+                    {% else %}
+                    <button type="submit" name="ticket_action" value="reopen" class="btn btn-outline-warning">
+                        <i class="bi bi-arrow-counterclockwise me-1"></i> Re-open Ticket
+                    </button>
+                    {% endif %}
+                {% endif %}
+
+                <a href="{% url 'circuits_profiling:circuit_detail' circuit_type circuit.pk %}" class="btn btn-outline-secondary">
+                    <i class="bi bi-x-circle me-1"></i> Cancel
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+    "use strict";
+    var pasteArea = document.getElementById("screenshotPasteArea");
+    var previewList = document.getElementById("screenshotPreviewList");
+    var form = document.getElementById("ticketForm");
+    var fileInput = form.querySelector('input[type="file"][name="ticket_attachments"]');
+    var screenshotCount = 0;
+
+    function addFileToInput(file) {
+        var dt = new DataTransfer();
+        if (fileInput.files) {
+            for (var i = 0; i < fileInput.files.length; i++) {
+                dt.items.add(fileInput.files[i]);
+            }
+        }
+        dt.items.add(file);
+        fileInput.files = dt.files;
+    }
+
+    function showPreview(file) {
+        var reader = new FileReader();
+        reader.onload = function (e) {
+            var wrap = document.createElement("div");
+            wrap.className = "position-relative";
+            wrap.style.width = "120px";
+            wrap.style.height = "90px";
+
+            var img = document.createElement("img");
+            img.src = e.target.result;
+            img.className = "img-thumbnail";
+            img.style.width = "100%";
+            img.style.height = "100%";
+            img.style.objectFit = "cover";
+
+            var badge = document.createElement("span");
+            badge.className = "position-absolute top-0 start-0 badge bg-info text-dark";
+            badge.style.fontSize = "0.65rem";
+            badge.textContent = "screenshot";
+
+            wrap.append(img, badge);
+            previewList.appendChild(wrap);
+        };
+        reader.readAsDataURL(file);
+    }
+
+    if (pasteArea) {
+        pasteArea.addEventListener("paste", function (e) {
+            e.preventDefault();
+            var items = (e.clipboardData || e.originalEvent.clipboardData).items;
+            for (var i = 0; i < items.length; i++) {
+                if (items[i].kind === "file" && items[i].type.indexOf("image/") === 0) {
+                    var blob = items[i].getAsFile();
+                    var img = new Image();
+                    img.onload = function () {
+                        var canvas = document.createElement("canvas");
+                        canvas.width = img.width;
+                        canvas.height = img.height;
+                        var ctx = canvas.getContext("2d");
+                        ctx.drawImage(img, 0, 0);
+                        canvas.toBlob(function (jpegBlob) {
+                            var filename = "screenshot_" + Date.now() + "_" + (++screenshotCount) + ".jpg";
+                            var file = new File([jpegBlob], filename, { type: "image/jpeg" });
+                            addFileToInput(file);
+                            showPreview(file);
+                        }, "image/jpeg", 0.9);
+                    };
+                    img.src = URL.createObjectURL(blob);
+                }
+            }
+        });
+
+        pasteArea.addEventListener("click", function () {
+            pasteArea.focus();
+        });
+    }
+
+    document.querySelectorAll(".delete-ticket-attachment").forEach(function (btn) {
+        btn.addEventListener("click", async function () {
+            var item = btn.closest(".ticket-attachment-item");
+            var url = item.dataset.deleteUrl;
+            var csrfToken = form.querySelector("[name=csrfmiddlewaretoken]").value;
+            btn.disabled = true;
+            try {
+                var response = await fetch(url, {
+                    method: "POST",
+                    headers: {
+                        "X-CSRFToken": csrfToken,
+                        "X-Requested-With": "XMLHttpRequest"
+                    },
+                    credentials: "same-origin"
+                });
+                var data = await response.json();
+                if (!response.ok || !data.ok) throw new Error("Delete failed.");
+                item.remove();
+            } catch (err) {
+                alert(err.message);
+                btn.disabled = false;
+            }
+        });
+    });
+})();
+</script>
+{% endblock %}

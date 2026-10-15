@@ -108,6 +108,17 @@
                 <span class="sidebar-label">Add Transport</span>
             </a>
 
+            <!-- Link 4: Tickets -->
+            <a
+                href="{% url 'circuits_profiling:ticket_list' %}"
+                class="sidebar-link {% if request.resolver_match.url_name == 'ticket_list' %}active{% endif %}"
+                title="Tickets"
+                {% if request.resolver_match.url_name == 'ticket_list' %}aria-current="page"{% endif %}
+            >
+                <i class="bi bi-ticket-detailed sidebar-icon"></i>
+                <span class="sidebar-label">Tickets</span>
+            </a>
+
             <!-- Link back to the records app -->
             <a
                 href="/records/"

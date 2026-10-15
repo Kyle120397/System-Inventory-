@@ -25,10 +25,10 @@
 </div>
 
 <div class="btn-group mb-4" role="group" aria-label="Circuit Type Toggle">
-    <a href="?type=corporate" class="btn btn-outline-primary {% if current_type == 'corporate' %}active{% endif %}">
+    <a href="{% url 'circuits_profiling:mainpage' %}?type=corporate" class="btn btn-outline-primary {% if current_type == 'corporate' %}active{% endif %}">
         <i class="bi bi-building me-1"></i> Corporate Circuits
     </a>
-    <a href="?type=transport" class="btn btn-outline-primary {% if current_type == 'transport' %}active{% endif %}">
+    <a href="{% url 'circuits_profiling:mainpage' %}?type=transport" class="btn btn-outline-primary {% if current_type == 'transport' %}active{% endif %}">
         <i class="bi bi-truck me-1"></i> Transport Circuits
     </a>
 </div>
@@ -80,6 +80,7 @@
                         <th>Local</th>
                         <th>Status</th>
                         <th>Location</th>
+                        <th>Tickets</th>
                         <th class="text-end">Actions</th>
                     </tr>
                 </thead>
@@ -106,6 +107,16 @@
                                 </a>
                             {% else %}-{% endif %}
                         </td>
+                        <td>
+                            {% if circuit.ticket_counts.open or circuit.ticket_counts.closed %}
+                                <a href="{% url 'circuits_profiling:circuit_detail' current_type circuit.pk %}" class="text-decoration-none">
+                                    {% if circuit.ticket_counts.open %}<span class="badge bg-success">{{ circuit.ticket_counts.open }} open</span>{% endif %}
+                                    {% if circuit.ticket_counts.closed %}<span class="badge bg-secondary">{{ circuit.ticket_counts.closed }} closed</span>{% endif %}
+                                </a>
+                            {% else %}
+                                <span class="text-muted small">—</span>
+                            {% endif %}
+                        </td>
                         <td class="text-end">
                             <a href="{% url 'circuits_profiling:circuit_detail' current_type circuit.pk %}" class="btn btn-sm btn-primary"><i class="bi bi-eye"></i> View</a>
                             <a href="{% url 'circuits_profiling:circuit_update' current_type circuit.pk %}" class="btn btn-sm btn-outline-primary">Edit</a>
@@ -114,7 +125,7 @@
                     </tr>
                     {% empty %}
                     <tr>
-                        <td colspan="7" class="text-center text-muted py-4">
+                        <td colspan="8" class="text-center text-muted py-4">
                             No {{ current_type }} circuits found.
                         </td>
                     </tr>

@@ -194,6 +194,75 @@
                     {% endfor %}
                 </div>
             </section>
+
+            <section class="cd-card">
+                <div class="cd-card-head">
+                    <h5><i class="bi bi-ticket-detailed"></i> Tickets</h5>
+                    <a href="{% url 'circuits_profiling:circuit_ticket_create' circuit_type circuit.pk %}" class="btn btn-sm btn-primary">
+                        <i class="bi bi-plus-circle me-1"></i> Add Ticket
+                    </a>
+                </div>
+
+                <div class="cd-list" id="ticketList">
+                    {% for ticket in ticket_page_obj %}
+                    <div class="cd-attachment-item">
+                        <div class="flex-grow-1">
+                            <a href="{% url 'circuits_profiling:circuit_ticket_update' circuit_type circuit.pk ticket.pk %}" class="fw-bold text-decoration-none">
+                                {{ ticket.ticket_number }}
+                            </a>
+                            <span class="badge {% if ticket.status == 'open' %}bg-success{% else %}bg-secondary{% endif %} ms-1">{{ ticket.get_status_display }}</span>
+                            <div class="text-muted small">
+                                {{ ticket.description|truncatechars:80 }}
+                            </div>
+                            <div class="text-muted small">
+                                <i class="bi bi-person"></i> {{ ticket.created_by.username|default:'Unknown' }}
+                                <span class="mx-1">·</span>
+                                {{ ticket.created_at|date:'M d, Y H:i' }}
+                                {% if ticket.downtime_start %}
+                                <span class="mx-1">·</span>
+                                <i class="bi bi-clock"></i> {{ ticket.downtime_start|date:'M d, Y H:i' }} - {{ ticket.downtime_end|date:'M d, Y H:i'|default:'?' }}
+                                {% endif %}
+                                {% if ticket.attachments.exists %}
+                                <span class="mx-1">·</span>
+                                <i class="bi bi-paperclip"></i> {{ ticket.attachments.count }}
+                                {% endif %}
+                            </div>
+                        </div>
+                        <a href="{% url 'circuits_profiling:circuit_ticket_update' circuit_type circuit.pk ticket.pk %}" class="btn btn-sm btn-outline-primary">
+                            <i class="bi bi-pencil"></i>
+                        </a>
+                    </div>
+                    {% empty %}
+                    <p class="cd-empty">No tickets yet.</p>
+                    {% endfor %}
+                </div>
+
+                {% if ticket_page_obj.has_other_pages %}
+                <div class="custom-pagination mt-3">
+                    {% if ticket_page_obj.has_previous %}
+                        <a href="?ticket_page={{ ticket_page_obj.previous_page_number }}" class="page-btn"><i class="bi bi-chevron-left"></i></a>
+                    {% else %}
+                        <span class="page-btn disabled"><i class="bi bi-chevron-left"></i></span>
+                    {% endif %}
+
+                    {% for page_num in ticket_page_range %}
+                        {% if page_num == ticket_page_obj.number %}
+                            <span class="page-btn active">{{ page_num }}</span>
+                        {% elif page_num == '…' %}
+                            <span class="page-btn disabled">…</span>
+                        {% else %}
+                            <a href="?ticket_page={{ page_num }}" class="page-btn">{{ page_num }}</a>
+                        {% endif %}
+                    {% endfor %}
+
+                    {% if ticket_page_obj.has_next %}
+                        <a href="?ticket_page={{ ticket_page_obj.next_page_number }}" class="page-btn"><i class="bi bi-chevron-right"></i></a>
+                    {% else %}
+                        <span class="page-btn disabled"><i class="bi bi-chevron-right"></i></span>
+                    {% endif %}
+                </div>
+                {% endif %}
+            </section>
         </div>
 
         <aside class="cd-col">

@@ -1,0 +1,155 @@
+{% extends "circuits_profiling/base.html" %}
+
+{% block title %}Tickets | Circuit Profiling{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2>Tickets</h2>
+        <p class="text-muted mb-0">Search, view and edit circuit tickets</p>
+    </div>
+</div>
+
+{% if messages %}
+    {% for message in messages %}
+        <div class="alert alert-{{ message.tags }} alert-dismissible fade show">
+            {{ message }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    {% endfor %}
+{% endif %}
+
+<div class="card shadow-sm">
+    <div class="card-body">
+        <form method="GET" class="row g-3 mb-4">
+            <div class="col-md-5">
+                <input type="text" name="search" class="form-control" placeholder="Search ticket number, description, circuit ID or company..." value="{{ search_query }}">
+            </div>
+
+            <div class="col-md-3">
+                <select name="status" class="form-select">
+                    <option value="">All Statuses</option>
+                    <option value="open" {% if selected_status == 'open' %}selected{% endif %}>Open</option>
+                    <option value="closed" {% if selected_status == 'closed' %}selected{% endif %}>Closed</option>
+                </select>
+            </div>
+
+            <div class="col-md-2">
+                <button type="submit" class="btn btn-primary w-100">Search</button>
+            </div>
+            <div class="col-md-2">
+                <a href="{% url 'circuits_profiling:ticket_list' %}" class="btn btn-outline-secondary w-100">Clear</a>
+            </div>
+        </form>
+
+        <div class="table-responsive">
+            <table class="table table-hover align-middle">
+                <thead>
+                    <tr>
+                        <th>Ticket #</th>
+                        <th>Circuit</th>
+                        <th>Description</th>
+                        <th>Downtime</th>
+                        <th>Status</th>
+                        <th>Created By</th>
+                        <th>Created At</th>
+                        <th class="text-end">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for ticket in page_obj %}
+                    <tr>
+                        <td class="fw-bold">{{ ticket.ticket_number }}</td>
+                        <td>
+                            {% with circuit=ticket.content_object %}
+                            {% if circuit %}
+                                <div class="small">
+                                    <span class="badge bg-light text-dark border">
+                                        {% if ticket.content_type.model == 'corporatecircuit' %}Corporate{% else %}Transport{% endif %}
+                                    </span>
+                                </div>
+                                <div class="small">{{ circuit.company_name }}</div>
+                                <div class="text-muted small">{{ circuit.circuit_id }}</div>
+                            {% else %}
+                                <span class="text-muted">—</span>
+                            {% endif %}
+                            {% endwith %}
+                        </td>
+                        <td>
+                            {{ ticket.description|truncatechars:60 }}
+                            {% if ticket.attachments.exists %}
+                                <span class="badge bg-info text-dark ms-1"><i class="bi bi-paperclip"></i> {{ ticket.attachments.count }}</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if ticket.downtime_start %}
+                                <span class="small">{{ ticket.downtime_start|date:'M d, Y H:i' }}</span>
+                                {% if ticket.downtime_end %}
+                                <br><span class="text-muted small">to {{ ticket.downtime_end|date:'M d, Y H:i' }}</span>
+                                {% endif %}
+                            {% else %}
+                                <span class="text-muted small">—</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if ticket.status == 'open' %}
+                                <span class="badge bg-success">Open</span>
+                            {% else %}
+                                <span class="badge bg-secondary">Closed</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ ticket.created_by.username|default:'Unknown' }}</td>
+                        <td>{{ ticket.created_at|date:'M d, Y H:i' }}</td>
+                        <td class="text-end">
+                            {% with circuit=ticket.content_object %}
+                            {% if circuit %}
+                                {% if ticket.content_type.model == 'corporatecircuit' %}
+                                    {% url 'circuits_profiling:circuit_ticket_update' 'corporate' circuit.pk ticket.pk as ticket_url %}
+                                {% else %}
+                                    {% url 'circuits_profiling:circuit_ticket_update' 'transport' circuit.pk ticket.pk as ticket_url %}
+                                {% endif %}
+                                <a href="{{ ticket_url }}" class="btn btn-sm btn-primary"><i class="bi bi-eye"></i> View</a>
+                                <a href="{{ ticket_url }}" class="btn btn-sm btn-outline-primary">Edit</a>
+                            {% endif %}
+                            {% endwith %}
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="8" class="text-center text-muted py-4">
+                            No tickets found.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        {% if page_obj.has_other_pages %}
+        <div class="custom-pagination">
+            {% if page_obj.has_previous %}
+                <a href="?{{ base_query }}page={{ page_obj.previous_page_number }}" class="page-btn"><i class="bi bi-chevron-left"></i></a>
+            {% else %}
+                <span class="page-btn disabled"><i class="bi bi-chevron-left"></i></span>
+            {% endif %}
+
+            {% for page_num in page_range %}
+                {% if page_num == page_obj.number %}
+                    <span class="page-btn active">{{ page_num }}</span>
+                {% elif page_num == '…' %}
+                    <span class="page-btn disabled">…</span>
+                {% else %}
+                    <a href="?{{ base_query }}page={{ page_num }}" class="page-btn">{{ page_num }}</a>
+                {% endif %}
+            {% endfor %}
+
+            {% if page_obj.has_next %}
+                <a href="?{{ base_query }}page={{ page_obj.next_page_number }}" class="page-btn"><i class="bi bi-chevron-right"></i></a>
+            {% else %}
+                <span class="page-btn disabled"><i class="bi bi-chevron-right"></i></span>
+            {% endif %}
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

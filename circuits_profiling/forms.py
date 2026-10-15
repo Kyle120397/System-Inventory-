@@ -1,6 +1,6 @@
 from django import forms
 
-from .models import CorporateCircuit, TransportCircuit
+from .models import CircuitTicket, CorporateCircuit, TransportCircuit
 
 
 class CorporateCircuitForm(forms.ModelForm):
@@ -97,3 +97,32 @@ class TransportCircuitForm(forms.ModelForm):
 
     def clean_circuit_id(self):
         return self.cleaned_data["circuit_id"].strip()
+
+
+class CircuitTicketForm(forms.ModelForm):
+    class Meta:
+        model = CircuitTicket
+        fields = [
+            "description",
+            "remarks",
+        ]
+        widgets = {
+            "description": forms.Textarea(
+                attrs={
+                    "class": "form-control",
+                    "rows": 4,
+                    "placeholder": "Describe the issue or request...",
+                }
+            ),
+            "remarks": forms.Textarea(
+                attrs={
+                    "class": "form-control",
+                    "rows": 3,
+                    "placeholder": "Add any additional remarks or resolution notes...",
+                }
+            ),
+        }
+
+    def clean(self):
+        cleaned = super().clean()
+        return cleaned

@@ -1,5 +1,6 @@
 import os
 
+from django.conf import settings
 from django.contrib.contenttypes.fields import GenericForeignKey
 from django.contrib.contenttypes.models import ContentType
 from django.core.exceptions import ValidationError
@@ -167,3 +168,83 @@ def delete_circuit_related_links(sender, instance, **kwargs):
         Q(source_content_type=ct, source_object_id=instance.pk)
         | Q(target_content_type=ct, target_object_id=instance.pk)
     ).delete()
+
+
+TICKET_STATUS_CHOICES = [
+    ("open", "Open"),
+    ("closed", "Closed"),
+]
+
+
+class CircuitTicket(models.Model):
+    """Service/support ticket attached to a corporate or transport circuit."""
+    content_type = models.ForeignKey(ContentType, on_delete=models.CASCADE)
+    object_id = models.PositiveIntegerField()
+    content_object = GenericForeignKey("content_type", "object_id")
+
+    ticket_number = models.CharField(max_length=20, unique=True, db_index=True)
+    description = models.TextField()
+    remarks = models.TextField(blank=True)
+
+    downtime_start = models.DateTimeField(blank=True, null=True)
+    downtime_end = models.DateTimeField(blank=True, null=True)
+
+    status = models.CharField(
+        max_length=10,
+        choices=TICKET_STATUS_CHOICES,
+        default="open",
+    )
+
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+    closed_at = models.DateTimeField(blank=True, null=True)
+
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="created_tickets",
+    )
+    closed_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="closed_tickets",
+    )
+
+    class Meta:
+        ordering = ["-created_at"]
+        verbose_name = "Circuit Ticket"
+        verbose_name_plural = "Circuit Tickets"
+
+    def __str__(self):
+        return f"{self.ticket_number} — {self.content_object}"
+
+    def clean(self):
+        if self.downtime_start and self.downtime_end and self.downtime_end <= self.downtime_start:
+            raise ValidationError("Downtime end time must be after the start time.")
+
+
+class CircuitTicketAttachment(models.Model):
+    """Attachment or pasted screenshot for a circuit ticket."""
+    ticket = models.ForeignKey(
+        CircuitTicket,
+        on_delete=models.CASCADE,
+        related_name="attachments",
+    )
+    file = models.FileField(upload_to="ticket_attachments/%Y/%m/")
+    uploaded_at = models.DateTimeField(auto_now_add=True)
+    is_screenshot = models.BooleanField(default=False)
+
+    class Meta:
+        ordering = ["-uploaded_at"]
+
+    def __str__(self):
+        return self.filename
+
+    @property
+    def filename(self):
+        return os.path.basename(self.file.name)
+

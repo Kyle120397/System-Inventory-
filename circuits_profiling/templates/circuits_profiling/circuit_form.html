@@ -27,6 +27,19 @@
                             {% if field.help_text %}<small class="text-muted d-block">{{ field.help_text }}</small>{% endif %}
                             {% for error in field.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
                         </div>
+                    {% elif field.name == "circuit_id" and circuit_type == "corporate" %}
+                        <div class="col-12">
+                            <label class="form-label text-muted small uppercase">{{ field.label }}</label>
+                            <div class="input-group">
+                                {{ field }}
+                                <button type="button" class="btn btn-outline-secondary" id="generateCircuitIdBtn">
+                                    <i class="bi bi-shuffle me-1"></i> Generate
+                                </button>
+                            </div>
+                            <small class="text-muted">Auto-generated IDs start with {{ '0221' }} and are up to 12 digits.</small>
+                            {% if field.help_text %}<small class="text-muted d-block">{{ field.help_text }}</small>{% endif %}
+                            {% for error in field.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+                        </div>
                     {% elif field.name != "location_link" %}
                         <div class="col-12">
                             <label class="form-label text-muted small uppercase">{{ field.label }}</label>
@@ -108,4 +121,43 @@
 {% block extra_js %}
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="{% static 'circuits_profiling/js/circuit_map.js' %}"></script>
+{% if circuit_type == "corporate" %}
+<script>
+(function () {
+    "use strict";
+    var btn = document.getElementById("generateCircuitIdBtn");
+    var input = document.getElementById("id_circuit_id");
+    if (!btn || !input) return;
+
+    btn.addEventListener("click", async function () {
+        btn.disabled = true;
+        btn.innerHTML = '<i class="bi bi-arrow-repeat spin"></i> Generating...';
+        try {
+            var response = await fetch("{% url 'circuits_profiling:corporate_circuit_id_generate' %}", {
+                method: "POST",
+                headers: {
+                    "X-CSRFToken": document.querySelector("[name=csrfmiddlewaretoken]").value,
+                    "X-Requested-With": "XMLHttpRequest"
+                },
+                credentials: "same-origin"
+            });
+            var data = await response.json();
+            if (!response.ok || data.error) {
+                throw new Error(data.error || "Could not generate ID.");
+            }
+            input.value = data.circuit_id;
+        } catch (err) {
+            alert(err.message);
+        } finally {
+            btn.disabled = false;
+            btn.innerHTML = '<i class="bi bi-shuffle me-1"></i> Generate';
+        }
+    });
+})();
+</script>
+<style>
+@keyframes spin { to { transform: rotate(360deg); } }
+.spin { display: inline-block; animation: spin 1s linear infinite; }
+</style>
+{% endif %}
 {% endblock %}
