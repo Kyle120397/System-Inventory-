@@ -1,7 +1,8 @@
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
-from django.db.models import Q, Sum, F, DecimalField
+from decimal import Decimal
+from django.db.models import Q, Sum, F, DecimalField, Value
 from django.db.models.functions import Coalesce
 from django.shortcuts import get_object_or_404, redirect, render
 
@@ -38,9 +39,18 @@ def product_list(request):
     )
     
     # More efficient and safe calculation for total value
+    money_field = DecimalField(max_digits=20, decimal_places=2)
+
     total_value = Product.objects.aggregate(
-        total=Coalesce(Sum(F('quantity') * F('price'), output_field=DecimalField()), 0)
-    )['total']
+        total=Coalesce(
+            Sum(
+                F("quantity") * F("price"),
+                output_field=money_field,
+            ),
+            Value(Decimal("0.00")),
+            output_field=money_field,
+        )
+    )["total"]
     
     low_stock = Product.objects.filter(quantity__lt=10, quantity__gt=0).count()
     out_of_stock = Product.objects.filter(quantity=0).count()
