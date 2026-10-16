@@ -97,6 +97,54 @@
     </div>
 </section>
 
+
+{% if edit_mode %}
+<section class="schedule-add-row no-print">
+    <form
+        method="post"
+        action="{% url 'technical_schedule:add_staff_row' %}"
+        class="schedule-add-row-form"
+    >
+        {% csrf_token %}
+
+        <input type="hidden" name="month" value="{{ month_value }}">
+
+        <div>
+            <label for="addStaffTeam">Team</label>
+            <select
+                id="addStaffTeam"
+                name="team"
+                class="form-select"
+                required
+            >
+                {% for team in teams %}
+                <option value="{{ team.id }}">
+                    {{ team.name }}
+                </option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="schedule-add-name">
+            <label for="addStaffName">Name</label>
+            <input
+                id="addStaffName"
+                type="text"
+                name="name"
+                class="form-control"
+                maxlength="100"
+                required
+            >
+        </div>
+
+        <button type="submit" class="btn btn-primary">
+            <i class="bi bi-plus-lg me-1"></i>
+            Add Row
+        </button>
+    </form>
+</section>
+{% endif %}
+
 {% if edit_mode %}
 <form method="post" action="{% url 'technical_schedule:save_schedule' %}" id="scheduleEditForm">
     {% csrf_token %}
@@ -130,12 +178,26 @@
                     {% endif %}
                     <th class="schedule-name" scope="row">
                         {% if edit_mode %}
-                        <input
-                            type="text"
-                            class="schedule-identity-input schedule-member-input"
-                            name="member_name_{{ row.member.id }}"
-                            value="{{ row.member.name }}"
-                        >
+                        <div class="schedule-member-edit">
+                            <input
+                                type="text"
+                                class="schedule-identity-input schedule-member-input"
+                                name="member_name_{{ row.member.id }}"
+                                value="{{ row.member.name }}"
+                            >
+
+                            <button
+                                type="submit"
+                                class="schedule-remove-member"
+                                formaction="{% url 'technical_schedule:remove_staff_row' row.member.id %}"
+                                formmethod="post"
+                                formnovalidate
+                                title="Remove {{ row.member.name }}"
+                                onclick="return confirm('Remove {{ row.member.name|escapejs }} from the active schedule?');"
+                            >
+                                <i class="bi bi-trash"></i>
+                            </button>
+                        </div>
                         {% else %}
                         <strong>{{ row.member.name }}</strong>
                         <small>{{ row.member.team.name }}</small>

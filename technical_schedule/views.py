@@ -340,6 +340,34 @@ def add_staff_row(request):
     schedule_url = reverse("technical_schedule:schedule")
     return redirect(f"{schedule_url}?month={month_start.strftime('%Y-%m')}&edit=1")
 
+@login_required
+@require_POST
+def remove_staff_row(request):
+    if not _can_edit(request.user):
+        raise PermissionDenied
+
+    month_start = _month_from_value(request.Post.get("month"))
+
+    member = get_object_or_404(
+        StaffMember,
+        pk=member_id,
+        is_active=True,
+    )
+
+    member_name = member.name
+    member.is_active=False
+    member.save(update_fields=["is_active"])
+
+    messages.success(
+        request,
+        f"Removed {member_name} from the active schedule.",
+    )
+
+    schedule_url = reverse("technical_schedule:schedule")
+    return redirect(
+        f"{schedule_url}?month={month_start.strftime('%Y-%m')}&edit=1"
+    )
+
 
 @login_required
 def export_schedule(request):
