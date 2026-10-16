@@ -129,6 +129,14 @@
                     </th>
                     {% endif %}
                     <th class="schedule-name" scope="row">
+                        {% if edit_mode %}
+                        <input
+                            text="text"
+                            class=""schedule-identify-input schedule-member-input"
+                            name="member_name_{{ row.member.id }}"
+                            value="{{ row.member.id }}"
+                        >
+                        {% else %}
                         <strong>{{ row.member.name }}</strong>
                         <small>{{ row.member.team.name }}</small>
                     </th>

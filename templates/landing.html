@@ -135,7 +135,7 @@
 
 <main class="selector-page">
     <div class="selector-header">
-        <h1>System Inventory</h1>
+        <h1>Operations Portal</h1>
         <p>Choose a module to continue</p>
     </div>
 
@@ -148,14 +148,6 @@
             <p class="selector-desc">Manage client requests, activations, and reports</p>
         </a>
 
-        <a href="{% url 'circuits_profiling:mainpage' %}" class="selector-card">
-            <div class="selector-icon">
-                <i class="bi bi-hdd-network"></i>
-            </div>
-            <div class="selector-title">Circuit Profiling</div>
-            <p class="selector-desc">Track corporate circuits, locations, and attachments</p>
-        </a>
-
         <a href="{% url 'technical_schedule:schedule' %}" class="selector-card">
             <div class="selector-icon">
                 <i class="bi bi-calendar3-week"></i>
@@ -165,12 +157,20 @@
         </a>
 
 
-            <a href="{% url 'inventory:dashboard' %}" class="selector-card">
+        <a href="{% url 'inventory:dashboard' %}" class="selector-card">
             <div class="selector-icon">
                 <i class="bi bi-box-seam"></i>
             </div>
             <div class="selector-title">Technical Inventory</div>
              <p class="selector-desc">Track stockroom releases, returns, equipment stock, and collections</p>
+        </a>
+
+        <a href="{% url 'circuits_profiling:mainpage' %}" class="selector-card">
+            <div class="selector-icon">
+                <i class="bi bi-hdd-network"></i>
+            </div>
+            <div class="selector-title">Circuit Profiling</div>
+            <p class="selector-desc">Track corporate circuits, locations, and attachments</p>
         </a>
         
     </div>
