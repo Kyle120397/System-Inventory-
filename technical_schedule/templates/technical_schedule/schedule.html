@@ -131,14 +131,15 @@
                     <th class="schedule-name" scope="row">
                         {% if edit_mode %}
                         <input
-                            text="text"
+                            type="text"
                             class=""schedule-identify-input schedule-member-input"
                             name="member_name_{{ row.member.id }}"
-                            value="{{ row.member.id }}"
+                            value="{{ row.member.name }}"
                         >
                         {% else %}
                         <strong>{{ row.member.name }}</strong>
                         <small>{{ row.member.team.name }}</small>
+                        {% endif %}
                     </th>
                     {% for cell in row.cells %}
                     <td class="schedule-shift-cell {% if cell.date == selected_day %}is-selected{% endif %}">
