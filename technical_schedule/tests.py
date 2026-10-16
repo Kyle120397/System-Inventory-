@@ -127,6 +127,76 @@ class TechnicalScheduleTests(TestCase):
             ).exists()
         )
 
+
+    def test_editor_can_remove_and_restore_staff_row(self):
+        web = Client()
+        web.force_login(self.editor)
+
+        response = web.post(
+            reverse("technical_schedule:remove_staff_row", args=[self.member.id]),
+            {"month": "2026-10"},
+        )
+        self.assertEqual(response.status_code, 302)
+        self.member.refresh_from_db()
+        self.assertFalse(self.member.is_active)
+
+        response = web.post(
+            reverse("technical_schedule:add_staff_row"),
+            {
+                "month": "2026-10",
+                "team": self.member.team_id,
+                "name": self.member.name,
+            },
+        )
+        self.assertEqual(response.status_code, 302)
+        self.member.refresh_from_db()
+        self.assertTrue(self.member.is_active)
+        self.assertEqual(
+            StaffMember.objects.filter(team=self.member.team, name=self.member.name).count(),
+            1,
+        )
+
+    def test_editor_can_move_staff_row_down(self):
+        second = StaffMember.objects.create(
+            name="SECOND ENGINEER",
+            team=self.member.team,
+            display_order=20,
+        )
+        self.member.display_order = 10
+        self.member.save(update_fields=["display_order"])
+
+        web = Client()
+        web.force_login(self.editor)
+        response = web.post(
+            reverse(
+                "technical_schedule:move_staff_row",
+                args=[self.member.id, "down"],
+            ),
+            {"month": "2026-10"},
+        )
+        self.assertEqual(response.status_code, 302)
+        self.member.refresh_from_db()
+        second.refresh_from_db()
+        self.assertGreater(self.member.display_order, second.display_order)
+
+    def test_schedule_marks_separator_before_second_team(self):
+        Team.objects.create(name="Another Team", display_order=1000)
+        another_team = Team.objects.get(name="Another Team")
+        StaffMember.objects.create(
+            name="ANOTHER ENGINEER",
+            team=another_team,
+            display_order=1,
+        )
+
+        web = Client()
+        web.force_login(self.editor)
+        response = web.get(
+            reverse("technical_schedule:schedule"),
+            {"month": "2026-10", "edit": "1"},
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "schedule-team-gap")
+
     def test_february_leap_year_has_29_day_columns(self):
         web = Client()
         web.force_login(self.user)

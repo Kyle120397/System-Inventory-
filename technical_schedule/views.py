@@ -84,6 +84,7 @@ def _schedule_context(request):
     seen_teams = set()
     rows = []
     for member in staff_members:
+        is_new_team = member.team_id not in seen_teams
         cells = []
         for day in days:
             assignment = assignments.get((member.id, day))
@@ -92,7 +93,8 @@ def _schedule_context(request):
             {
                 "member": member,
                 "cells": cells,
-                "show_team": member.team_id not in seen_teams,
+                "show_team": is_new_team,
+                "show_separator": is_new_team and bool(seen_teams),
                 "team_rowspan": team_counts[member.team_id],
             }
         )
@@ -153,7 +155,7 @@ def _schedule_context(request):
         "edit_mode": can_edit and request.GET.get("edit") == "1",
         "today_month": today.strftime("%Y-%m"),
         "today_iso": today.isoformat(),
-        "table_min_width": 325 + len(days) * 96,
+        "table_min_width": 395 + len(days) * 96,
     }
 
 
@@ -325,28 +327,41 @@ def add_staff_row(request):
 
     if not name:
         messages.error(request, "Enter a name for the new schedule row.")
-    elif StaffMember.objects.filter(team=team, name__iexact=name).exists():
-        messages.error(request, f"{name} already exists under {team.name}.")
     else:
-        current_max = team.members.aggregate(max_order=Max("display_order"))["max_order"] or 0
-        StaffMember.objects.create(
-            name=name,
-            team=team,
-            display_order=current_max + 10,
-            is_active=True,
+        existing = StaffMember.objects.filter(team=team, name__iexact=name).first()
+        current_max = (
+            team.members.filter(is_active=True).aggregate(max_order=Max("display_order"))["max_order"]
+            or 0
         )
-        messages.success(request, f"Added {name} under {team.name}.")
+
+        if existing and existing.is_active:
+            messages.error(request, f"{name} already exists under {team.name}.")
+        elif existing:
+            existing.name = name
+            existing.is_active = True
+            existing.display_order = current_max + 10
+            existing.save(update_fields=["name", "is_active", "display_order"])
+            messages.success(request, f"Restored {name} under {team.name}.")
+        else:
+            StaffMember.objects.create(
+                name=name,
+                team=team,
+                display_order=current_max + 10,
+                is_active=True,
+            )
+            messages.success(request, f"Added {name} under {team.name}.")
 
     schedule_url = reverse("technical_schedule:schedule")
     return redirect(f"{schedule_url}?month={month_start.strftime('%Y-%m')}&edit=1")
 
+
 @login_required
 @require_POST
-def remove_staff_row(request):
+def remove_staff_row(request, member_id):
     if not _can_edit(request.user):
         raise PermissionDenied
 
-    month_start = _month_from_value(request.Post.get("month"))
+    month_start = _month_from_value(request.POST.get("month"))
 
     member = get_object_or_404(
         StaffMember,
@@ -355,7 +370,7 @@ def remove_staff_row(request):
     )
 
     member_name = member.name
-    member.is_active=False
+    member.is_active = False
     member.save(update_fields=["is_active"])
 
     messages.success(
@@ -367,6 +382,52 @@ def remove_staff_row(request):
     return redirect(
         f"{schedule_url}?month={month_start.strftime('%Y-%m')}&edit=1"
     )
+
+
+@login_required
+@require_POST
+def move_staff_row(request, member_id, direction):
+    if not _can_edit(request.user):
+        raise PermissionDenied
+
+    month_start = _month_from_value(request.POST.get("month"))
+    member = get_object_or_404(
+        StaffMember.objects.select_related("team"),
+        pk=member_id,
+        is_active=True,
+    )
+
+    if direction not in {"up", "down"}:
+        messages.error(request, "Invalid row move.")
+    else:
+        members = list(
+            StaffMember.objects.filter(team=member.team, is_active=True)
+            .order_by("display_order", "name", "pk")
+        )
+        current_index = next(
+            (index for index, item in enumerate(members) if item.pk == member.pk),
+            None,
+        )
+
+        if current_index is not None:
+            target_index = current_index - 1 if direction == "up" else current_index + 1
+            if 0 <= target_index < len(members):
+                members[current_index], members[target_index] = (
+                    members[target_index],
+                    members[current_index],
+                )
+                changed = []
+                for position, item in enumerate(members, start=1):
+                    new_order = position * 10
+                    if item.display_order != new_order:
+                        item.display_order = new_order
+                        changed.append(item)
+                if changed:
+                    StaffMember.objects.bulk_update(changed, ["display_order"])
+                messages.success(request, f"Moved {member.name} {direction}.")
+
+    schedule_url = reverse("technical_schedule:schedule")
+    return redirect(f"{schedule_url}?month={month_start.strftime('%Y-%m')}&edit=1")
 
 
 @login_required

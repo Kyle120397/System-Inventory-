@@ -44,7 +44,7 @@
 {% if messages %}
 <div class="no-print">
     {% for message in messages %}
-    <div class="alert alert-success schedule-alert" role="status">{{ message }}</div>
+    <div class="alert alert-{{ message.tags|default:'info' }} schedule-alert" role="status">{{ message }}</div>
     {% endfor %}
 </div>
 {% endif %}
@@ -99,33 +99,29 @@
 
 
 {% if edit_mode %}
-<section class="schedule-add-row no-print">
+<section class="schedule-structure-tools no-print" aria-label="Schedule row controls">
+    <div class="schedule-structure-copy">
+        <strong>Schedule Rows</strong>
+        <span>Add an engineer to a team. Removed names can be restored by adding the same name again.</span>
+    </div>
     <form
         method="post"
         action="{% url 'technical_schedule:add_staff_row' %}"
         class="schedule-add-row-form"
     >
         {% csrf_token %}
-
         <input type="hidden" name="month" value="{{ month_value }}">
 
-        <div>
+        <div class="schedule-add-field">
             <label for="addStaffTeam">Team</label>
-            <select
-                id="addStaffTeam"
-                name="team"
-                class="form-select"
-                required
-            >
+            <select id="addStaffTeam" name="team" class="form-select" required>
                 {% for team in teams %}
-                <option value="{{ team.id }}">
-                    {{ team.name }}
-                </option>
+                <option value="{{ team.id }}">{{ team.name }}</option>
                 {% endfor %}
             </select>
         </div>
 
-        <div class="schedule-add-name">
+        <div class="schedule-add-field schedule-add-name">
             <label for="addStaffName">Name</label>
             <input
                 id="addStaffName"
@@ -137,9 +133,8 @@
             >
         </div>
 
-        <button type="submit" class="btn btn-primary">
-            <i class="bi bi-plus-lg me-1"></i>
-            Add Row
+        <button type="submit" class="btn btn-primary schedule-add-button">
+            <i class="bi bi-plus-lg me-1"></i>Add Row
         </button>
     </form>
 </section>
@@ -170,6 +165,11 @@
             </thead>
             <tbody>
                 {% for row in rows %}
+                {% if row.show_separator %}
+                <tr class="schedule-team-gap" aria-hidden="true">
+                    <td colspan="{{ days|length|add:'2' }}"></td>
+                </tr>
+                {% endif %}
                 <tr>
                     {% if row.show_team %}
                     <th class="schedule-team" rowspan="{{ row.team_rowspan }}" scope="rowgroup">
@@ -185,18 +185,33 @@
                                 name="member_name_{{ row.member.id }}"
                                 value="{{ row.member.name }}"
                             >
-
-                            <button
-                                type="submit"
-                                class="schedule-remove-member"
-                                formaction="{% url 'technical_schedule:remove_staff_row' row.member.id %}"
-                                formmethod="post"
-                                formnovalidate
-                                title="Remove {{ row.member.name }}"
-                                onclick="return confirm('Remove {{ row.member.name|escapejs }} from the active schedule?');"
-                            >
-                                <i class="bi bi-trash"></i>
-                            </button>
+                            <div class="schedule-member-actions no-print">
+                                <button
+                                    type="submit"
+                                    class="schedule-move-member"
+                                    formaction="{% url 'technical_schedule:move_staff_row' row.member.id 'up' %}"
+                                    formmethod="post"
+                                    formnovalidate
+                                    title="Move {{ row.member.name }} up"
+                                >↑ Up</button>
+                                <button
+                                    type="submit"
+                                    class="schedule-move-member"
+                                    formaction="{% url 'technical_schedule:move_staff_row' row.member.id 'down' %}"
+                                    formmethod="post"
+                                    formnovalidate
+                                    title="Move {{ row.member.name }} down"
+                                >↓ Down</button>
+                                <button
+                                    type="submit"
+                                    class="schedule-remove-member"
+                                    formaction="{% url 'technical_schedule:remove_staff_row' row.member.id %}"
+                                    formmethod="post"
+                                    formnovalidate
+                                    title="Remove {{ row.member.name }}"
+                                    onclick="return confirm('Remove {{ row.member.name|escapejs }} from the active schedule? This hides the row but keeps its historical assignments.');"
+                                >Remove</button>
+                            </div>
                         </div>
                         {% else %}
                         <strong>{{ row.member.name }}</strong>
