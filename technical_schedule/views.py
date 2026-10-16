@@ -155,7 +155,7 @@ def _schedule_context(request):
         "edit_mode": can_edit and request.GET.get("edit") == "1",
         "today_month": today.strftime("%Y-%m"),
         "today_iso": today.isoformat(),
-        "table_min_width": 395 + len(days) * 96,
+        "table_min_width": 345 + len(days) * 84,
     }
 
 
