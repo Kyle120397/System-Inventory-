@@ -190,9 +190,20 @@ class ReconnectionForm(forms.ModelForm):
 
         return account_number, client_name
 
+class RequestClientEntryField(forms.CharField):
+    """Compare the same account/name values that request saving uses."""
+
+    def to_python(self, value):
+        value = super().to_python(value)
+        account_number, separator, client_name = value.partition("-")
+        if separator:
+            return f"{account_number.strip()} - {client_name.strip()}"
+        return value
+
+
 class RequestForm(forms.ModelForm):
 
-    client_entry = forms.CharField(
+    client_entry = RequestClientEntryField(
         label="Client / Account",
         widget=forms.TextInput(
             attrs={
@@ -260,14 +271,13 @@ class RequestForm(forms.ModelForm):
             self.fields["request_date"].initial = timezone.localdate()
             self.fields["status"].initial = RequestRecord.Status.PROCESSING
 
-        # Editing uses the request's own historical identity snapshot, not the
-        # shared Client row.
-        if not self.is_bound and self.instance.pk:
-            self.fields["client_entry"].initial = (
+        # Keep the persisted snapshot as the baseline on GET and POST, so
+        # changed_data does not mistake every submitted account for an edit.
+        if self.instance.pk:
+            self.initial["client_entry"] = (
                 f"{self.instance.account_number} - "
                 f"{self.instance.client_name}"
             )
-            self.fields["local"].initial = self.instance.local
 
     def clean_client_entry(self):
         value = self.cleaned_data["client_entry"].strip()
@@ -324,4 +334,16 @@ class RequestForm(forms.ModelForm):
             )
 
         return cleaned_data
+
+
+class RequestCompletionForm(forms.Form):
+    completion_note = forms.CharField(
+        label="Completion note",
+        required=False,
+        max_length=2000,
+        widget=forms.Textarea(attrs={
+            "class": "form-control", "rows": 3,
+            "placeholder": "Optional note, added after the existing remarks…",
+        }),
+    )
 
