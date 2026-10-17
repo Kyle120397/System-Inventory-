@@ -88,7 +88,9 @@ class TechnicalScheduleTests(TestCase):
         )
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response["Content-Type"], "text/csv")
-        self.assertIn("technical-engineer-schedule-2026-10.csv", response["Content-Disposition"])
+        self.assertIn(
+            "technical-engineer-schedule-2026-10.csv", response["Content-Disposition"]
+        )
 
     def test_editor_can_rename_team_and_staff(self):
         web = Client()
@@ -127,7 +129,6 @@ class TechnicalScheduleTests(TestCase):
             ).exists()
         )
 
-
     def test_editor_can_remove_and_restore_staff_row(self):
         web = Client()
         web.force_login(self.editor)
@@ -152,7 +153,9 @@ class TechnicalScheduleTests(TestCase):
         self.member.refresh_from_db()
         self.assertTrue(self.member.is_active)
         self.assertEqual(
-            StaffMember.objects.filter(team=self.member.team, name=self.member.name).count(),
+            StaffMember.objects.filter(
+                team=self.member.team, name=self.member.name
+            ).count(),
             1,
         )
 
@@ -203,3 +206,55 @@ class TechnicalScheduleTests(TestCase):
         response = web.get(reverse("technical_schedule:schedule"), {"month": "2028-02"})
         self.assertEqual(response.status_code, 200)
         self.assertEqual(len(response.context["days"]), 29)
+
+    def test_viewer_cannot_open_edit_dialogs(self):
+        web = Client()
+        web.force_login(self.user)
+        response = web.get(
+            reverse("technical_schedule:schedule"), {"month": "2026-10", "edit": "1"}
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(response.context["edit_mode"])
+        self.assertNotContains(response, 'id="scheduleFillModal"')
+        self.assertNotContains(response, 'id="scheduleMemberModal"')
+        self.assertNotContains(response, 'id="scheduleAddMemberModal"')
+
+    def test_editor_gets_month_bounded_fill_and_rest_day_controls(self):
+        web = Client()
+        web.force_login(self.editor)
+        response = web.get(
+            reverse("technical_schedule:schedule"), {"month": "2028-02", "edit": "1"}
+        )
+        self.assertTemplateUsed(response, "technical_schedule/_schedule_modals.html")
+        self.assertContains(response, 'data-month-start="2028-02-01"')
+        self.assertContains(response, 'data-month-end="2028-02-29"')
+        self.assertContains(response, "data-rest-weekday", count=7)
+
+    def test_inactive_assignment_is_preserved_in_the_editor(self):
+        inactive = ShiftType.objects.create(
+            code="OLD-TEST", label="Historical test shift", is_active=False
+        )
+        ShiftAssignment.objects.create(
+            staff_member=self.member, shift_type=inactive, date=date(2026, 10, 1)
+        )
+        web = Client()
+        web.force_login(self.editor)
+        response = web.get(
+            reverse("technical_schedule:schedule"), {"month": "2026-10", "edit": "1"}
+        )
+        self.assertContains(response, "Historical test shift (inactive)")
+        # The save endpoint intentionally ignores an inactive shift ID, retaining
+        # the historical assignment until an active replacement is chosen.
+        web.post(
+            reverse("technical_schedule:save_schedule"),
+            {
+                "month": "2026-10",
+                f"assignment_{self.member.id}_2026-10-01": str(inactive.pk),
+            },
+        )
+        self.assertEqual(
+            ShiftAssignment.objects.get(
+                staff_member=self.member, date=date(2026, 10, 1)
+            ).shift_type_id,
+            inactive.pk,
+        )

@@ -3,6 +3,9 @@
 {% block title %}{{ month_label }} | Technical Engineer Schedule{% endblock %}
 
 {% block content %}
+<div class="schedule-page" data-schedule-page
+     data-month="{{ month_value }}" data-month-start="{{ days.0|date:'Y-m-d' }}"
+     data-month-end="{{ days|last|date:'Y-m-d' }}">
 <!-- Page Header and Actions -->
 <section class="schedule-header no-print">
     <div>
@@ -26,13 +29,20 @@
             class="btn btn-outline-secondary"
             href="{% url 'technical_schedule:schedule' %}?month={{ today_month }}&day={{ today_iso }}"
         >Today</a>
-        <a
-            class="btn btn-outline-secondary"
-            href="{% url 'technical_schedule:export_schedule' %}?month={{ month_value }}"
-        ><i class="bi bi-download me-1"></i>CSV</a>
-        <button type="button" class="btn btn-outline-secondary" data-print-schedule>
-            <i class="bi bi-printer me-1"></i>Print
+        {% if edit_mode %}
+        <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#scheduleAddMemberModal">
+            <i class="bi bi-person-plus me-1" aria-hidden="true"></i>Add member
         </button>
+        {% endif %}
+        <div class="dropdown schedule-more-menu">
+            <button type="button" class="btn btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">
+                <i class="bi bi-three-dots me-1" aria-hidden="true"></i>More
+            </button>
+            <ul class="dropdown-menu dropdown-menu-end">
+                <li><a class="dropdown-item" href="{% url 'technical_schedule:export_schedule' %}?month={{ month_value }}"><i class="bi bi-download me-2" aria-hidden="true"></i>Export CSV</a></li>
+                <li><button type="button" class="dropdown-item" data-print-schedule><i class="bi bi-printer me-2" aria-hidden="true"></i>Print schedule</button></li>
+            </ul>
+        </div>
         {% if can_edit and not edit_mode %}
         <a
             class="btn btn-primary"
@@ -103,46 +113,18 @@
 
 
 {% if edit_mode %}
-<!-- Add Staff Row -->
-<section class="schedule-structure-tools no-print" aria-label="Schedule row controls">
-    <div class="schedule-structure-copy">
-        <strong>Schedule Rows</strong>
-        <span>Add an engineer to a team. Removed names can be restored by adding the same name again.</span>
+<!-- Editor Status and Undo Fill -->
+<div class="schedule-editor-tools no-print">
+    <div class="schedule-editor-status">
+        <i class="bi bi-pencil-square" aria-hidden="true"></i>
+        <span>Use <strong>Fill</strong> beside a name, then adjust individual dates.</span>
+        <span class="schedule-unsaved-badge" data-unsaved-badge hidden>Unsaved changes</span>
     </div>
-    <form
-        method="post"
-        action="{% url 'technical_schedule:add_staff_row' %}"
-        class="schedule-add-row-form"
-    >
-        {% csrf_token %}
-        <input type="hidden" name="month" value="{{ month_value }}">
-
-        <div class="schedule-add-field">
-            <label for="addStaffTeam">Team</label>
-            <select id="addStaffTeam" name="team" class="form-select" required>
-                {% for team in teams %}
-                <option value="{{ team.id }}">{{ team.name }}</option>
-                {% endfor %}
-            </select>
-        </div>
-
-        <div class="schedule-add-field schedule-add-name">
-            <label for="addStaffName">Name</label>
-            <input
-                id="addStaffName"
-                type="text"
-                name="name"
-                class="form-control"
-                maxlength="100"
-                required
-            >
-        </div>
-
-        <button type="submit" class="btn btn-primary schedule-add-button">
-            <i class="bi bi-plus-lg me-1"></i>Add Row
-        </button>
-    </form>
-</section>
+    <button type="button" class="btn btn-sm btn-outline-secondary" data-undo-fill hidden>
+        <i class="bi bi-arrow-counterclockwise me-1" aria-hidden="true"></i>Undo fill
+    </button>
+</div>
+<p class="schedule-notice no-print" data-schedule-notice role="status" hidden></p>
 {% endif %}
 
 {% if edit_mode %}
@@ -154,7 +136,12 @@
 
 <!-- Monthly Schedule Table -->
 <section class="schedule-board" aria-label="{{ month_label }} schedule">
-    <div class="schedule-table-scroll">
+    <!-- Drag to Scroll Handle -->
+    <div class="schedule-pan-bar no-print" data-pan-handle tabindex="0" role="group" aria-label="Drag to scroll the schedule, or use the arrow keys">
+        <span><i class="bi bi-arrows-move me-2" aria-hidden="true"></i>Drag this bar or the table to scroll</span>
+        <small><i class="bi bi-arrow-left-right me-1" aria-hidden="true"></i><span data-scroll-position>1–{{ days|length }}</span></small>
+    </div>
+    <div class="schedule-table-scroll" tabindex="0" role="region" aria-label="{{ month_label }} schedule table">
         <table class="schedule-table" style="min-width: {{ table_min_width }}px;">
             <!-- Date Column Headings -->
             <thead>
@@ -179,7 +166,7 @@
                     <td colspan="{{ days|length|add:'2' }}"></td>
                 </tr>
                 {% endif %}
-                <tr>
+                <tr data-member-row="{{ row.member.id }}" data-team-id="{{ row.member.team_id }}">
                     {% if row.show_team %}
                     <th class="schedule-team" rowspan="{{ row.team_rowspan }}" scope="rowgroup">
                         {{ row.member.team.name }}
@@ -187,45 +174,25 @@
                     {% endif %}
                     <th class="schedule-name" scope="row">
                         {% if edit_mode %}
-                        <div class="schedule-member-edit">
-
-                            <!-- Names Edit -->
-                            <input
-                                type="text"
-                                class="schedule-identity-input schedule-member-input"
-                                name="member_name_{{ row.member.id }}"
-                                value="{{ row.member.name }}"
-                            >
-
-                            <!-- Move and Remove Rows -->
-                            <div class="schedule-member-actions no-print">
-                                {% if row.member.team.name != "TECHNICAL HEAD" %}
-                                <button
-                                    type="submit"
-                                    class="schedule-move-member"
-                                    formaction="{% url 'technical_schedule:move_staff_row' row.member.id 'up' %}"
-                                    formmethod="post"
-                                    formnovalidate
-                                    title="Move {{ row.member.name }} up"
-                                >↑</button>
-                                <button
-                                    type="submit"
-                                    class="schedule-move-member"
-                                    formaction="{% url 'technical_schedule:move_staff_row' row.member.id 'down' %}"
-                                    formmethod="post"
-                                    formnovalidate
-                                    title="Move {{ row.member.name }} down"
-                                >↓</button>
-                                <button
-                                    type="submit"
-                                    class="schedule-remove-member"
-                                    formaction="{% url 'technical_schedule:remove_staff_row' row.member.id %}"
-                                    formmethod="post"
-                                    formnovalidate
-                                    title="Remove {{ row.member.name }}"
-                                    onclick="return confirm('Remove {{ row.member.name|escapejs }} from the active schedule? This hides the row but keeps its historical assignments.');"
-                                >Remove</button>
-                                {% endif %}
+                        <!-- Names Edit and Member Options Modal -->
+                        <div class="schedule-member-summary">
+                            <strong data-member-display>{{ row.member.name }}</strong>
+                            <small>{{ row.member.team.name }}</small>
+                            <input type="hidden" name="member_name_{{ row.member.id }}" value="{{ row.member.name }}" data-member-name-input>
+                            <div class="schedule-row-tools no-print">
+                                <button type="button" class="schedule-fill-trigger" data-bs-toggle="modal" data-bs-target="#scheduleFillModal"
+                                        data-member-id="{{ row.member.id }}" aria-label="Fill schedule for {{ row.member.name }}">
+                                    <i class="bi bi-magic" aria-hidden="true"></i>Fill
+                                </button>
+                                <button type="button" class="schedule-options-trigger" data-bs-toggle="modal" data-bs-target="#scheduleMemberModal"
+                                        data-member-id="{{ row.member.id }}" data-member-team="{{ row.member.team.name }}"
+                                        data-can-manage="{% if row.member.team.name != 'TECHNICAL HEAD' %}1{% else %}0{% endif %}"
+                                        data-move-up-url="{% url 'technical_schedule:move_staff_row' row.member.id 'up' %}"
+                                        data-move-down-url="{% url 'technical_schedule:move_staff_row' row.member.id 'down' %}"
+                                        data-remove-url="{% url 'technical_schedule:remove_staff_row' row.member.id %}"
+                                        aria-label="Options for {{ row.member.name }}" title="Member options">
+                                    <i class="bi bi-three-dots" aria-hidden="true"></i>
+                                </button>
                             </div>
                         </div>
                         {% else %}
@@ -239,15 +206,20 @@
                         {% if edit_mode %}
                         <select
                             class="schedule-shift-select"
+                            data-date="{{ cell.date|date:'Y-m-d' }}"
                             name="assignment_{{ row.member.id }}_{{ cell.date|date:'Y-m-d' }}"
                             aria-label="{{ row.member.name }} shift for {{ cell.date|date:'F j, Y' }}"
                         >
                             <option value="" data-bg="transparent" data-color="inherit">-</option>
+                            {% if cell.assignment and not cell.assignment.shift_type.is_active %}
+                            <option value="{{ cell.assignment.shift_type_id }}" data-bg="{{ cell.assignment.shift_type.background_color }}" data-color="{{ cell.assignment.shift_type.text_color }}" data-category="{{ cell.assignment.shift_type.category }}" selected>{{ cell.assignment.shift_type.label }} (inactive)</option>
+                            {% endif %}
                             {% for shift in shift_types %}
                             <option
                                 value="{{ shift.id }}"
                                 data-bg="{{ shift.background_color }}"
                                 data-color="{{ shift.text_color }}"
+                                data-category="{{ shift.category }}"
                                 {% if cell.assignment.shift_type_id == shift.id %}selected{% endif %}
                             >{{ shift.label }}</option>
                             {% endfor %}
@@ -281,14 +253,14 @@
 <div class="schedule-save-bar no-print">
     <div>
         <strong>Editing {{ month_label }}</strong>
-        <span>Use the dropdown in each cell, then save all changes.</span>
+        <span data-save-summary>No unsaved changes.</span>
     </div>
     <div class="d-flex gap-2">
         <a
             class="btn btn-outline-secondary"
             href="{% url 'technical_schedule:schedule' %}?month={{ month_value }}&day={{ selected_day|date:'Y-m-d' }}"
         >Cancel</a>
-        <button type="submit" class="btn btn-primary">
+        <button type="submit" class="btn btn-primary" data-save-schedule>
             <i class="bi bi-check2-circle me-1"></i>Save Schedule
         </button>
     </div>
@@ -348,4 +320,8 @@
         </div>
     </div>
 </section>
+</div>
+{% if edit_mode %}
+{% include "technical_schedule/_schedule_modals.html" %}
+{% endif %}
 {% endblock %}

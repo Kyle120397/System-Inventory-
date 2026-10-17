@@ -1,0 +1,158 @@
+<!-- Fill Schedule Modal: Date Range, Shift, and Weekly Rest Days -->
+<div class="modal fade schedule-modal" id="scheduleFillModal" tabindex="-1" aria-labelledby="scheduleFillTitle" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+        <form class="modal-content" id="scheduleFillForm">
+            <div class="modal-header">
+                <div>
+                    <div class="schedule-eyebrow">{{ month_label }}</div>
+                    <h2 class="modal-title fs-5" id="scheduleFillTitle">Fill schedule</h2>
+                    <p class="schedule-dialog-subtitle">Set a regular pattern for <strong data-fill-member></strong>.</p>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <!-- Regular Shift and Month-Bounded Date Range -->
+                <label class="form-label" for="fillShift">Regular shift</label>
+                <select class="form-select" id="fillShift" required>
+                    <option value="">Choose a shift</option>
+                    {% for shift in shift_types %}
+                    {% if shift.category == 'work' or shift.category == 'remote' %}
+                    <option value="{{ shift.pk }}">{{ shift.label }}</option>
+                    {% endif %}
+                    {% endfor %}
+                </select>
+                <div class="row g-3 mt-1">
+                    <div class="col-sm-6">
+                        <label class="form-label" for="fillStart">From</label>
+                        <input type="date" class="form-control" id="fillStart" min="{{ days.0|date:'Y-m-d' }}" max="{{ days|last|date:'Y-m-d' }}" required>
+                    </div>
+                    <div class="col-sm-6">
+                        <label class="form-label" for="fillEnd">To</label>
+                        <input type="date" class="form-control" id="fillEnd" min="{{ days.0|date:'Y-m-d' }}" max="{{ days|last|date:'Y-m-d' }}" required>
+                    </div>
+                </div>
+                <!-- Weekly Rest-Day Selector -->
+                <fieldset class="schedule-rest-days mt-4">
+                    <legend class="form-label">Weekly rest days <span class="schedule-optional">optional</span></legend>
+                    <div class="schedule-weekdays">
+                        <div><input class="btn-check" type="checkbox" value="1" id="restMon" data-rest-weekday><label for="restMon" title="Monday">Mon</label></div>
+                        <div><input class="btn-check" type="checkbox" value="2" id="restTue" data-rest-weekday><label for="restTue" title="Tuesday">Tue</label></div>
+                        <div><input class="btn-check" type="checkbox" value="3" id="restWed" data-rest-weekday><label for="restWed" title="Wednesday">Wed</label></div>
+                        <div><input class="btn-check" type="checkbox" value="4" id="restThu" data-rest-weekday><label for="restThu" title="Thursday">Thu</label></div>
+                        <div><input class="btn-check" type="checkbox" value="5" id="restFri" data-rest-weekday><label for="restFri" title="Friday">Fri</label></div>
+                        <div><input class="btn-check" type="checkbox" value="6" id="restSat" data-rest-weekday><label for="restSat" title="Saturday">Sat</label></div>
+                        <div><input class="btn-check" type="checkbox" value="0" id="restSun" data-rest-weekday><label for="restSun" title="Sunday">Sun</label></div>
+                    </div>
+                    <p class="schedule-field-help" data-rest-help>Checked weekdays become rest days. Leave all unchecked to use the regular shift every day.</p>
+                    <div data-rest-shift-field hidden>
+                        <label class="form-label" for="fillRestShift">Rest-day label</label>
+                        <select class="form-select" id="fillRestShift">
+                            {% for shift in shift_types %}{% if shift.category == 'rest' %}<option value="{{ shift.pk }}">{{ shift.label }}</option>{% endif %}{% endfor %}
+                        </select>
+                    </div>
+                </fieldset>
+                <!-- Existing Assignments: Preserve by Default -->
+                <fieldset class="mt-4">
+                    <legend class="form-label">Existing dates</legend>
+                    <div class="schedule-fill-modes">
+                        <label class="schedule-fill-mode" for="fillBlanksOnly">
+                            <input class="form-check-input" id="fillBlanksOnly" type="radio" name="fillMode" value="empty" checked>
+                            <span><strong>Fill blanks only</strong><small>Keep every existing shift, rest day, and leave.</small></span>
+                        </label>
+                        <label class="schedule-fill-mode" for="fillReplace">
+                            <input class="form-check-input" id="fillReplace" type="radio" name="fillMode" value="replace">
+                            <span><strong>Replace dates in range</strong><small>Apply this pattern to every selected date.</small></span>
+                        </label>
+                    </div>
+                </fieldset>
+                <!-- Fill Preview: Changes Are Saved Only by Save Schedule -->
+                <div class="schedule-fill-preview mt-4" aria-live="polite" aria-atomic="true">
+                    <strong data-fill-preview-title>Choose a shift to preview your changes.</strong>
+                    <p data-fill-preview-detail class="mb-0"></p>
+                    <p data-fill-overwrite-warning class="schedule-overwrite-warning mb-0" hidden></p>
+                </div>
+                <p class="schedule-field-help mb-0">Apply to review the row. Use <strong>Save Schedule</strong> when you're ready to save.</p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="submit" class="btn btn-primary" data-apply-fill><i class="bi bi-magic me-1" aria-hidden="true"></i>Apply to row</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Add Staff Row Modal -->
+<div class="modal fade schedule-modal" id="scheduleAddMemberModal" tabindex="-1" aria-labelledby="scheduleAddMemberTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <form method="post" action="{% url 'technical_schedule:add_staff_row' %}" class="modal-content" id="scheduleAddMemberForm" data-structure-form>
+            {% csrf_token %}
+            <input type="hidden" name="month" value="{{ month_value }}">
+            <div class="modal-header">
+                <h2 class="modal-title fs-5" id="scheduleAddMemberTitle">Add member</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <p class="schedule-structure-warning" data-structure-warning role="status" hidden>Save or undo the current schedule edits before adding, moving, or removing a row.</p>
+                <label for="addStaffTeam" class="form-label">Team</label>
+                <select id="addStaffTeam" name="team" class="form-select mb-3" required>
+                    {% for team in teams %}<option value="{{ team.id }}">{{ team.name }}</option>{% endfor %}
+                </select>
+                <label for="addStaffName" class="form-label">Name</label>
+                <input id="addStaffName" type="text" name="name" class="form-control" maxlength="100" required autocomplete="off">
+                <p class="schedule-field-help mb-0">To restore a removed member, enter the same name and team.</p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="submit" class="btn btn-primary" data-structure-submit><i class="bi bi-person-plus me-1" aria-hidden="true"></i>Add member</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Member Options Modal: Names Edit, Move and Remove Rows -->
+<div class="modal fade schedule-modal" id="scheduleMemberModal" tabindex="-1" aria-labelledby="scheduleMemberTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div>
+                    <h2 class="modal-title fs-5" id="scheduleMemberTitle">Member options</h2>
+                    <p class="schedule-dialog-subtitle"><strong data-options-member></strong><span class="mx-1">·</span><span data-options-team></span></p>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <form id="scheduleRenameForm">
+                    <label for="memberRenameName" class="form-label">Name</label>
+                    <div class="input-group">
+                        <input type="text" class="form-control" id="memberRenameName" maxlength="100" required autocomplete="off">
+                        <button type="submit" class="btn btn-outline-primary">Apply name</button>
+                    </div>
+                    <p class="schedule-field-help">Name changes are saved with <strong>Save Schedule</strong>.</p>
+                </form>
+                <div data-member-management>
+                    <hr>
+                    <p class="schedule-structure-warning" data-structure-warning role="status" hidden>Save or undo the current schedule edits before adding, moving, or removing a row.</p>
+                    <form method="post" id="scheduleMemberActionForm" data-structure-form>
+                        {% csrf_token %}
+                        <input type="hidden" name="month" value="{{ month_value }}">
+                        <label class="form-label">Position in team</label>
+                        <div class="d-flex gap-2 mb-4">
+                            <button type="submit" class="btn btn-outline-secondary flex-fill" data-move-up data-structure-submit><i class="bi bi-arrow-up me-1" aria-hidden="true"></i>Move up</button>
+                            <button type="submit" class="btn btn-outline-secondary flex-fill" data-move-down data-structure-submit><i class="bi bi-arrow-down me-1" aria-hidden="true"></i>Move down</button>
+                        </div>
+                        <button type="button" class="btn btn-outline-danger w-100" data-show-remove data-structure-submit><i class="bi bi-person-dash me-1" aria-hidden="true"></i>Remove active row</button>
+                        <div class="schedule-remove-confirm mt-3" data-remove-confirm hidden>
+                            <strong>Remove <span data-remove-member></span>?</strong>
+                            <p class="mt-1 mb-3">This hides the active row. Historical assignments are kept.</p>
+                            <div class="d-flex gap-2">
+                                <button type="button" class="btn btn-outline-secondary flex-fill" data-cancel-remove>Keep member</button>
+                                <button type="submit" class="btn btn-danger flex-fill" data-confirm-remove data-structure-submit>Remove row</button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+            <div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Close</button></div>
+        </div>
+    </div>
+</div>
