@@ -6,13 +6,13 @@
                 <div>
                     <div class="schedule-eyebrow">{{ month_label }}</div>
                     <h2 class="modal-title fs-5" id="scheduleFillTitle">Fill schedule</h2>
-                    <p class="schedule-dialog-subtitle">Set a regular pattern for <strong data-fill-member></strong>.</p>
+                    <p class="schedule-dialog-subtitle">Set a schedule pattern for <strong data-fill-member></strong>.</p>
                 </div>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body">
                 <!-- Regular Shift and Month-Bounded Date Range -->
-                <label class="form-label" for="fillShift">Regular shift</label>
+                <label class="form-label" for="fillShift">Work Shift</label>
                 <select class="form-select" id="fillShift" required>
                     <option value="">Choose a shift</option>
                     {% for shift in shift_types %}
@@ -33,7 +33,7 @@
                 </div>
                 <!-- Weekly Rest-Day Selector -->
                 <fieldset class="schedule-rest-days mt-4">
-                    <legend class="form-label">Weekly rest days <span class="schedule-optional">optional</span></legend>
+                    <legend class="form-label">Weekly Rest Days <span class="schedule-optional">optional</span></legend>
                     <div class="schedule-weekdays">
                         <div><input class="btn-check" type="checkbox" value="1" id="restMon" data-rest-weekday><label for="restMon" title="Monday">Mon</label></div>
                         <div><input class="btn-check" type="checkbox" value="2" id="restTue" data-rest-weekday><label for="restTue" title="Tuesday">Tue</label></div>
@@ -43,7 +43,7 @@
                         <div><input class="btn-check" type="checkbox" value="6" id="restSat" data-rest-weekday><label for="restSat" title="Saturday">Sat</label></div>
                         <div><input class="btn-check" type="checkbox" value="0" id="restSun" data-rest-weekday><label for="restSun" title="Sunday">Sun</label></div>
                     </div>
-                    <p class="schedule-field-help" data-rest-help>Checked weekdays become rest days. Leave all unchecked to use the regular shift every day.</p>
+                    <p class="schedule-field-help" data-rest-help>Checked Days become Rest Days</p>
                     <div data-rest-shift-field hidden>
                         <label class="form-label" for="fillRestShift">Rest-day label</label>
                         <select class="form-select" id="fillRestShift">
