@@ -3,6 +3,7 @@
 {% block title %}{{ month_label }} | Technical Engineer Schedule{% endblock %}
 
 {% block content %}
+<!-- Page Header and Actions -->
 <section class="schedule-header no-print">
     <div>
         <div class="schedule-eyebrow">Operations coverage</div>
@@ -41,6 +42,7 @@
     </div>
 </section>
 
+<!-- Status Messages -->
 {% if messages %}
 <div class="no-print">
     {% for message in messages %}
@@ -49,6 +51,7 @@
 </div>
 {% endif %}
 
+<!-- Month Navigation -->
 <section class="schedule-toolbar no-print" aria-label="Month navigation">
     <a
         class="month-nav-button"
@@ -70,6 +73,7 @@
     ><i class="bi bi-chevron-right"></i></a>
 </section>
 
+<!-- Selected Day Counters -->
 <section class="row g-3 mb-4 no-print" aria-label="Selected day summary">
     <div class="col-6 col-xl-3">
         <div class="schedule-stat schedule-stat-date">
@@ -99,6 +103,7 @@
 
 
 {% if edit_mode %}
+<!-- Add Staff Row -->
 <section class="schedule-structure-tools no-print" aria-label="Schedule row controls">
     <div class="schedule-structure-copy">
         <strong>Schedule Rows</strong>
@@ -141,14 +146,17 @@
 {% endif %}
 
 {% if edit_mode %}
+<!-- Save Form Start -->
 <form method="post" action="{% url 'technical_schedule:save_schedule' %}" id="scheduleEditForm">
     {% csrf_token %}
     <input type="hidden" name="month" value="{{ month_value }}">
 {% endif %}
 
+<!-- Monthly Schedule Table -->
 <section class="schedule-board" aria-label="{{ month_label }} schedule">
     <div class="schedule-table-scroll">
         <table class="schedule-table" style="min-width: {{ table_min_width }}px;">
+            <!-- Date Column Headings -->
             <thead>
                 <tr>
                     <th class="schedule-team schedule-sticky-heading">Team</th>
@@ -164,6 +172,7 @@
                 </tr>
             </thead>
             <tbody>
+                <!-- Team and Staff Rows -->
                 {% for row in rows %}
                 {% if row.show_separator %}
                 <tr class="schedule-team-gap" aria-hidden="true">
@@ -179,13 +188,18 @@
                     <th class="schedule-name" scope="row">
                         {% if edit_mode %}
                         <div class="schedule-member-edit">
+
+                            <!-- Names Edit -->
                             <input
                                 type="text"
                                 class="schedule-identity-input schedule-member-input"
                                 name="member_name_{{ row.member.id }}"
                                 value="{{ row.member.name }}"
                             >
+
+                            <!-- Move and Remove Rows -->
                             <div class="schedule-member-actions no-print">
+                                {% if row.member.team.name != "TECHNICAL HEAD" %}
                                 <button
                                     type="submit"
                                     class="schedule-move-member"
@@ -211,6 +225,7 @@
                                     title="Remove {{ row.member.name }}"
                                     onclick="return confirm('Remove {{ row.member.name|escapejs }} from the active schedule? This hides the row but keeps its historical assignments.');"
                                 >Remove</button>
+                                {% endif %}
                             </div>
                         </div>
                         {% else %}
@@ -218,6 +233,7 @@
                         <small>{{ row.member.team.name }}</small>
                         {% endif %}
                     </th>
+                    <!-- Shift Cells and Dropdowns -->
                     {% for cell in row.cells %}
                     <td class="schedule-shift-cell {% if cell.date == selected_day %}is-selected{% endif %}">
                         {% if edit_mode %}
@@ -261,6 +277,7 @@
 </section>
 
 {% if edit_mode %}
+<!-- Save and Cancel Buttons -->
 <div class="schedule-save-bar no-print">
     <div>
         <strong>Editing {{ month_label }}</strong>
@@ -279,6 +296,7 @@
 </form>
 {% endif %}
 
+<!-- Selected Date Coverage and Legend -->
 <section class="row g-4 mt-1 schedule-details">
     <div class="col-xl-7">
         <div class="card h-100">

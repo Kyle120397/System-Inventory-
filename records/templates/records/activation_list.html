@@ -1,7 +1,7 @@
 {% extends "records/base.html" %}
 
 {% block title %}
-Activation | Activation Records
+Activation | {{ portal_name }}
 {% endblock %}
 
 {% block content %}
@@ -123,7 +123,7 @@ Activation | Activation Records
                 </button>
                 <a
                     href="{% url 'activation_list' %}"
-                    class="btn btn-outline-secondary" 
+                    class="btn btn-outline-secondary"
                 >
                 Clear
                 </a>
@@ -277,6 +277,6 @@ Activation | Activation Records
     </div>
 </div>
 
-{% include "records/_pagination.html" %}
+{% include "core/_pagination.html" %}
 
 {% endblock %}

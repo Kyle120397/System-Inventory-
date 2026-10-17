@@ -475,3 +475,52 @@ class ListPerformanceAndPaginationTests(TestCase):
         )
         self.web.force_login(user)
         self.assertEqual(self.web.get(reverse("request_list")).status_code, 403)
+
+
+class SharedListBehaviorTests(TestCase):
+    def setUp(self):
+        self.user = get_user_model().objects.create_superuser(
+            username="list-editor", email="lists@example.com", password="test-password"
+        )
+        self.local = Local.objects.create(name="LIST LOCAL")
+        self.client_record = Client.objects.create(account_number="10000", client_name="LIST CLIENT", local=self.local)
+        self.web = WebClient()
+        self.web.force_login(self.user)
+
+    def test_each_category_keeps_labels_counters_exports_and_processor(self):
+        cases = [
+            ("activation", RequestRecord.RequestType.ACTIVATION, "Activated"),
+            ("reactivation", RequestRecord.RequestType.REACTIVATION, "Reactivated"),
+            ("reconnection", RequestRecord.RequestType.RECONNECTION, "Reconnected"),
+            ("change_plan", RequestRecord.RequestType.UPGRADE, "Upgraded"),
+            ("change_plan", RequestRecord.RequestType.DOWNGRADE, "Downgraded"),
+            ("disconnection", RequestRecord.RequestType.DISCONNECTION, "Disconnected"),
+        ]
+        for category, kind, label in cases:
+            RequestRecord.objects.create(
+                client=self.client_record, account_number="10000", client_name="LIST CLIENT",
+                local=self.local, request_date=date(2026, 10, 1), request_type=kind,
+                status=RequestRecord.Status.COMPLETED, created_by=self.user, processed_by=self.user,
+            )
+        params = {"start_date": "2026-10-01", "end_date": "2026-10-01", "sort": "processed_by", "direction": "desc"}
+        for category, kind, label in cases:
+            with self.subTest(category=category, kind=kind):
+                response = self.web.get(reverse(category + "_list"), params)
+                self.assertTemplateUsed(response, "records/record_list.html")
+                self.assertContains(response, label)
+                self.assertContains(response, "list-editor")
+                self.assertEqual(response.context["total_entries"], 2 if category == "change_plan" else 1)
+                export = self.web.get(reverse(category + "_export"), params)
+                self.assertIn(label, export.content.decode("utf-8-sig"))
+
+    def test_missing_processor_does_not_invent_completion_attribution(self):
+        RequestRecord.objects.create(
+            client=self.client_record, account_number="10000", client_name="LIST CLIENT",
+            local=self.local, request_date=date(2026, 10, 1), request_type=RequestRecord.RequestType.DISCONNECTION,
+            status=RequestRecord.Status.COMPLETED, created_by=self.user,
+        )
+        response = self.web.get(reverse("disconnection_list"), {"start_date": "2026-10-01"})
+        # The user appears once in the sidebar, but must not be substituted for
+        # the missing processor in the table cell.
+        self.assertContains(response, "<td>-</td>", html=True)
+        self.assertNotContains(response, "<td>list-editor</td>", html=True)

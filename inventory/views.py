@@ -1,3 +1,4 @@
+from core.utils import csv_safe
 import calendar
 import csv
 from datetime import date
@@ -441,7 +442,7 @@ def release_export_csv(request):
     response["Content-Disposition"] = f'attachment; filename="inventory-releases-{month_value}.csv"'
     writer = csv.writer(response)
     writer.writerow(
-        [
+        [csv_safe(value) for value in [
             "DATE",
             "ACTIVITY",
             "EQUIPMENT",
@@ -452,11 +453,11 @@ def release_export_csv(request):
             "STATUS",
             "TECHNICAL IN CHARGE",
             "ENDORSED TO",
-        ]
+        ]]
     )
     for row in releases:
         writer.writerow(
-            [
+            [csv_safe(value) for value in [
                 row.release_date.strftime("%m/%d/%Y"),
                 row.get_activity_display(),
                 row.equipment,
@@ -467,7 +468,7 @@ def release_export_csv(request):
                 row.get_status_display() if row.status else "",
                 row.technical_in_charge,
                 row.endorsed_to,
-            ]
+            ]]
         )
     return response
 
@@ -483,7 +484,7 @@ def collection_export_csv(request):
     response["Content-Disposition"] = f'attachment; filename="daily-collections-{month_value}.csv"'
     writer = csv.writer(response)
     writer.writerow(
-        [
+        [csv_safe(value) for value in [
             "DATE",
             "CASH AMOUNT",
             "ONLINE PAYMENT",
@@ -494,11 +495,11 @@ def collection_export_csv(request):
             "DATE REMITTED",
             "STATUS",
             "REMARKS",
-        ]
+        ]]
     )
     for row in records:
         writer.writerow(
-            [
+            [csv_safe(value) for value in [
                 row.collection_date.strftime("%m/%d/%Y"),
                 row.cash_amount,
                 row.online_payment,
@@ -509,6 +510,6 @@ def collection_export_csv(request):
                 row.date_remitted.strftime("%m/%d/%Y") if row.date_remitted else "",
                 row.get_status_display(),
                 row.remarks,
-            ]
+            ]]
         )
     return response

@@ -1,0 +1,130 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="color-scheme" content="light">
+
+    <title>Login | {{ portal_name }}</title>
+
+    <link
+        rel="stylesheet"
+        href="{% static 'core/css/login.css' %}"
+    >
+</head>
+
+<body>
+    <main class="portal-shell">
+        <section class="portal-content" aria-labelledby="login-title">
+
+            <!-- WeaveTech branding -->
+            <header class="portal-brand">
+            <img class="portal-logo" src="{% static 'core/img/weavetech_logo.png' %}" alt="WeaveTech Networks, Inc.">
+
+                <div class="portal-name">
+                    <span class="portal-name-main">{{ portal_name }}</span>
+                    <span class="portal-name-sub">Internal Management Portal</span>
+                </div>
+            </header>
+
+            <!-- Login card -->
+            <section class="login-card" aria-label="User login">
+                <div class="login-card-header">
+                    <div>
+                        <h1 id="login-title">User Login</h1>
+                        <p>Sign in to access {{ portal_name }}</p>
+                    </div>
+
+                    <div class="header-lock" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" role="img">
+                            <path d="M7 10V7a5 5 0 0 1 10 0v3"></path>
+                            <rect x="5" y="10" width="14" height="11" rx="2"></rect>
+                            <path d="M12 14v3"></path>
+                        </svg>
+                    </div>
+                </div>
+
+                {% if form.errors %}
+                    <div class="login-alert" role="alert">
+                        Invalid username or password. Please try again.
+                    </div>
+                {% endif %}
+
+                <form method="post" class="login-form">
+                    {% csrf_token %}
+
+                    {% if next %}
+                        <input type="hidden" name="next" value="{{ next }}">
+                    {% endif %}
+
+                    <div class="field-group">
+                        <label for="username">Username</label>
+                        <div class="input-shell">
+                            <span class="input-icon" aria-hidden="true">
+                                <svg viewBox="0 0 24 24">
+                                    <circle cx="12" cy="8" r="4"></circle>
+                                    <path d="M4 21a8 8 0 0 1 16 0"></path>
+                                </svg>
+                            </span>
+
+                            <input
+                                type="text"
+                                id="username"
+                                name="username"
+                                placeholder="Enter your username"
+                                autocomplete="username"
+                                autocapitalize="none"
+                                spellcheck="false"
+                                required
+                                autofocus
+                            >
+                        </div>
+                    </div>
+
+                    <div class="field-group">
+                        <label for="password">Password</label>
+                        <div class="input-shell">
+                            <span class="input-icon key-icon" aria-hidden="true">
+                                <svg viewBox="0 0 24 24">
+                                    <circle cx="8" cy="15" r="4"></circle>
+                                    <path d="m11 12 8-8"></path>
+                                    <path d="m15 8 2 2"></path>
+                                    <path d="m17 6 2 2"></path>
+                                </svg>
+                            </span>
+
+                            <input
+                                type="password"
+                                id="password"
+                                name="password"
+                                placeholder="Enter your password"
+                                autocomplete="current-password"
+                                required
+                            >
+                        </div>
+                    </div>
+
+                    <button type="submit" class="login-button">
+                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                            <path d="M10 17l5-5-5-5"></path>
+                            <path d="M15 12H3"></path>
+                            <path d="M14 3h5a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-5"></path>
+                        </svg>
+                        <span>Login</span>
+                    </button>
+                </form>
+
+                <footer class="login-footer">
+                    <span class="security-dot" aria-hidden="true"></span>
+                    <span>Authorized personnel only</span>
+                </footer>
+            </section>
+
+            <p class="portal-footer">
+                WeaveTech Networks, Inc. &middot; {{ portal_name }} Management System
+            </p>
+        </section>
+    </main>
+</body>
+</html>

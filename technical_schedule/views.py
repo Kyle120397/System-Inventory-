@@ -15,6 +15,9 @@ from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
+from core.permissions import can_edit_schedule as _can_edit
+from core.utils import csv_safe
+
 from .models import ShiftAssignment, ShiftType, StaffMember, Team
 
 
@@ -42,10 +45,6 @@ def _shift_month(month_start, offset):
 def _month_days(month_start):
     total_days = calendar.monthrange(month_start.year, month_start.month)[1]
     return [month_start.replace(day=day_number) for day_number in range(1, total_days + 1)]
-
-
-def _can_edit(user):
-    return user.is_superuser or user.has_perm("technical_schedule.change_shiftassignment")
 
 
 def _schedule_context(request):
@@ -453,13 +452,13 @@ def export_schedule(request):
     response["Content-Disposition"] = f'attachment; filename="{filename}"'
     response.write("\ufeff")
     writer = csv.writer(response)
-    writer.writerow(["Team", "Name", *[day.strftime("%a %d") for day in days]])
+    writer.writerow([csv_safe(value) for value in ["Team", "Name", *[day.strftime("%a %d") for day in days]]])
     for member in staff_members:
         writer.writerow(
-            [
+            [csv_safe(value) for value in [
                 member.team.name,
                 member.name,
                 *[assignments.get((member.id, day), "") for day in days],
-            ]
+            ]]
         )
     return response

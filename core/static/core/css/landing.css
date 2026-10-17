@@ -1,0 +1,81 @@
+.selector-page {
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 60px 20px;
+            position: relative;
+            z-index: 1;
+        }
+        .selector-header {
+            text-align: center;
+            margin-bottom: 50px;
+        }
+        .selector-header h1 {
+            font-size: 2.2rem;
+            font-weight: 700;
+            margin-bottom: 10px;
+            color: var(--text);
+        }
+        .selector-header p {
+            color: var(--muted);
+            margin: 0;
+            font-size: 1.05rem;
+        }
+        .selector-cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 24px;
+            max-width: 1120px;
+            width: 100%;
+        }
+        .selector-card {
+            display: block;
+            padding: 45px 30px;
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 16px;
+            text-decoration: none;
+            color: var(--text);
+            text-align: center;
+            box-shadow: var(--card-shadow);
+            transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+        }
+        .selector-card:hover {
+            transform: translateY(-4px);
+            box-shadow: var(--card-hover-shadow);
+            border-color: var(--accent);
+            color: var(--text);
+        }
+        .selector-icon {
+            width: 76px;
+            height: 76px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 22px;
+            border-radius: 50%;
+            background: var(--header-bg);
+            color: var(--accent);
+            font-size: 2.1rem;
+        }
+        .selector-title {
+            font-size: 1.3rem;
+            font-weight: 700;
+            margin-bottom: 8px;
+        }
+        .selector-desc {
+            color: var(--muted);
+            font-size: 0.92rem;
+            margin: 0;
+        }
+        .selector-user-bar {
+            position: absolute;
+            top: 22px;
+            right: 22px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            z-index: 2;
+        }

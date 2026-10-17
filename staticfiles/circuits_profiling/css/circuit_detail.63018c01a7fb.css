@@ -1,0 +1,558 @@
+/* ==========================================================================
+   Circuit detail page
+   Uses Bootstrap CSS variables so it follows all four app themes.
+   ========================================================================== */
+
+#circuitDetail {
+    --cd-radius: 16px;
+    max-width: 1320px;
+}
+
+#circuitDetail [hidden] {
+    display: none !important;
+}
+
+/* ---------- Breadcrumb ---------- */
+.cd-crumbs {
+    margin-bottom: 0.75rem;
+}
+
+.cd-crumbs a {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-size: 0.875rem;
+    color: var(--bs-secondary-color);
+    text-decoration: none;
+}
+
+.cd-crumbs a:hover {
+    color: var(--bs-primary);
+}
+
+/* ---------- Hero ---------- */
+.cd-hero {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 1.1rem;
+    padding: 1.25rem 1.5rem;
+    margin-bottom: 1.25rem;
+    border: 1px solid var(--bs-border-color);
+    border-radius: var(--cd-radius);
+    background:
+        linear-gradient(135deg, rgba(var(--bs-primary-rgb), 0.12), rgba(var(--bs-primary-rgb), 0.02) 60%),
+        var(--bs-body-bg);
+}
+
+.cd-hero-icon {
+    flex: 0 0 56px;
+    width: 56px;
+    height: 56px;
+    display: grid;
+    place-items: center;
+    font-size: 1.6rem;
+    color: #fff;
+    background: var(--bs-primary);
+    border-radius: 14px;
+    box-shadow: 0 6px 16px rgba(var(--bs-primary-rgb), 0.35);
+}
+
+.cd-hero-text {
+    flex: 1 1 260px;
+    min-width: 0;
+}
+
+.cd-eyebrow {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.8rem;
+    color: var(--bs-secondary-color);
+}
+
+.cd-badge {
+    padding: 0.2rem 0.55rem;
+    font-family: var(--bs-body-font-family);
+    font-size: 0.7rem;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--bs-primary);
+    background: rgba(var(--bs-primary-rgb), 0.14);
+    border-radius: 999px;
+}
+
+.cd-hero h2 {
+    margin: 0.15rem 0 0.1rem;
+    font-size: 1.65rem;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+}
+
+.cd-sub {
+    margin: 0;
+    font-size: 0.9rem;
+    color: var(--bs-secondary-color);
+}
+
+.cd-hero-actions {
+    display: flex;
+    gap: 0.5rem;
+}
+
+/* ---------- Layout ---------- */
+.cd-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+    gap: 1.25rem;
+    align-items: start;
+}
+
+.cd-col:last-child {
+    position: sticky;
+    top: 1rem;
+}
+
+@media (max-width: 991px) {
+    .cd-layout {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .cd-col:last-child {
+        position: static;
+    }
+}
+
+/* ---------- Cards ---------- */
+.cd-card {
+    margin-bottom: 1.25rem;
+    padding: 1.1rem 1.25rem 1.25rem;
+    border: 1px solid var(--bs-border-color);
+    border-radius: var(--cd-radius);
+    background: var(--bs-body-bg);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+}
+
+.cd-col > .cd-card:last-child {
+    margin-bottom: 0;
+}
+
+.cd-card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    min-height: 34px;
+    margin-bottom: 0.75rem;
+}
+
+.cd-card-head h5 {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin: 0;
+    font-size: 0.95rem;
+    font-weight: 600;
+}
+
+.cd-card-head h5 i {
+    color: var(--bs-primary);
+}
+
+.cd-card-hint {
+    font-size: 0.75rem;
+    color: var(--bs-secondary-color);
+}
+
+@media (hover: none) {
+    .cd-card-hint {
+        display: none;
+    }
+}
+
+/* ---------- Field rows ---------- */
+.cd-list > .cd-field + .cd-field {
+    border-top: 1px solid var(--bs-border-color-translucent);
+}
+
+.cd-list .cd-field {
+    padding: 0.8rem 0.75rem;
+    border-radius: 10px;
+}
+
+.cd-field-label {
+    margin-bottom: 0.15rem;
+    font-size: 0.7rem;
+    font-weight: 500;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--bs-secondary-color);
+}
+
+.cd-field-body {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    min-height: 38px;
+}
+
+.cd-field-value {
+    min-width: 0;
+    font-size: 1.05rem;
+    font-weight: 500;
+    overflow-wrap: anywhere;
+}
+
+.cd-mono {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 1rem;
+}
+
+.cd-empty {
+    font-size: 0.95rem;
+    font-weight: 400;
+    font-style: italic;
+    color: var(--bs-secondary-color);
+}
+
+.cd-file-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.3rem 0.7rem;
+    font-size: 0.9rem;
+    color: var(--bs-body-color);
+    text-decoration: none;
+    border: 1px solid var(--bs-border-color);
+    border-radius: 8px;
+}
+
+.cd-file-link:hover {
+    color: var(--bs-primary);
+    border-color: var(--bs-primary);
+}
+
+/* ---------- Edit button (pencil) ---------- */
+.cd-edit-btn {
+    flex: 0 0 auto;
+    width: 32px;
+    height: 32px;
+    display: inline-grid;
+    place-items: center;
+    padding: 0;
+    font-size: 0.9rem;
+    color: var(--bs-secondary-color);
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    cursor: pointer;
+    opacity: 0;
+    transition: opacity 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+}
+
+.cd-field:hover .cd-edit-btn,
+.cd-edit-btn:focus-visible {
+    opacity: 1;
+}
+
+@media (hover: none) {
+    .cd-edit-btn {
+        opacity: 1;
+    }
+}
+
+.cd-edit-btn:hover {
+    color: var(--bs-primary);
+    background: rgba(var(--bs-primary-rgb), 0.12);
+}
+
+/* ---------- Inline editor ---------- */
+.cd-field.is-editing {
+    background: rgba(var(--bs-primary-rgb), 0.06);
+}
+
+.cd-list .cd-field.is-editing {
+    box-shadow: inset 3px 0 0 var(--bs-primary);
+}
+
+.cd-edit-wrap {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.cd-editor {
+    display: flex;
+    gap: 0.5rem;
+    width: 100%;
+}
+
+.cd-editor .form-control,
+.cd-editor .form-select {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.cd-icon-btn {
+    flex: 0 0 auto;
+    width: 38px;
+    height: 38px;
+    display: inline-grid;
+    place-items: center;
+    padding: 0;
+    border-radius: 10px;
+    border: 1px solid var(--bs-border-color);
+    background: var(--bs-body-bg);
+    color: var(--bs-body-color);
+    cursor: pointer;
+    transition: filter 0.15s ease, background-color 0.15s ease;
+}
+
+.cd-icon-btn:disabled {
+    cursor: default;
+    opacity: 0.65;
+}
+
+.cd-icon-btn.cd-save {
+    color: #fff;
+    background: var(--bs-primary);
+    border-color: var(--bs-primary);
+}
+
+.cd-icon-btn.cd-save:hover:not(:disabled) {
+    filter: brightness(1.1);
+}
+
+.cd-icon-btn.cd-cancel:hover:not(:disabled) {
+    background: var(--bs-tertiary-bg);
+}
+
+.cd-error {
+    margin-top: 0.35rem;
+    font-size: 0.8rem;
+    color: var(--bs-danger);
+}
+
+/* ---------- Power tiles ---------- */
+.cd-tiles {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.9rem;
+}
+
+@media (max-width: 575px) {
+    .cd-tiles {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+.cd-tile {
+    padding: 0.9rem 1rem;
+    background: var(--bs-tertiary-bg);
+    border: 1px solid var(--bs-border-color);
+    border-radius: 14px;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.cd-tile .cd-field-label {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+}
+
+.cd-tile.cd-rx .cd-field-label i {
+    color: var(--bs-success);
+}
+
+.cd-tile.cd-tx .cd-field-label i {
+    color: var(--bs-info);
+}
+
+.cd-tile .cd-field-value {
+    font-size: 1.6rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+}
+
+.cd-tile .cd-empty {
+    font-size: 1rem;
+    font-weight: 400;
+}
+
+.cd-tile.is-editing {
+    border-color: var(--bs-primary);
+    box-shadow: 0 0 0 3px rgba(var(--bs-primary-rgb), 0.15);
+}
+
+/* ---------- Map card ---------- */
+.cd-map-wrap {
+    position: relative;
+}
+
+#detailMap {
+    height: 420px;
+    border: 1px solid var(--bs-border-color);
+    border-radius: 12px;
+    z-index: 0;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.cd-map-card.is-editing #detailMap {
+    border-color: var(--bs-primary);
+    box-shadow: 0 0 0 3px rgba(var(--bs-primary-rgb), 0.18);
+}
+
+.cd-map-card.is-editing .leaflet-container.leaflet-grab {
+    cursor: crosshair;
+}
+
+.cd-map-actions {
+    display: flex;
+    align-items: center;
+}
+
+.cd-map-edit {
+    opacity: 1;
+}
+
+.cd-map-edit-actions {
+    display: none;
+    gap: 0.4rem;
+}
+
+.cd-map-card.is-editing .cd-map-edit-actions {
+    display: flex;
+}
+
+.cd-map-card.is-editing .cd-map-edit {
+    display: none;
+}
+
+.cd-map-search {
+    display: none;
+    margin-bottom: 0.6rem;
+}
+
+.cd-map-card.is-editing .cd-map-search {
+    display: block;
+}
+
+.cd-search-results {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    z-index: 20;
+    max-height: 240px;
+    overflow-y: auto;
+    margin-top: 4px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+}
+
+.cd-search-results .list-group-item {
+    cursor: pointer;
+    font-size: 0.85rem;
+}
+
+.cd-map-hint {
+    position: absolute;
+    top: 0.6rem;
+    left: 0.6rem;
+    z-index: 5;
+    display: none;
+    align-items: center;
+    gap: 0.4rem;
+    max-width: calc(100% - 80px);
+    padding: 0.35rem 0.7rem;
+    font-size: 0.78rem;
+    color: #fff;
+    background: rgba(var(--bs-primary-rgb), 0.92);
+    border-radius: 999px;
+    pointer-events: none;
+}
+
+.cd-map-card.is-editing .cd-map-hint {
+    display: inline-flex;
+}
+
+.cd-map-empty {
+    position: absolute;
+    inset: 0;
+    z-index: 5;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.35rem;
+    text-align: center;
+    color: var(--bs-secondary-color);
+    background: rgba(var(--bs-body-bg-rgb), 0.82);
+    -webkit-backdrop-filter: blur(3px);
+    backdrop-filter: blur(3px);
+    border-radius: 12px;
+}
+
+.cd-map-empty i {
+    font-size: 2rem;
+    color: var(--bs-primary);
+}
+
+.cd-map-empty p {
+    margin: 0 0 0.35rem;
+}
+
+.cd-map-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+    margin-top: 0.8rem;
+}
+
+.cd-coords {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.8rem;
+    color: var(--bs-secondary-color);
+}
+
+/* ---------- Toast ---------- */
+.cd-toast {
+    position: fixed;
+    right: 1.25rem;
+    bottom: 1.25rem;
+    z-index: 2000;
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    padding: 0.7rem 1rem;
+    font-size: 0.9rem;
+    color: #fff;
+    background: #1f2937;
+    border-radius: 12px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+    opacity: 0;
+    transform: translateY(12px);
+    pointer-events: none;
+    transition: opacity 0.2s ease, transform 0.2s ease;
+}
+
+.cd-toast.show {
+    opacity: 1;
+    transform: translateY(0);
+}
+
+.cd-toast.success i {
+    color: #4ade80;
+}
+
+.cd-toast.error {
+    background: #7f1d1d;
+}
+
+.cd-toast.error i {
+    color: #fca5a5;
+}

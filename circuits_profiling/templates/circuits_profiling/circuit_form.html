@@ -4,7 +4,7 @@
 {% block title %}{{ title }} | Circuit Profiling{% endblock %}
 
 {% block extra_css %}
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<link rel="stylesheet" href="{% static 'core/vendor/leaflet/leaflet.css' %}" />
 {% endblock %}
 
 {% block content %}
@@ -119,7 +119,7 @@
 {% endblock %}
 
 {% block extra_js %}
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="{% static 'core/vendor/leaflet/leaflet.js' %}"></script>
 <script src="{% static 'circuits_profiling/js/circuit_map.js' %}"></script>
 {% if circuit_type == "corporate" %}
 <script>

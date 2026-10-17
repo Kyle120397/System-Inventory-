@@ -1,7 +1,7 @@
 {% extends "records/base.html" %}
 
 {% block title %}
-Disconnections | Activation Records
+Disconnections | {{ portal_name }}
 {% endblock %}
 
 {% block content %}
@@ -533,6 +533,6 @@ Disconnections | Activation Records
 
 </div>
 
-{% include "records/_pagination.html" %}
+{% include "core/_pagination.html" %}
 
 {% endblock %}

@@ -1,0 +1,101 @@
+/* Force the entire layout to take full width */
+.app-shell,
+.content,
+.card,
+.edit-card,
+.card-body,
+form,
+.row {
+    width: 100% !important;
+    max-width: 100% !important;
+}
+
+/* Specifically target the edit card to ensure no max-width restriction */
+.edit-card {
+    max-width: 100% !important;
+    margin: 0 !important; /* Remove any auto-centering margins */
+}
+
+/* --- CUSTOM MINIMALIST PAGINATION --- */
+.custom-pagination {
+    display: flex;
+    justify-content: flex-end; /* <-- CHANGED from center to flex-end */
+    align-items: center;
+    gap: 8px;
+    margin-top: 24px;
+}
+
+.custom-pagination .page-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 30px;
+    height: 30px;
+    border-radius: 8px;
+    border: 1px solid #e5e7eb;
+    background-color: #ffffff;
+    color: #374151;
+    font-size: 0.9rem;
+    font-weight: 450;
+    text-decoration: none;
+    transition: all 0.2s ease;
+}
+
+.custom-pagination .page-btn:hover:not(.active):not(.disabled) {
+    background-color: #f3f4f6;
+    color: #111827;
+    border-color: #d1d5db;
+}
+
+.custom-pagination .page-btn.active {
+    background-color: #dbeafe;
+    border-color: #dbeafe;
+    color: #1e3a8a;
+}
+
+.custom-pagination .page-btn.disabled {
+    color: #9ca3af;
+    cursor: default;
+    border-color: transparent;
+    background-color: transparent;
+}
+
+.custom-pagination .page-btn i {
+    font-size: 0.85rem;
+}
+
+.cd-attachment-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .5rem;
+    padding: .4rem .5rem;
+    border-bottom: 1px solid rgba(0,0,0,.06);
+}
+.cd-attachment-item:last-child { border-bottom: none; }
+
+.cd-attachment-upload {
+    display: flex;
+    gap: .5rem;
+    padding: .75rem .5rem .25rem;
+    border-top: 1px solid rgba(0,0,0,.08);
+}
+.cd-attachment-upload input[type=file] { flex: 1; }
+
+.cd-attachment-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .5rem;
+    padding: .4rem .5rem;
+    border-bottom: 1px solid rgba(0,0,0,.06);
+}
+.cd-attachment-item:last-child { border-bottom: none; }
+
+.cd-attachment-upload {
+    display: flex;
+    gap: .5rem;
+    padding: .75rem .5rem .25rem;
+    border-top: 1px solid rgba(0,0,0,.08);
+}
+.cd-attachment-upload input[type=file] { flex: 1; }

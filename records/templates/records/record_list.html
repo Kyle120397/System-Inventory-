@@ -1,0 +1,86 @@
+{% extends "records/base.html" %}
+{% block title %}{{ page_title }} | {{ portal_name }}{% endblock %}
+{% block content %}
+<!-- List Header and Export Actions -->
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
+    <div><h2>{{ page_title }}</h2><p class="text-muted mb-0">{{ page_description }}</p></div>
+    <div class="no-print d-flex align-items-center gap-2 flex-wrap">
+        <a href="{% url export_route %}?start_date={{ selected_start_date|default:''|urlencode }}&end_date={{ selected_end_date|default:''|urlencode }}&local={{ selected_local|urlencode }}&search={{ selected_search|urlencode }}"
+           class="btn btn-outline-success"><i class="bi bi-filetype-csv me-1"></i>Export for Google Sheets</a>
+        <a href="?{% if list_query %}{{ list_query }}&{% endif %}all=1" target="_blank" rel="noopener"
+           class="btn btn-outline-secondary" title="Print all records matching the current filters">Print / PDF</a>
+    </div>
+</div>
+<div class="card shadow-sm"><div class="card-body">
+    <!-- Search, Date, and Local Filters -->
+    <form method="get" class="row g-3 mb-4 no-print">
+        <div class="col-md-3">
+            <label for="recordSearch" class="form-label">Account / Client</label>
+            <input id="recordSearch" type="text" name="search" class="form-control" placeholder="ID or Account Name" value="{{ selected_search }}">
+        </div>
+        <div class="col-md-2">
+            <label for="startDate" class="form-label">From</label>
+            <input type="date" id="startDate" name="start_date" class="form-control" value="{{ selected_start_date|default:'' }}">
+        </div>
+        <div class="col-md-2">
+            <label for="endDate" class="form-label">To</label>
+            <input type="date" id="endDate" name="end_date" class="form-control" value="{{ selected_end_date|default:'' }}">
+        </div>
+        <div class="col-md-3">
+            <label for="recordLocal" class="form-label">Local</label>
+            <select id="recordLocal" name="local" class="form-select">
+                <option value="">All Locals</option>
+                {% for local in locals %}<option value="{{ local.pk }}" {% if selected_local == local.pk|stringformat:'s' %}selected{% endif %}>{{ local.name }}</option>{% endfor %}
+            </select>
+        </div>
+        <div class="col-md-2 d-flex align-items-end gap-2">
+            <button type="submit" class="btn btn-primary flex-grow-1">Filter</button>
+            <a href="{% url list_route %}" class="btn btn-outline-secondary">Clear</a>
+        </div>
+    </form>
+    <!-- Filtered Summary Counters -->
+    <div class="row g-3 mb-4 {% if show_change_type %}change-plan-summary{% else %}record-summary{% endif %}">
+        <div class="{% if show_change_type %}col-md-3{% else %}col-md-4{% endif %}">
+            <div class="card border-0 bg-light h-100"><div class="card-body py-3"><small class="text-muted">Total Entries</small><h4 class="mb-0">{{ total_entries }}</h4></div></div>
+        </div>
+        {% if show_change_type %}
+        <div class="col-md-3"><div class="card border-0 bg-success-subtle h-100"><div class="card-body py-3"><small class="text-muted">Upgraded</small><h4 class="mb-0">{{ total_upgraded }}</h4></div></div></div>
+        <div class="col-md-3"><div class="card border-0 bg-info-subtle h-100"><div class="card-body py-3"><small class="text-muted">Downgraded</small><h4 class="mb-0">{{ total_downgraded }}</h4></div></div></div>
+        {% else %}
+        <div class="col-md-4"><div class="card border-0 bg-success-subtle h-100"><div class="card-body py-3"><small class="text-muted">{{ completed_label }}</small><h4 class="mb-0">{{ total_completed }}</h4></div></div></div>
+        {% endif %}
+        <div class="{% if show_change_type %}col-md-3{% else %}col-md-4{% endif %}"><div class="card border-0 bg-warning-subtle h-100"><div class="card-body py-3"><small class="text-muted">Processing</small><h4 class="mb-0">{{ total_processing }}</h4></div></div></div>
+    </div>
+    <!-- Records Table -->
+    <div class="table-responsive"><table class="table table-hover align-middle">
+        <thead><tr>
+            <th>Date</th><th>Account</th><th>Client</th><th>Local</th>
+            {% if show_change_type %}<th>{% include 'records/includes/sort_link.html' with sort_key='type' sort_label='Change' %}</th>{% endif %}
+            <th>{% include 'records/includes/sort_link.html' with sort_key='status' sort_label='Status' %}</th>
+            <th>Remarks</th>
+            <th>{% include 'records/includes/sort_link.html' with sort_key='processed_by' sort_label='Processed By' %}</th>
+            {% if perms.records.change_requestrecord %}<th class="no-print">Actions</th>{% endif %}
+        </tr></thead>
+        <tbody>
+        {% for record in records %}
+        <tr>
+            <td>{{ record.request_date }}</td><td>{{ record.account_number }}</td><td>{{ record.client_name }}</td><td>{{ record.local }}</td>
+            {% if show_change_type %}<td><span class="badge {% if record.request_type == 'upgrade' %}bg-primary{% else %}bg-info text-dark{% endif %}">{{ record.get_request_type_display }}</span></td>{% endif %}
+            <td>
+                {% if record.status == 'completed' %}
+                <span class="badge bg-success">{% if show_change_type %}{% if record.request_type == 'upgrade' %}Upgraded{% else %}Downgraded{% endif %}{% else %}{{ completed_label }}{% endif %}</span>
+                {% else %}<span class="badge bg-warning text-dark">Processing</span>{% endif %}
+            </td>
+            <td>{{ record.remarks|default:'-' }}</td>
+            <td>{{ record.processed_by|default:'-' }}</td>
+            {% if perms.records.change_requestrecord %}<td class="no-print"><a href="{% url 'request_edit' record.pk %}" class="btn btn-sm btn-outline-primary">{% if record.status == 'processing' %}Continue{% else %}Edit{% endif %}</a></td>{% endif %}
+        </tr>
+        {% empty %}
+        <tr><td colspan="{% if show_change_type %}9{% else %}8{% endif %}" class="text-center text-muted py-4">No {{ page_title|lower }} records found.</td></tr>
+        {% endfor %}
+        </tbody>
+    </table></div>
+</div></div>
+<!-- List Pagination -->
+{% include 'core/_pagination.html' %}
+{% endblock %}

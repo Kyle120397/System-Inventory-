@@ -1,0 +1,196 @@
+"""Circuit tickets views and helpers."""
+
+from datetime import datetime
+from urllib.parse import urlencode
+from django.contrib import messages
+from django.contrib.auth.decorators import login_required
+from django.contrib.contenttypes.models import ContentType
+from django.core.paginator import Paginator
+from django.db.models import Q
+from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
+from django.utils import timezone
+from ..forms import CircuitTicketForm
+from ..models import CircuitTicket, CorporateCircuit, TransportCircuit
+from .attachments import _save_ticket_attachments
+from .shared import _get_registry_or_404, ITEMS_PER_PAGE
+
+
+def _parse_downtime_datetime(request, prefix):
+    """Combine a date + time POST field pair into an aware datetime."""
+    date_str = request.POST.get(f"{prefix}_date", "").strip()
+    time_str = request.POST.get(f"{prefix}_time", "").strip()
+    if not date_str and not time_str:
+        return None
+    if not date_str:
+        raise ValueError(
+            f"{prefix.replace('_', ' ').title()} date is required when a time is provided."
+        )
+    if not time_str:
+        time_str = "00:00"
+    naive = datetime.strptime(f"{date_str} {time_str}", "%Y-%m-%d %H:%M")
+    return timezone.make_aware(naive, timezone.get_current_timezone())
+
+
+def _ticket_create_or_update(request, circuit_type, circuit, ticket=None):
+    registry = _get_registry_or_404(circuit_type)
+    is_edit = ticket is not None
+
+    if request.method == "POST":
+        form = CircuitTicketForm(request.POST, instance=ticket)
+
+        downtime_start = None
+        downtime_end = None
+        try:
+            downtime_start = _parse_downtime_datetime(request, "downtime_start")
+            downtime_end = _parse_downtime_datetime(request, "downtime_end")
+        except ValueError as exc:
+            form.add_error(None, str(exc))
+
+        if form.is_valid():
+            if downtime_start and downtime_end and downtime_end <= downtime_start:
+                form.add_error(None, "Downtime end must be after the downtime start.")
+
+        if form.is_valid():
+            ticket = form.save(commit=False)
+            ticket.content_object = circuit
+            ticket.downtime_start = downtime_start
+            ticket.downtime_end = downtime_end
+            if not is_edit:
+                ticket.created_by = request.user
+            ticket.save()
+
+            # Assign ticket number on creation using the primary key
+            if not ticket.ticket_number:
+                ticket.ticket_number = f"TICK-{ticket.pk:06d}"
+                ticket.save(update_fields=["ticket_number"])
+
+            _save_ticket_attachments(ticket, request)
+
+            # Handle close/reopen actions
+            action = request.POST.get("ticket_action", "").strip().lower()
+            if action == "close" and ticket.status != "closed":
+                ticket.status = "closed"
+                ticket.closed_by = request.user
+                ticket.closed_at = timezone.now()
+                ticket.save(update_fields=["status", "closed_by", "closed_at"])
+                messages.success(request, f"Ticket {ticket.ticket_number} closed.")
+            elif action == "reopen" and ticket.status != "open":
+                ticket.status = "open"
+                ticket.closed_by = None
+                ticket.closed_at = None
+                ticket.save(update_fields=["status", "closed_by", "closed_at"])
+                messages.success(request, f"Ticket {ticket.ticket_number} re-opened.")
+            elif is_edit:
+                messages.success(request, f"Ticket {ticket.ticket_number} updated.")
+            else:
+                messages.success(request, f"Ticket {ticket.ticket_number} created.")
+
+            return redirect(
+                reverse(
+                    "circuits_profiling:circuit_detail",
+                    kwargs={"circuit_type": circuit_type, "pk": circuit.pk},
+                )
+            )
+    else:
+        form = CircuitTicketForm(instance=ticket)
+
+    return render(
+        request,
+        "circuits_profiling/ticket_form.html",
+        {
+            "form": form,
+            "circuit": circuit,
+            "circuit_type": circuit_type,
+            "label": registry["label"],
+            "ticket": ticket,
+            "is_edit": is_edit,
+        },
+    )
+
+
+@login_required
+def circuit_ticket_create(request, circuit_type, pk):
+    registry = _get_registry_or_404(circuit_type)
+    circuit = get_object_or_404(registry["model"], pk=pk)
+    return _ticket_create_or_update(request, circuit_type, circuit)
+
+
+@login_required
+def circuit_ticket_update(request, circuit_type, pk, ticket_id):
+    registry = _get_registry_or_404(circuit_type)
+    circuit = get_object_or_404(registry["model"], pk=pk)
+    content_type = ContentType.objects.get_for_model(registry["model"])
+    ticket = get_object_or_404(
+        CircuitTicket,
+        pk=ticket_id,
+        content_type=content_type,
+        object_id=circuit.pk,
+    )
+    return _ticket_create_or_update(request, circuit_type, circuit, ticket=ticket)
+
+
+@login_required
+def ticket_list(request):
+    """Standalone ticket list/search page."""
+    search = request.GET.get("search", "").strip()
+    status_filter = request.GET.get("status", "").strip()
+
+    corporate_ct = ContentType.objects.get_for_model(CorporateCircuit)
+    transport_ct = ContentType.objects.get_for_model(TransportCircuit)
+
+    tickets = (
+        CircuitTicket.objects.all()
+        .select_related("created_by", "closed_by", "content_type")
+        .prefetch_related("attachments")
+    )
+
+    if status_filter in ("open", "closed"):
+        tickets = tickets.filter(status=status_filter)
+
+    if search:
+        ticket_q = (
+            Q(ticket_number__icontains=search)
+            | Q(description__icontains=search)
+            | Q(remarks__icontains=search)
+        )
+
+        corporate_ids = CorporateCircuit.objects.filter(
+            Q(company_name__icontains=search) | Q(circuit_id__icontains=search)
+        ).values_list("pk", flat=True)
+        transport_ids = TransportCircuit.objects.filter(
+            Q(company_name__icontains=search) | Q(circuit_id__icontains=search)
+        ).values_list("pk", flat=True)
+
+        circuit_q = Q()
+        if corporate_ids:
+            circuit_q |= Q(content_type=corporate_ct, object_id__in=corporate_ids)
+        if transport_ids:
+            circuit_q |= Q(content_type=transport_ct, object_id__in=transport_ids)
+
+        tickets = tickets.filter(ticket_q | circuit_q)
+
+    tickets = tickets.order_by("-created_at")
+
+    paginator = Paginator(tickets, ITEMS_PER_PAGE)
+    page_obj = paginator.get_page(request.GET.get("page"))
+    page_range = paginator.get_elided_page_range(
+        page_obj.number, on_each_side=1, on_ends=1
+    )
+
+    base_query = urlencode({"search": search, "status": status_filter})
+    if base_query:
+        base_query += "&"
+
+    return render(
+        request,
+        "circuits_profiling/ticket_list.html",
+        {
+            "page_obj": page_obj,
+            "page_range": page_range,
+            "search_query": search,
+            "selected_status": status_filter,
+            "base_query": base_query,
+            "current_type": "tickets",
+        },
+    )

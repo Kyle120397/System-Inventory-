@@ -1,123 +1,42 @@
+{% extends "core/base_app.html" %}
 {% load static %}
-<!DOCTYPE html>
-<html
-    lang="en"
-    data-theme="standard-light"
-    data-bs-theme="light"
-    data-theme-current="{{ user_theme|default:'standard-light' }}"
-    data-theme-save-url="{% url 'save_theme' %}"
->
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{% block title %}Technical Inventory{% endblock %}</title>
-
-    <script>
-    (function () {
-        const root = document.documentElement;
-        const allowed = ["standard-light", "modern-light", "dark", "cyber"];
-        const savedTheme = root.dataset.themeCurrent || "standard-light";
-        const theme = allowed.includes(savedTheme) ? savedTheme : "standard-light";
-        root.dataset.theme = theme;
-        root.dataset.bsTheme = (theme === "dark" || theme === "cyber") ? "dark" : "light";
-    })();
-    </script>
-
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
-    <link rel="stylesheet" href="{% static 'records/css/layout.css' %}?v=4">
-    <link rel="stylesheet" href="{% static 'records/css/components.css' %}?v=5">
-    <link rel="stylesheet" href="{% static 'records/css/themes/standard-light.css' %}?v=4">
-    <link rel="stylesheet" href="{% static 'records/css/themes/modern-light.css' %}?v=4">
-    <link rel="stylesheet" href="{% static 'records/css/themes/dark.css' %}?v=4">
-    <link rel="stylesheet" href="{% static 'records/css/themes/cyber.css' %}?v=4">
-    <link rel="stylesheet" href="{% static 'records/css/print.css' %}">
-    <link rel="stylesheet" href="{% static 'inventory/css/inventory.css' %}?v=1">
-    {% block extra_css %}{% endblock %}
-</head>
-<body>
-<div class="d-flex app-shell">
-    <aside class="sidebar d-flex flex-column" id="sidebar">
-        <div class="sidebar-header d-flex align-items-center justify-content-between p-3">
-            <span class="sidebar-title text-white fw-bold">Technical Inventory</span>
-            <button type="button" class="btn btn-sm btn-outline-light sidebar-toggle" id="sidebarToggle" title="Collapse sidebar" aria-label="Collapse or expand sidebar">
-                <i class="bi bi-list"></i>
-            </button>
-        </div>
-
-        <nav class="sidebar-nav" aria-label="Inventory navigation">
-            <a href="{% url 'inventory:dashboard' %}"
-               class="sidebar-link {% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}">
+{% block title %}Technical Inventory{% endblock %}
+{% block sidebar_title %}Technical Inventory{% endblock %}
+{% block sidebar_nav %}<a href="{% url 'inventory:dashboard' %}"
+               class="sidebar-link {% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}" title="Dashboard">
                 <i class="bi bi-speedometer2 sidebar-icon"></i>
                 <span class="sidebar-label">Dashboard</span>
             </a>
 
             <a href="{% url 'inventory:product_list' %}"
-               class="sidebar-link {% if request.resolver_match.url_name == 'product_list' or request.resolver_match.url_name == 'product_create' or request.resolver_match.url_name == 'product_update' or request.resolver_match.url_name == 'product_delete' %}active{% endif %}">
+               class="sidebar-link {% if request.resolver_match.url_name == 'product_list' or request.resolver_match.url_name == 'product_create' or request.resolver_match.url_name == 'product_update' or request.resolver_match.url_name == 'product_delete' %}active{% endif %}" title="Stockroom">
                 <i class="bi bi-box-seam sidebar-icon"></i>
                 <span class="sidebar-label">Stockroom</span>
             </a>
 
             <a href="{% url 'inventory:release_list' %}"
-               class="sidebar-link {% if request.resolver_match.url_name == 'release_list' or request.resolver_match.url_name == 'release_create' or request.resolver_match.url_name == 'release_update' %}active{% endif %}">
+               class="sidebar-link {% if request.resolver_match.url_name == 'release_list' or request.resolver_match.url_name == 'release_create' or request.resolver_match.url_name == 'release_update' %}active{% endif %}" title="Equipment Releases">
                 <i class="bi bi-box-arrow-up-right sidebar-icon"></i>
                 <span class="sidebar-label">Equipment Releases</span>
             </a>
 
             <a href="{% url 'inventory:collection_list' %}"
-               class="sidebar-link {% if request.resolver_match.url_name == 'collection_list' or request.resolver_match.url_name == 'collection_create' or request.resolver_match.url_name == 'collection_update' %}active{% endif %}">
+               class="sidebar-link {% if request.resolver_match.url_name == 'collection_list' or request.resolver_match.url_name == 'collection_create' or request.resolver_match.url_name == 'collection_update' %}active{% endif %}" title="Collections">
                 <i class="bi bi-cash-stack sidebar-icon"></i>
                 <span class="sidebar-label">Collections</span>
             </a>
 
             <a href="{% url 'inventory:reports' %}"
-               class="sidebar-link {% if request.resolver_match.url_name == 'reports' %}active{% endif %}">
+               class="sidebar-link {% if request.resolver_match.url_name == 'reports' %}active{% endif %}" title="Reports">
                 <i class="bi bi-file-earmark-bar-graph sidebar-icon"></i>
                 <span class="sidebar-label">Reports</span>
             </a>
 
             <div class="sidebar-divider"></div>
 
-            <a href="/records/" class="sidebar-link">
+            <a href="{% url 'dashboard' %}" class="sidebar-link" title="Back to Records">
                 <i class="bi bi-arrow-left-circle sidebar-icon"></i>
                 <span class="sidebar-label">Back to Records</span>
-            </a>
-
-            <a href="/" class="sidebar-link">
-                <i class="bi bi-grid-1x2 sidebar-icon"></i>
-                <span class="sidebar-label">Operations Portal</span>
-            </a>
-        </nav>
-
-        <div class="user-info p-3">
-            <small class="sidebar-user-muted">Logged in as</small>
-            <div class="sidebar-user-name mb-2">{{ request.user.username }}</div>
-            <form method="POST" action="/records/logout/">
-                {% csrf_token %}
-                <button type="submit" class="btn btn-outline-light btn-sm w-100 logout-button">
-                    <i class="bi bi-box-arrow-right sidebar-icon"></i>
-                    <span class="sidebar-label">Logout</span>
-                </button>
-            </form>
-        </div>
-    </aside>
-
-    <main class="content">
-        {% if messages %}
-            {% for message in messages %}
-                <div class="alert alert-{{ message.tags }} alert-dismissible fade show mb-3">
-                    {{ message }}
-                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-                </div>
-            {% endfor %}
-        {% endif %}
-        {% block content %}{% endblock %}
-    </main>
-</div>
-
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"></script>
-<script src="{% static 'records/js/theme.js' %}?v=4"></script>
-<script src="{% static 'records/js/sidebar.js' %}?v=5"></script>
-{% block extra_js %}{% endblock %}
-</body>
-</html>
+            </a>{% endblock %}
+{% block module_css %}<link rel="stylesheet" href="{% static 'inventory/css/inventory.css' %}">{% endblock %}
+{% block module_js %}{% endblock %}

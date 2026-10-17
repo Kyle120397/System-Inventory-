@@ -4,7 +4,7 @@
 {% block title %}{{ circuit.company_name }} | Circuit Profiling{% endblock %}
 
 {% block extra_css %}
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<link rel="stylesheet" href="{% static 'core/vendor/leaflet/leaflet.css' %}" />
 <link rel="stylesheet" href="{% static 'circuits_profiling/css/circuit_detail.css' %}">
 {% endblock %}
 
@@ -317,6 +317,6 @@
 {{ locals|json_script:"local-choices" }}
 {{ status_choices|json_script:"status-choices" }}
 {{ map_data|json_script:"map-data" }}
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="{% static 'core/vendor/leaflet/leaflet.js' %}"></script>
 <script src="{% static 'circuits_profiling/js/circuit_detail.js' %}"></script>
 {% endblock %}

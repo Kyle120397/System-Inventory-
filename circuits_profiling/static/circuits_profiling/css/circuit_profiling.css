@@ -1,10 +1,10 @@
 /* Force the entire layout to take full width */
-.app-shell, 
-.content, 
-.card, 
-.edit-card, 
-.card-body, 
-form, 
+.app-shell,
+.content,
+.card,
+.edit-card,
+.card-body,
+form,
 .row {
     width: 100% !important;
     max-width: 100% !important;

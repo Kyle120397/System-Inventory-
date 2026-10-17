@@ -1,7 +1,7 @@
 {% extends "records/base.html" %}
 
 {% block title %}
-Reactivation | Activation Records
+Reactivation | {{ portal_name }}
 {% endblock %}
 
 {% block content %}
@@ -257,6 +257,6 @@ Reactivation | Activation Records
     </div>
 </div>
 
-{% include "records/_pagination.html" %}
+{% include "core/_pagination.html" %}
 
 {% endblock %}

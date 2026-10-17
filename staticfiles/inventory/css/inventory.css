@@ -1,0 +1,159 @@
+.page-title-row {
+    display: flex;
+    align-items: end;
+    justify-content: space-between;
+    gap: 1rem;
+    flex-wrap: wrap;
+    margin-bottom: 1.5rem;
+}
+
+.sidebar-divider {
+    height: 1px;
+    background: rgba(255,255,255,.14);
+    margin: .75rem 1rem;
+}
+
+.inventory-note {
+    padding: .85rem 1rem;
+    border: 1px solid var(--card-border);
+    border-left: 4px solid var(--accent);
+    border-radius: .6rem;
+    background: var(--card-bg);
+    color: var(--text);
+}
+
+.section-caption,
+.report-title {
+    text-align: center;
+    font-weight: 800;
+    letter-spacing: .03em;
+    margin: .5rem 0;
+}
+
+.report-reminder {
+    background: #111;
+    color: #fff;
+    text-align: center;
+    font-weight: 700;
+    padding: .35rem .75rem;
+    margin-bottom: .15rem;
+}
+
+.summary-grid {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(130px, 1fr));
+    gap: 1px;
+    background: var(--card-border);
+    border: 1px solid var(--card-border);
+}
+
+.activity-card {
+    min-height: 100px;
+    background: var(--card-bg);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    padding: 1rem .6rem;
+}
+
+.activity-card::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto 0;
+    height: 8px;
+    background: var(--accent);
+}
+
+.activity-card.installation::before { background: #2f7d20; }
+.activity-card.pullout::before { background: #a50000; }
+.activity-card.changed::before { background: #c66b00; }
+.activity-card.activation::before { background: #1559c9; }
+.activity-card.total::before { background: #3d1a74; }
+
+.activity-card span {
+    font-size: .78rem;
+    font-weight: 800;
+    text-align: center;
+}
+
+.activity-card strong {
+    font-size: 2.6rem;
+    line-height: 1.1;
+    margin-top: .5rem;
+}
+
+.mini-stat {
+    height: 100%;
+    border: 1px solid var(--card-border);
+    background: var(--card-bg);
+    border-radius: .65rem;
+    padding: .9rem 1rem;
+    box-shadow: var(--card-shadow);
+}
+
+.mini-stat span {
+    display: block;
+    color: var(--muted);
+    text-transform: uppercase;
+    font-size: .75rem;
+    margin-bottom: .25rem;
+}
+
+.mini-stat strong { font-size: 1.55rem; }
+.form-card { max-width: 1180px; }
+
+.status-pill {
+    display: inline-block;
+    white-space: nowrap;
+    padding: .28rem .55rem;
+    border-radius: 999px;
+    font-size: .72rem;
+    font-weight: 800;
+}
+
+.status-installed { background: rgba(25,135,84,.15); color: #198754; }
+.status-pending { background: rgba(255,193,7,.2); color: #8a6300; }
+.status-reschedule { background: rgba(13,110,253,.14); color: #0d6efd; }
+.status-modem_replacement { background: rgba(220,53,69,.14); color: #b02a37; }
+.status-returned { background: rgba(111,66,193,.15); color: #6f42c1; }
+.collection-pending { background: rgba(255,193,7,.2); color: #a16a00; }
+.collection-received { background: rgba(13,110,253,.14); color: #0d6efd; }
+.collection-remitted { background: rgba(25,135,84,.15); color: #198754; }
+
+
+.inventory-wide-table {
+    min-width: 1350px;
+}
+
+.report-table {
+    font-size: .8rem;
+}
+.report-table thead th {
+    text-align: center;
+    vertical-align: middle;
+    background: rgba(160, 70, 100, .12);
+}
+
+@media (max-width: 1050px) {
+    .summary-grid { grid-template-columns: repeat(2, minmax(150px, 1fr)); }
+    .activity-card.total { grid-column: 1 / -1; }
+}
+
+@media (max-width: 600px) {
+    .summary-grid { grid-template-columns: 1fr; }
+    .activity-card.total { grid-column: auto; }
+    .activity-card { min-height: 82px; }
+    .activity-card strong { font-size: 2rem; }
+}
+
+@media print {
+    .sidebar, .print-hide, .alert { display: none !important; }
+    .content { margin: 0 !important; padding: 0 !important; width: 100% !important; }
+    .summary-grid { grid-template-columns: repeat(5, 1fr); }
+    .activity-card { min-height: 70px; }
+    .activity-card strong { font-size: 1.8rem; }
+    .report-reminder { color: #000; background: #fff; border: 1px solid #000; }
+    .report-table { font-size: 9px; }
+}

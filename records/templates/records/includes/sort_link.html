@@ -1,0 +1,4 @@
+<a class="text-body text-decoration-none"
+   href="?search={{ selected_search|urlencode }}&start_date={{ selected_start_date|default:''|urlencode }}&end_date={{ selected_end_date|default:''|urlencode }}&local={{ selected_local|urlencode }}&sort={{ sort_key }}&direction={% if selected_sort == sort_key and selected_direction == 'asc' %}desc{% else %}asc{% endif %}{% if print_all %}&all=1{% endif %}">
+    {{ sort_label }}{% if selected_sort == sort_key %}{% if selected_direction == 'asc' %} ▲{% else %} ▼{% endif %}{% endif %}
+</a>

@@ -38,7 +38,7 @@ document.addEventListener("DOMContentLoaded", function () {
     searchInput.addEventListener('input', function() {
         clearTimeout(searchTimeout);
         const query = this.value.trim();
-        
+
         if (query.length < 3) {
             searchResults.style.display = 'none';
             return;
@@ -56,19 +56,19 @@ document.addEventListener("DOMContentLoaded", function () {
                             li.className = 'list-group-item list-group-item-action';
                             li.style.cursor = 'pointer';
                             li.textContent = item.display_name;
-                            
+
                             li.addEventListener('click', () => {
                                 const lat = parseFloat(item.lat);
                                 const lon = parseFloat(item.lon);
-                                
+
                                 map.setView([lat, lon], 16);
                                 if (window.currentMarker) map.removeLayer(window.currentMarker);
-                                
+
                                 window.currentMarker = L.marker([lat, lon], {draggable: true}).addTo(map)
                                     .bindPopup(item.display_name).openPopup();
-                                
+
                                 updateLocationField(lat, lon);
-                                
+
                                 window.currentMarker.on('dragend', function(event) {
                                     var position = event.target.getLatLng();
                                     updateLocationField(position.lat, position.lng);
@@ -85,7 +85,7 @@ document.addEventListener("DOMContentLoaded", function () {
                     }
                 })
                 .catch(error => console.error('Error fetching search results:', error));
-        }, 600); 
+        }, 600);
     });
 
     // Hide search results when clicking outside
@@ -113,7 +113,7 @@ document.addEventListener("DOMContentLoaded", function () {
         window.currentMarker = L.marker(e.latlng, {draggable: true}).addTo(map)
             .bindPopup("You are here").openPopup();
         updateLocationField(e.latlng.lat, e.latlng.lng);
-        
+
         window.currentMarker.on('dragend', function(event) {
             var position = event.target.getLatLng();
             updateLocationField(position.lat, position.lng);
@@ -126,7 +126,7 @@ document.addEventListener("DOMContentLoaded", function () {
         var lng = e.latlng.lng;
 
         if (window.currentMarker) map.removeLayer(window.currentMarker);
-        
+
         window.currentMarker = L.marker([lat, lng], {draggable: true}).addTo(map)
             .bindPopup("Location pinned").openPopup();
 
