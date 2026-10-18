@@ -16,6 +16,7 @@ class CorporateCircuitForm(forms.ModelForm):
             "powermeter_tx",
             "bandwidth",
             "location_link",
+            "remarks",
         ]
         widgets = {
             "company_name": forms.TextInput(
@@ -44,6 +45,13 @@ class CorporateCircuitForm(forms.ModelForm):
                     "placeholder": "https://maps.google.com/...",
                 }
             ),
+            "remarks": forms.Textarea(
+                attrs={
+                    "class": "form-control",
+                    "rows": 4,
+                    "placeholder": "Add any additional remarks or notes about this circuit...",
+                }
+            ),
         }
 
     def clean_company_name(self):
@@ -65,6 +73,7 @@ class TransportCircuitForm(forms.ModelForm):
             "powermeter_tx",
             "powermeter_rx",
             "location_link",
+            "remarks",
         ]
         widgets = {
             "company_name": forms.TextInput(
@@ -88,6 +97,13 @@ class TransportCircuitForm(forms.ModelForm):
                 attrs={
                     "class": "form-control",
                     "placeholder": "https://maps.google.com/...",
+                }
+            ),
+            "remarks": forms.Textarea(
+                attrs={
+                    "class": "form-control",
+                    "rows": 4,
+                    "placeholder": "Add any additional remarks or notes about this circuit...",
                 }
             ),
         }

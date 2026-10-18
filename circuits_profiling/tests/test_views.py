@@ -72,6 +72,16 @@ class CircuitViewPackageTests(TestCase):
         )
         self.assertEqual(search.json()["results"][0]["id"], self.transport.pk)
 
+    def test_remarks_inline_edit_updates_circuit(self):
+        response = self.web.post(
+            self.url("circuit_field_update"),
+            {"field": "remarks", "value": "Line one\nLine two"},
+        )
+        self.assertEqual(response.status_code, 200)
+        self.corporate.refresh_from_db()
+        self.assertEqual(self.corporate.remarks, "Line one\nLine two")
+        self.assertIn("Line one", response.json()["display"])
+
     def test_attachment_upload_download_and_delete_survive_view_split(self):
         response = self.web.post(
             self.url("circuit_attachment_upload"),

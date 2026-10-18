@@ -149,6 +149,24 @@
 
             <section class="cd-card">
                 <div class="cd-card-head">
+                    <h5><i class="bi bi-sticky"></i> Remarks</h5>
+                    <span class="cd-card-hint">Click <i class="bi bi-pencil"></i> to add or edit notes</span>
+                </div>
+
+                <div class="cd-list">
+                    <div class="cd-field" data-field="remarks" data-type="textarea" data-placeholder="Add any additional remarks or notes about this circuit..." data-value="{{ circuit.remarks|default:'' }}">
+                        <div class="cd-field-body">
+                            <div class="cd-field-value cd-remarks" data-role="display">
+                                {% if circuit.remarks %}{{ circuit.remarks|linebreaksbr }}{% else %}<span class="cd-empty">No remarks yet.</span>{% endif %}
+                            </div>
+                            <button type="button" class="cd-edit-btn" data-role="edit" title="Edit remarks" aria-label="Edit remarks"><i class="bi bi-pencil"></i></button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="cd-card">
+                <div class="cd-card-head">
                     <h5><i class="bi bi-paperclip"></i> Attachments</h5>
                     <span class="cd-card-hint">Up to 10 files</span>
                 </div>

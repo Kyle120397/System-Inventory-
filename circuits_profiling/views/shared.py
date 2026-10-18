@@ -53,6 +53,7 @@ CSV_COLUMN_MAP = {
     "powermeter_rx": "Power meter RX",
     "bandwidth": "Bandwidth",
     "location_link": "Location Link",
+    "remarks": "Remarks",
 }
 
 INLINE_EDITABLE_FIELDS = {
@@ -65,6 +66,7 @@ INLINE_EDITABLE_FIELDS = {
     "powermeter_tx",
     "location_link",
     "bandwidth",
+    "remarks",
 }
 
 MAX_ATTACHMENTS = 10

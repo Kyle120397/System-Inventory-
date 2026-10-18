@@ -47,6 +47,11 @@ class BaseCircuit(models.Model):
     powermeter_tx = models.CharField(max_length=50, blank=True, null=True)
     powermeter_rx = models.CharField(max_length=50, blank=True, null=True)
     bandwidth = models.CharField(max_length=100, blank=True, null=True)
+    remarks = models.TextField(
+        blank=True,
+        null=True,
+        help_text="Additional notes or remarks about this circuit.",
+    )
 
     class Meta:
         abstract = True

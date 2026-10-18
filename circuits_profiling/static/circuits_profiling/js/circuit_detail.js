@@ -90,6 +90,12 @@
                 });
             }
             input.value = current;
+        } else if (type === "textarea") {
+            input = document.createElement("textarea");
+            input.className = "form-control";
+            input.rows = 4;
+            input.value = current;
+            if (fieldEl.dataset.placeholder) input.placeholder = fieldEl.dataset.placeholder;
         } else {
             input = document.createElement("input");
             input.type = type === "date" ? "date" : "text";
@@ -115,7 +121,12 @@
         }
 
         if (data.display) {
-            display.textContent = data.display;
+            if (fieldEl.dataset.field === "remarks") {
+                display.style.whiteSpace = "pre-wrap";
+                display.textContent = data.display;
+            } else {
+                display.textContent = data.display;
+            }
             return;
         }
 
@@ -210,8 +221,16 @@
         cancelBtn.addEventListener("click", function () { closeEdit(fieldEl); });
         input.addEventListener("keydown", function (e) {
             if (e.key === "Enter") {
-                e.preventDefault();
-                commit();
+                if (fieldEl.dataset.type === "textarea") {
+                    if (e.ctrlKey || e.metaKey) {
+                        e.preventDefault();
+                        commit();
+                    }
+                    // otherwise allow newline insertion
+                } else {
+                    e.preventDefault();
+                    commit();
+                }
             } else if (e.key === "Escape") {
                 closeEdit(fieldEl);
             }
