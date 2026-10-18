@@ -140,6 +140,15 @@
     margin-bottom: 0;
 }
 
+.cd-related-card {
+    border: 2px solid rgba(var(--bs-primary-rgb), 0.35);
+    background: linear-gradient(135deg, rgba(var(--bs-primary-rgb), 0.08), rgba(var(--bs-primary-rgb), 0.02) 60%);
+}
+
+.cd-related-card .cd-card-head h5 {
+    color: var(--bs-primary);
+}
+
 .cd-card-head {
     display: flex;
     align-items: center;

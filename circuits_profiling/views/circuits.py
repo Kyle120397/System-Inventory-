@@ -17,6 +17,7 @@ from ..models import (
     STATUS_CHOICES,
     CircuitAttachment,
     CircuitRelatedLink,
+    CircuitTicket,
 )
 from .shared import (
     _get_registry_or_404,
@@ -291,6 +292,54 @@ def circuit_detail(request, circuit_type, pk):
             ),
         },
     )
+
+
+@login_required
+def circuit_tickets_json(request, circuit_type, pk):
+    """Return every ticket for a circuit as JSON (used by the mainpage modal)."""
+    registry = _get_registry_or_404(circuit_type)
+    circuit = get_object_or_404(registry["model"], pk=pk)
+    content_type = ContentType.objects.get_for_model(registry["model"])
+    tickets = (
+        CircuitTicket.objects.filter(content_type=content_type, object_id=circuit.pk)
+        .select_related("created_by", "closed_by")
+        .prefetch_related("attachments")
+        .order_by("-created_at")
+    )
+    data = []
+    for ticket in tickets:
+        data.append(
+            {
+                "id": ticket.pk,
+                "ticket_number": ticket.ticket_number,
+                "description": ticket.description,
+                "remarks": ticket.remarks,
+                "status": ticket.status,
+                "status_display": ticket.get_status_display(),
+                "created_by": ticket.created_by.username if ticket.created_by else "Unknown",
+                "created_at": ticket.created_at.strftime("%b %d, %Y %H:%M"),
+                "downtime_start": (
+                    ticket.downtime_start.strftime("%b %d, %Y %H:%M")
+                    if ticket.downtime_start
+                    else None
+                ),
+                "downtime_end": (
+                    ticket.downtime_end.strftime("%b %d, %Y %H:%M")
+                    if ticket.downtime_end
+                    else None
+                ),
+                "attachment_count": ticket.attachments.count(),
+                "url": reverse(
+                    "circuits_profiling:circuit_ticket_update",
+                    kwargs={
+                        "circuit_type": circuit_type,
+                        "pk": circuit.pk,
+                        "ticket_id": ticket.pk,
+                    },
+                ),
+            }
+        )
+    return JsonResponse({"circuit": {"id": circuit.pk, "company_name": circuit.company_name, "circuit_id": circuit.circuit_id, "type": circuit_type}, "tickets": data})
 
 
 @login_required

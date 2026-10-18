@@ -13,7 +13,7 @@ from django.utils import timezone
 from ..forms import CircuitTicketForm
 from ..models import CircuitTicket, CorporateCircuit, TransportCircuit
 from .attachments import _save_ticket_attachments
-from .shared import _get_registry_or_404, ITEMS_PER_PAGE
+from .shared import _get_registry_or_404, CIRCUIT_REGISTRY, DEFAULT_TYPE, ITEMS_PER_PAGE
 
 
 def _parse_downtime_datetime(request, prefix):
@@ -192,5 +192,74 @@ def ticket_list(request):
             "selected_status": status_filter,
             "base_query": base_query,
             "current_type": "tickets",
+        },
+    )
+
+
+@login_required
+def ticket_create(request):
+    """Create a ticket from the ticket list by choosing a circuit in the form."""
+    is_edit = False
+
+    if request.method == "POST":
+        circuit_type = request.POST.get("circuit_type", "").strip()
+        circuit_id = request.POST.get("circuit_id", "").strip()
+        registry = _get_registry_or_404(circuit_type) if circuit_type else None
+        circuit = None
+        if registry and circuit_id:
+            circuit = get_object_or_404(registry["model"], pk=circuit_id)
+
+        form = CircuitTicketForm(request.POST)
+
+        downtime_start = None
+        downtime_end = None
+        try:
+            downtime_start = _parse_downtime_datetime(request, "downtime_start")
+            downtime_end = _parse_downtime_datetime(request, "downtime_end")
+        except ValueError as exc:
+            form.add_error(None, str(exc))
+
+        if not circuit:
+            form.add_error(None, "Please select a circuit.")
+
+        if downtime_start and downtime_end and downtime_end <= downtime_start:
+            form.add_error(None, "Downtime end must be after the downtime start.")
+
+        if form.is_valid():
+            ticket = form.save(commit=False)
+            ticket.content_object = circuit
+            ticket.downtime_start = downtime_start
+            ticket.downtime_end = downtime_end
+            ticket.created_by = request.user
+            ticket.save()
+
+            if not ticket.ticket_number:
+                ticket.ticket_number = f"TICK-{ticket.pk:06d}"
+                ticket.save(update_fields=["ticket_number"])
+
+            _save_ticket_attachments(ticket, request)
+            messages.success(request, f"Ticket {ticket.ticket_number} created.")
+            return redirect(reverse("circuits_profiling:ticket_list"))
+    else:
+        form = CircuitTicketForm()
+        circuit_type = ""
+        circuit_id = ""
+
+    corporate_circuits = CorporateCircuit.objects.order_by("company_name", "circuit_id")
+    transport_circuits = TransportCircuit.objects.order_by("company_name", "circuit_id")
+
+    return render(
+        request,
+        "circuits_profiling/ticket_form.html",
+        {
+            "form": form,
+            "circuit": None,
+            "circuit_type": circuit_type,
+            "circuit_id": circuit_id,
+            "label": "Circuit",
+            "ticket": None,
+            "is_edit": is_edit,
+            "corporate_circuits": corporate_circuits,
+            "transport_circuits": transport_circuits,
         },
     )

@@ -116,6 +116,61 @@ class CircuitViewPackageTests(TestCase):
         self.assertEqual(response.status_code, 302)
         self.assertTrue(CorporateCircuit.objects.filter(circuit_id="IMP-1").exists())
 
+    def test_ticket_list_has_add_ticket_link(self):
+        response = self.web.get(reverse("circuits_profiling:ticket_list"))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, reverse("circuits_profiling:ticket_create"))
+
+    def test_ticket_create_from_list_creates_ticket(self):
+        response = self.web.post(
+            reverse("circuits_profiling:ticket_create"),
+            {
+                "circuit_type": "corporate",
+                "circuit_id": str(self.corporate.pk),
+                "description": "List-created ticket",
+                "remarks": "From ticket list",
+            },
+        )
+        self.assertEqual(response.status_code, 302)
+        ticket = CircuitTicket.objects.get()
+        self.assertEqual(ticket.content_object, self.corporate)
+        self.assertEqual(ticket.created_by, self.user)
+
+    def test_circuit_tickets_json_returns_tickets_for_circuit(self):
+        ticket = CircuitTicket.objects.create(
+            content_object=self.corporate,
+            description="Outage",
+            ticket_number="TICK-000001",
+        )
+        expected_url = reverse(
+            "circuits_profiling:circuit_ticket_update",
+            args=["corporate", self.corporate.pk, ticket.pk],
+        )
+        response = self.web.get(
+            reverse(
+                "circuits_profiling:circuit_tickets_json",
+                args=["corporate", self.corporate.pk],
+            )
+        )
+        self.assertEqual(response.status_code, 200)
+        data = response.json()
+        self.assertEqual(data["circuit"]["id"], self.corporate.pk)
+        self.assertEqual(len(data["tickets"]), 1)
+        self.assertEqual(data["tickets"][0]["id"], ticket.pk)
+        self.assertEqual(data["tickets"][0]["url"], expected_url)
+
+    def test_circuit_detail_shows_total_tickets_and_see_all_modal(self):
+        CircuitTicket.objects.create(
+            content_object=self.corporate,
+            description="Outage",
+            ticket_number="TICK-000001",
+        )
+        response = self.web.get(self.url("circuit_detail"))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "1 ticket")
+        self.assertContains(response, "ticketsModal")
+        self.assertContains(response, "See all tickets")
+
     def test_delete_keeps_the_existing_model_permission_check(self):
         self.assertEqual(self.web.post(self.url("circuit_delete")).status_code, 403)
         self.assertTrue(CorporateCircuit.objects.filter(pk=self.corporate.pk).exists())

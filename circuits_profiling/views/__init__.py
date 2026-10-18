@@ -10,13 +10,14 @@ from .circuits import (
     circuit_related_link_delete,
     circuit_delete,
     corporate_circuit_id_generate,
+    circuit_tickets_json,
 )
 from .attachments import (
     circuit_attachment_upload,
     circuit_attachment_delete,
     circuit_ticket_attachment_delete,
 )
-from .tickets import circuit_ticket_create, circuit_ticket_update, ticket_list
+from .tickets import circuit_ticket_create, circuit_ticket_update, ticket_list, ticket_create
 from .imports import circuit_import
 
 __all__ = [
@@ -35,5 +36,7 @@ __all__ = [
     "circuit_ticket_create",
     "circuit_ticket_update",
     "ticket_list",
+    "ticket_create",
     "circuit_import",
+    "circuit_tickets_json",
 ]

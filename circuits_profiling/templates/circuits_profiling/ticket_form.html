@@ -10,7 +10,11 @@
         {% if is_edit %}Edit Ticket {{ ticket.ticket_number }}{% else %}Add Ticket{% endif %}
     </h2>
     <p class="mb-0">
-        {{ label }} circuit: <strong>{{ circuit.company_name }}</strong> — {{ circuit.circuit_id }}
+        {% if circuit %}
+            {{ label }} circuit: <strong>{{ circuit.company_name }}</strong> — {{ circuit.circuit_id }}
+        {% else %}
+            Select a circuit below to create a ticket
+        {% endif %}
     </p>
 </div>
 
@@ -25,6 +29,31 @@
                     {% for error in form.non_field_errors %}
                     <div class="alert alert-danger small">{{ error }}</div>
                     {% endfor %}
+                </div>
+                {% endif %}
+
+                {% if not circuit %}
+                <div class="col-12">
+                    <label class="form-label text-muted small uppercase">Circuit</label>
+                    <select name="circuit_id" class="form-select" required>
+                        <option value="">— Select a circuit —</option>
+                        <optgroup label="Corporate Circuits">
+                            {% for c in corporate_circuits %}
+                            <option value="{{ c.pk }}" data-type="corporate" {% if circuit_id == c.pk|stringformat:"s" %}selected{% endif %}>
+                                {{ c.company_name }} — {{ c.circuit_id }}
+                            </option>
+                            {% endfor %}
+                        </optgroup>
+                        <optgroup label="Transport Circuits">
+                            {% for c in transport_circuits %}
+                            <option value="{{ c.pk }}" data-type="transport" {% if circuit_id == c.pk|stringformat:"s" %}selected{% endif %}>
+                                {{ c.company_name }} — {{ c.circuit_id }}
+                            </option>
+                            {% endfor %}
+                        </optgroup>
+                    </select>
+                    <input type="hidden" name="circuit_type" id="circuitTypeInput" value="{{ circuit_type }}">
+                    <small class="text-muted">Choose the circuit this ticket belongs to.</small>
                 </div>
                 {% endif %}
 
@@ -140,9 +169,15 @@
                     {% endif %}
                 {% endif %}
 
+                {% if circuit %}
                 <a href="{% url 'circuits_profiling:circuit_detail' circuit_type circuit.pk %}" class="btn btn-outline-secondary">
                     <i class="bi bi-x-circle me-1"></i> Cancel
                 </a>
+                {% else %}
+                <a href="{% url 'circuits_profiling:ticket_list' %}" class="btn btn-outline-secondary">
+                    <i class="bi bi-x-circle me-1"></i> Cancel
+                </a>
+                {% endif %}
             </div>
         </form>
     </div>
@@ -153,6 +188,15 @@
 <script>
 (function () {
     "use strict";
+    var circuitSelect = document.querySelector('select[name="circuit_id"]');
+    var circuitTypeInput = document.getElementById("circuitTypeInput");
+    if (circuitSelect && circuitTypeInput) {
+        circuitSelect.addEventListener("change", function () {
+            var option = circuitSelect.options[circuitSelect.selectedIndex];
+            circuitTypeInput.value = option.dataset.type || "";
+        });
+    }
+
     var pasteArea = document.getElementById("screenshotPasteArea");
     var previewList = document.getElementById("screenshotPreviewList");
     var form = document.getElementById("ticketForm");

@@ -26,6 +26,7 @@
             <div class="cd-eyebrow">
                 <span class="cd-badge">{{ label }}</span>
                 <span data-bind="circuit_id">{{ circuit.circuit_id }}</span>
+                <span class="badge bg-primary ms-2"><i class="bi bi-ticket-detailed me-1"></i>{{ ticket_page_obj.paginator.count }} ticket{{ ticket_page_obj.paginator.count|pluralize }}</span>
             </div>
             <h2 data-bind="company_name">{{ circuit.company_name }}</h2>
             <p class="cd-sub">Activated <span data-bind="activation_date">{{ circuit.activation_date|date:"M d, Y" }}</span></p>
@@ -175,32 +176,17 @@
 
             <section class="cd-card">
                 <div class="cd-card-head">
-                    <h5><i class="bi bi-link-45deg"></i> Related Circuits</h5>
-                    <span class="cd-card-hint">{{ opposite_label }} only</span>
-                </div>
-
-                <div class="cd-list" id="relatedLinkList">
-                    {% for rl in related_links %}
-                    <div class="cd-attachment-item" data-link-id="{{ rl.link_id }}">
-                        <a class="cd-file-link" href="{{ rl.url }}">
-                            <i class="bi {% if rl.type == 'corporate' %}bi-building{% else %}bi-truck{% endif %}"></i>
-                            <span class="badge bg-info text-dark me-1">{{ rl.label }}</span>
-                            {{ rl.circuit.company_name }} — {{ rl.circuit.circuit_id }}
-                        </a>
-                        <button type="button" class="cd-icon-btn cd-cancel" data-role="related-link-delete" title="Remove related circuit" aria-label="Remove related circuit"><i class="bi bi-trash"></i></button>
-                    </div>
-                    {% empty %}
-                    <p class="cd-empty">No related circuits yet.</p>
-                    {% endfor %}
-                </div>
-            </section>
-
-            <section class="cd-card">
-                <div class="cd-card-head">
                     <h5><i class="bi bi-ticket-detailed"></i> Tickets</h5>
-                    <a href="{% url 'circuits_profiling:circuit_ticket_create' circuit_type circuit.pk %}" class="btn btn-sm btn-primary">
-                        <i class="bi bi-plus-circle me-1"></i> Add Ticket
-                    </a>
+                    <div class="d-flex gap-2">
+                        {% if ticket_page_obj.paginator.count > 0 %}
+                        <button type="button" class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#ticketsModal">
+                            <i class="bi bi-eye me-1"></i> See all tickets
+                        </button>
+                        {% endif %}
+                        <a href="{% url 'circuits_profiling:circuit_ticket_create' circuit_type circuit.pk %}" class="btn btn-sm btn-primary">
+                            <i class="bi bi-plus-circle me-1"></i> Add Ticket
+                        </a>
+                    </div>
                 </div>
 
                 <div class="cd-list" id="ticketList">
@@ -266,6 +252,28 @@
         </div>
 
         <aside class="cd-col">
+            <section class="cd-card cd-related-card">
+                <div class="cd-card-head">
+                    <h5><i class="bi bi-link-45deg"></i> Related Circuits</h5>
+                    <span class="cd-card-hint">{{ opposite_label }} only</span>
+                </div>
+
+                <div class="cd-list" id="relatedLinkList">
+                    {% for rl in related_links %}
+                    <div class="cd-attachment-item" data-link-id="{{ rl.link_id }}">
+                        <a class="cd-file-link" href="{{ rl.url }}">
+                            <i class="bi {% if rl.type == 'corporate' %}bi-building{% else %}bi-truck{% endif %}"></i>
+                            <span class="badge bg-info text-dark me-1">{{ rl.label }}</span>
+                            {{ rl.circuit.company_name }} — {{ rl.circuit.circuit_id }}
+                        </a>
+                        <button type="button" class="cd-icon-btn cd-cancel" data-role="related-link-delete" title="Remove related circuit" aria-label="Remove related circuit"><i class="bi bi-trash"></i></button>
+                    </div>
+                    {% empty %}
+                    <p class="cd-empty">No related circuits yet.</p>
+                    {% endfor %}
+                </div>
+            </section>
+
             <section class="cd-card cd-map-card" id="mapCard">
                 <div class="cd-card-head">
                     <h5><i class="bi bi-geo-alt-fill"></i> Location</h5>
@@ -311,6 +319,33 @@
 
     <div class="cd-toast" id="cdToast" role="status" aria-live="polite"></div>
 </div>
+
+<div class="modal fade" id="ticketsModal" tabindex="-1" aria-labelledby="ticketsModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="ticketsModalLabel"><i class="bi bi-ticket-detailed me-2"></i>All Tickets</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <p class="text-muted small" id="ticketsModalSubtitle">{{ circuit.company_name }} — {{ circuit.circuit_id }}</p>
+                <div id="ticketsModalList" class="list-group">
+                    <div class="text-center py-4 text-muted">
+                        <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
+                        Loading tickets...
+                    </div>
+                </div>
+                <div id="ticketsModalEmpty" class="text-center py-4 text-muted" hidden>No tickets found.</div>
+            </div>
+            <div class="modal-footer">
+                <a href="{% url 'circuits_profiling:circuit_ticket_create' circuit_type circuit.pk %}" class="btn btn-primary btn-sm">
+                    <i class="bi bi-plus-circle me-1"></i> Add Ticket
+                </a>
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
 {% endblock %}
 
 {% block extra_js %}
@@ -319,4 +354,70 @@
 {{ map_data|json_script:"map-data" }}
 <script src="{% static 'core/vendor/leaflet/leaflet.js' %}"></script>
 <script src="{% static 'circuits_profiling/js/circuit_detail.js' %}"></script>
+<script>
+(function () {
+    "use strict";
+    var ticketsModal = document.getElementById("ticketsModal");
+    if (!ticketsModal) return;
+
+    // Move the modal to <body> so its backdrop is not trapped inside the
+    // .content stacking context (which has z-index: 1 and would sit below
+    // the backdrop appended to body by Bootstrap).
+    document.body.appendChild(ticketsModal);
+
+    var ticketsModalList = document.getElementById("ticketsModalList");
+    var ticketsModalEmpty = document.getElementById("ticketsModalEmpty");
+    var ticketsJsonUrl = "{% url 'circuits_profiling:circuit_tickets_json' circuit_type circuit.pk %}";
+
+    function formatDowntime(ticket) {
+        if (!ticket.downtime_start) return "";
+        var text = "<i class=\"bi bi-clock\"></i> " + ticket.downtime_start;
+        if (ticket.downtime_end) text += " - " + ticket.downtime_end;
+        return "<span class=\"mx-1\">·</span>" + text;
+    }
+
+    function renderTicketItem(ticket) {
+        var badgeClass = ticket.status === "open" ? "bg-success" : "bg-secondary";
+        var attachments = ticket.attachment_count
+            ? "<span class=\"mx-1\">·</span><i class=\"bi bi-paperclip\"></i> " + ticket.attachment_count
+            : "";
+        return (
+            '<a href="' + ticket.url + '" class="list-group-item list-group-item-action">' +
+                '<div class="d-flex w-100 justify-content-between align-items-start">' +
+                    '<h6 class="mb-1">' +
+                        '<span class="fw-bold">' + ticket.ticket_number + '</span> ' +
+                        '<span class="badge ' + badgeClass + '">' + ticket.status_display + '</span>' +
+                    '</h6>' +
+                    '<small class="text-muted">' + ticket.created_at + '</small>' +
+                '</div>' +
+                '<p class="mb-1 text-muted">' + (ticket.description || "No description") + '</p>' +
+                '<small class="text-muted">' +
+                    '<i class=\"bi bi-person\"></i> ' + ticket.created_by +
+                    formatDowntime(ticket) +
+                    attachments +
+                '</small>' +
+            '</a>'
+        );
+    }
+
+    ticketsModal.addEventListener("shown.bs.modal", function () {
+        ticketsModalList.innerHTML = '<div class="text-center py-4 text-muted"><span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> Loading tickets...</div>';
+        ticketsModalEmpty.hidden = true;
+
+        fetch(ticketsJsonUrl, { headers: { "X-Requested-With": "XMLHttpRequest" }, credentials: "same-origin" })
+            .then(function (r) { return r.json(); })
+            .then(function (data) {
+                if (!data.tickets || !data.tickets.length) {
+                    ticketsModalList.innerHTML = "";
+                    ticketsModalEmpty.hidden = false;
+                    return;
+                }
+                ticketsModalList.innerHTML = data.tickets.map(renderTicketItem).join("");
+            })
+            .catch(function () {
+                ticketsModalList.innerHTML = '<div class="alert alert-danger small">Could not load tickets.</div>';
+            });
+    });
+})();
+</script>
 {% endblock %}
