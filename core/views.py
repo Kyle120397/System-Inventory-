@@ -7,6 +7,7 @@ from django.conf import settings
 from django.contrib.auth import views as auth_views
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import SuspiciousFileOperation
+from django.core.files.storage import default_storage  # <-- Import this
 from django.http import FileResponse, Http404, JsonResponse
 from django.shortcuts import render
 from django.utils._os import safe_join
@@ -41,17 +42,52 @@ def save_theme(request):
 @login_required
 @require_safe
 def protected_media(request, path):
-    """Serve uploads through Django in both DEBUG modes and under Waitress."""
+    """Serve uploads from the database first, then fallback to the filesystem."""
+    
+    # 1. Try to serve the file from the default storage (Database)
+    try:
+        if default_storage.exists(path):
+            file = default_storage.open(path)
+            content_type, _encoding = mimetypes.guess_type(path)
+            
+            inline_types = {
+                "image/png",
+                "image/jpeg",
+                "image/gif",
+                "image/webp",
+                "image/avif",
+                "image/bmp",
+                "application/pdf",
+            }
+            inline = content_type in inline_types
+            
+            response = FileResponse(
+                file,
+                as_attachment=not inline,
+                filename=Path(path).name,
+                content_type=content_type if inline else "application/octet-stream",
+            )
+            response["Cache-Control"] = "private, no-store"
+            response["X-Content-Type-Options"] = "nosniff"
+            response["Content-Security-Policy"] = "sandbox"
+            return response
+    except Exception:
+        # If the database check fails for any reason, move to filesystem fallback
+        pass
+
+    # 2. Fallback to the local filesystem (for old files or other apps)
     root = Path(settings.MEDIA_ROOT).resolve()
     try:
         target = Path(safe_join(root, path)).resolve()
         target.relative_to(root)  # Resolve symlinks before checking containment.
     except (SuspiciousFileOperation, ValueError, OSError):
         raise Http404("File not found.")
+    
     if not target.is_file() or any(
         p.startswith(".") for p in target.relative_to(root).parts
     ):
         raise Http404("File not found.")
+        
     content_type, _encoding = mimetypes.guess_type(target.name)
     inline_types = {
         "image/png",
@@ -67,6 +103,7 @@ def protected_media(request, path):
         handle = target.open("rb")
     except OSError:
         raise Http404("File not found.")
+        
     response = FileResponse(
         handle,
         as_attachment=not inline,

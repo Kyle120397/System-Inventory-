@@ -56,6 +56,7 @@ INSTALLED_APPS = [
     "circuits_profiling.apps.CircuitsProfilingConfig",
     "technical_schedule",
     "inventory",
+    "dbfiles",
 ]
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
@@ -112,8 +113,11 @@ STATIC_URL = "/static/"
 STATIC_ROOT = _env_path("STATIC_ROOT", "staticfiles")
 MEDIA_URL = "/media/"
 MEDIA_ROOT = _env_path("MEDIA_ROOT", "media")
+
 STORAGES = {
-    "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+    "default": {
+        "BACKEND": "dbfiles.storage.DBStorage", 
+    },
     "staticfiles": {
         "BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage"
     },
