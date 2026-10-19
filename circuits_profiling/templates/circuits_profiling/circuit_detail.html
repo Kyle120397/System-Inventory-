@@ -4,16 +4,21 @@
 {% block title %}{{ circuit.company_name }} | Circuit Profiling{% endblock %}
 
 {% block extra_css %}
+{% if tab == 'details' %}
 <link rel="stylesheet" href="{% static 'core/vendor/leaflet/leaflet.css' %}" />
+{% endif %}
 <link rel="stylesheet" href="{% static 'circuits_profiling/css/circuit_detail.css' %}">
 {% endblock %}
 
 {% block content %}
 <div id="circuitDetail"
+     {% if tab == 'details' %}
      data-update-url="{% url 'circuits_profiling:circuit_field_update' circuit_type circuit.pk %}"
+     data-related-delete-url-template="{% url 'circuits_profiling:circuit_related_link_delete' circuit_type circuit.pk 0 %}"
+     {% elif tab == 'attachments' %}
      data-upload-url="{% url 'circuits_profiling:circuit_attachment_upload' circuit_type circuit.pk %}"
      data-delete-url-template="{% url 'circuits_profiling:circuit_attachment_delete' circuit_type circuit.pk 0 %}"
-     data-related-delete-url-template="{% url 'circuits_profiling:circuit_related_link_delete' circuit_type circuit.pk 0 %}">
+     {% endif %}>
     {% csrf_token %}
 
     <nav class="cd-crumbs" aria-label="Breadcrumb">
@@ -26,7 +31,6 @@
             <div class="cd-eyebrow">
                 <span class="cd-badge">{{ label }}</span>
                 <span data-bind="circuit_id">{{ circuit.circuit_id }}</span>
-                <span class="badge bg-primary ms-2"><i class="bi bi-ticket-detailed me-1"></i>{{ ticket_page_obj.paginator.count }} ticket{{ ticket_page_obj.paginator.count|pluralize }}</span>
             </div>
             <h2 data-bind="company_name">{{ circuit.company_name }}</h2>
             <p class="cd-sub">Activated <span data-bind="activation_date">{{ circuit.activation_date|date:"M d, Y" }}</span></p>
@@ -43,6 +47,19 @@
         </div>
     </header>
 
+    <nav class="cd-tabs" aria-label="Circuit tabs">
+        <a class="cd-tab {% if tab == 'details' %}active{% endif %}" href="?tab=details">
+            <i class="bi bi-info-circle"></i> Details
+        </a>
+        <a class="cd-tab {% if tab == 'attachments' %}active{% endif %}" href="?tab=attachments">
+            <i class="bi bi-paperclip"></i> Attachments ({{ attachment_count }})
+        </a>
+        <a class="cd-tab {% if tab == 'tickets' %}active{% endif %}" href="?tab=tickets">
+            <i class="bi bi-ticket-detailed"></i> Tickets ({{ ticket_count }})
+        </a>
+    </nav>
+
+    {% if tab == 'details' %}
     <div class="cd-layout">
 
         <div class="cd-col">
@@ -167,109 +184,6 @@
                     </div>
                 </div>
             </section>
-
-            <section class="cd-card">
-                <div class="cd-card-head">
-                    <h5><i class="bi bi-paperclip"></i> Attachments</h5>
-                    <span class="cd-card-hint">Up to 10 files</span>
-                </div>
-
-                <div class="cd-list" id="attachmentList">
-                    {% for att in attachments %}
-                    <div class="cd-attachment-item" data-attachment-id="{{ att.pk }}">
-                        <a class="cd-file-link" href="{{ att.file.url }}" target="_blank" rel="noopener">
-                            <i class="bi bi-paperclip"></i> {{ att.filename }}
-                        </a>
-                        <button type="button" class="cd-icon-btn cd-cancel" data-role="attachment-delete" title="Delete attachment" aria-label="Delete attachment"><i class="bi bi-trash"></i></button>
-                    </div>
-                    {% empty %}
-                    <p class="cd-empty">No attachments yet.</p>
-                    {% endfor %}
-                </div>
-
-                <div class="cd-attachment-upload">
-                    <input type="file" id="attachmentInput" class="form-control form-control-sm" multiple>
-                    <button type="button" class="btn btn-primary btn-sm" id="attachmentUploadBtn">
-                        <i class="bi bi-upload"></i> Upload
-                    </button>
-                </div>
-            </section>
-
-            <section class="cd-card">
-                <div class="cd-card-head">
-                    <h5><i class="bi bi-ticket-detailed"></i> Tickets</h5>
-                    <div class="d-flex gap-2">
-                        {% if ticket_page_obj.paginator.count > 0 %}
-                        <button type="button" class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#ticketsModal">
-                            <i class="bi bi-eye me-1"></i> See all tickets
-                        </button>
-                        {% endif %}
-                        <a href="{% url 'circuits_profiling:circuit_ticket_create' circuit_type circuit.pk %}" class="btn btn-sm btn-primary">
-                            <i class="bi bi-plus-circle me-1"></i> Add Ticket
-                        </a>
-                    </div>
-                </div>
-
-                <div class="cd-list" id="ticketList">
-                    {% for ticket in ticket_page_obj %}
-                    <div class="cd-attachment-item">
-                        <div class="flex-grow-1">
-                            <a href="{% url 'circuits_profiling:circuit_ticket_update' circuit_type circuit.pk ticket.pk %}" class="fw-bold text-decoration-none">
-                                {{ ticket.ticket_number }}
-                            </a>
-                            <span class="badge {% if ticket.status == 'open' %}bg-success{% else %}bg-secondary{% endif %} ms-1">{{ ticket.get_status_display }}</span>
-                            <div class="text-muted small">
-                                {{ ticket.description|truncatechars:80 }}
-                            </div>
-                            <div class="text-muted small">
-                                <i class="bi bi-person"></i> {{ ticket.created_by.username|default:'Unknown' }}
-                                <span class="mx-1">·</span>
-                                {{ ticket.created_at|date:'M d, Y H:i' }}
-                                {% if ticket.downtime_start %}
-                                <span class="mx-1">·</span>
-                                <i class="bi bi-clock"></i> {{ ticket.downtime_start|date:'M d, Y H:i' }} - {{ ticket.downtime_end|date:'M d, Y H:i'|default:'?' }}
-                                {% endif %}
-                                {% if ticket.attachments.exists %}
-                                <span class="mx-1">·</span>
-                                <i class="bi bi-paperclip"></i> {{ ticket.attachments.count }}
-                                {% endif %}
-                            </div>
-                        </div>
-                        <a href="{% url 'circuits_profiling:circuit_ticket_update' circuit_type circuit.pk ticket.pk %}" class="btn btn-sm btn-outline-primary">
-                            <i class="bi bi-pencil"></i>
-                        </a>
-                    </div>
-                    {% empty %}
-                    <p class="cd-empty">No tickets yet.</p>
-                    {% endfor %}
-                </div>
-
-                {% if ticket_page_obj.has_other_pages %}
-                <div class="custom-pagination mt-3">
-                    {% if ticket_page_obj.has_previous %}
-                        <a href="?ticket_page={{ ticket_page_obj.previous_page_number }}" class="page-btn"><i class="bi bi-chevron-left"></i></a>
-                    {% else %}
-                        <span class="page-btn disabled"><i class="bi bi-chevron-left"></i></span>
-                    {% endif %}
-
-                    {% for page_num in ticket_page_range %}
-                        {% if page_num == ticket_page_obj.number %}
-                            <span class="page-btn active">{{ page_num }}</span>
-                        {% elif page_num == '…' %}
-                            <span class="page-btn disabled">…</span>
-                        {% else %}
-                            <a href="?ticket_page={{ page_num }}" class="page-btn">{{ page_num }}</a>
-                        {% endif %}
-                    {% endfor %}
-
-                    {% if ticket_page_obj.has_next %}
-                        <a href="?ticket_page={{ ticket_page_obj.next_page_number }}" class="page-btn"><i class="bi bi-chevron-right"></i></a>
-                    {% else %}
-                        <span class="page-btn disabled"><i class="bi bi-chevron-right"></i></span>
-                    {% endif %}
-                </div>
-                {% endif %}
-            </section>
         </div>
 
         <aside class="cd-col">
@@ -337,107 +251,172 @@
         </aside>
     </div>
 
-    <div class="cd-toast" id="cdToast" role="status" aria-live="polite"></div>
-</div>
+    {% elif tab == 'attachments' %}
+    <section class="cd-card">
+        <div class="cd-card-head">
+            <h5><i class="bi bi-paperclip"></i> Attachments</h5>
+            <span class="cd-card-hint">Up to {{ max_attachments|default:100 }} files</span>
+        </div>
 
-<div class="modal fade" id="ticketsModal" tabindex="-1" aria-labelledby="ticketsModalLabel" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered modal-lg modal-dialog-scrollable">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h5 class="modal-title" id="ticketsModalLabel"><i class="bi bi-ticket-detailed me-2"></i>All Tickets</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        <div class="cd-attachment-upload">
+            <div class="cd-upload-row">
+                <input type="file" id="attachmentInput" class="form-control form-control-sm" name="attachments" multiple>
+                <button type="button" class="btn btn-primary btn-sm" id="attachmentUploadBtn">
+                    <i class="bi bi-upload"></i> Upload
+                </button>
             </div>
-            <div class="modal-body">
-                <p class="text-muted small" id="ticketsModalSubtitle">{{ circuit.company_name }} — {{ circuit.circuit_id }}</p>
-                <div id="ticketsModalList" class="list-group">
-                    <div class="text-center py-4 text-muted">
-                        <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
-                        Loading tickets...
+            <div class="cd-paste-area" id="screenshotPasteArea" tabindex="0">
+                <i class="bi bi-clipboard"></i>
+                <span>Click here and press <kbd>Ctrl+V</kbd> to paste a screenshot</span>
+            </div>
+            <div class="cd-screenshot-previews" id="screenshotPreviewList"></div>
+        </div>
+
+        <div class="cd-attachment-list" id="attachmentList">
+            {% for att in attachment_page_obj %}
+            <div class="cd-attachment-row" data-attachment-id="{{ att.pk }}">
+                <div class="cd-attachment-thumb">
+                    {% with ext=att.filename|lower %}
+                    {% if ext|slice:'-4:' == '.jpg' or ext|slice:'-5:' == '.jpeg' or ext|slice:'-4:' == '.png' or ext|slice:'-4:' == '.gif' or ext|slice:'-5:' == '.webp' or ext|slice:'-4:' == '.bmp' %}
+                    <img src="{{ att.file.url }}" alt="{{ att.filename }}">
+                    {% else %}
+                    <i class="bi bi-file-earmark"></i>
+                    {% endif %}
+                    {% endwith %}
+                </div>
+                <div class="cd-attachment-meta">
+                    <div class="cd-attachment-name">
+                        <a href="{{ att.file.url }}" target="_blank" rel="noopener">{{ att.filename }}</a>
+                        {% if att.filename|slice:'11' == 'screenshot_' %}
+                        <span class="badge bg-info text-dark">screenshot</span>
+                        {% endif %}
+                    </div>
+                    <div class="cd-attachment-date">{{ att.uploaded_at|date:'M d, Y H:i' }}</div>
+                </div>
+                <div class="cd-attachment-actions">
+                    <a class="btn btn-sm btn-outline-primary" href="{{ att.file.url }}" target="_blank" rel="noopener">
+                        <i class="bi bi-box-arrow-up-right"></i> Open
+                    </a>
+                    <button type="button" class="btn btn-sm btn-outline-danger" data-role="attachment-delete" title="Delete attachment" aria-label="Delete attachment">
+                        <i class="bi bi-trash"></i>
+                    </button>
+                </div>
+            </div>
+            {% empty %}
+            <p class="cd-empty">No attachments yet.</p>
+            {% endfor %}
+        </div>
+
+        {% if attachment_page_obj.has_other_pages %}
+        <div class="custom-pagination mt-3">
+            {% if attachment_page_obj.has_previous %}
+                <a href="?tab=attachments&page={{ attachment_page_obj.previous_page_number }}" class="page-btn"><i class="bi bi-chevron-left"></i></a>
+            {% else %}
+                <span class="page-btn disabled"><i class="bi bi-chevron-left"></i></span>
+            {% endif %}
+
+            {% for page_num in attachment_page_range %}
+                {% if page_num == attachment_page_obj.number %}
+                    <span class="page-btn active">{{ page_num }}</span>
+                {% elif page_num == '…' %}
+                    <span class="page-btn disabled">…</span>
+                {% else %}
+                    <a href="?tab=attachments&page={{ page_num }}" class="page-btn">{{ page_num }}</a>
+                {% endif %}
+            {% endfor %}
+
+            {% if attachment_page_obj.has_next %}
+                <a href="?tab=attachments&page={{ attachment_page_obj.next_page_number }}" class="page-btn"><i class="bi bi-chevron-right"></i></a>
+            {% else %}
+                <span class="page-btn disabled"><i class="bi bi-chevron-right"></i></span>
+            {% endif %}
+        </div>
+        {% endif %}
+    </section>
+
+    {% elif tab == 'tickets' %}
+    <section class="cd-card">
+        <div class="cd-card-head">
+            <h5><i class="bi bi-ticket-detailed"></i> Tickets</h5>
+            <a href="{% url 'circuits_profiling:circuit_ticket_create' circuit_type circuit.pk %}" class="btn btn-sm btn-primary">
+                <i class="bi bi-plus-circle me-1"></i> Add Ticket
+            </a>
+        </div>
+
+        <div class="cd-ticket-list" id="ticketList">
+            {% for ticket in ticket_page_obj %}
+            <div class="cd-ticket-row">
+                <div class="cd-ticket-main">
+                    <div class="cd-ticket-title">
+                        <a href="{% url 'circuits_profiling:circuit_ticket_update' circuit_type circuit.pk ticket.pk %}">
+                            {{ ticket.ticket_number }}
+                        </a>
+                        <span class="badge {% if ticket.status == 'open' %}bg-success{% else %}bg-secondary{% endif %}">{{ ticket.get_status_display }}</span>
+                    </div>
+                    <div class="cd-ticket-desc">{{ ticket.description|truncatechars:120 }}</div>
+                    <div class="cd-ticket-meta">
+                        <i class="bi bi-person"></i> {{ ticket.created_by.username|default:'Unknown' }}
+                        <span class="mx-1">·</span>
+                        {{ ticket.created_at|date:'M d, Y H:i' }}
+                        {% if ticket.downtime_start %}
+                        <span class="mx-1">·</span>
+                        <i class="bi bi-clock"></i> {{ ticket.downtime_start|date:'M d, Y H:i' }} - {{ ticket.downtime_end|date:'M d, Y H:i'|default:'?' }}
+                        {% endif %}
+                        {% if ticket.attachments.exists %}
+                        <span class="mx-1">·</span>
+                        <i class="bi bi-paperclip"></i> {{ ticket.attachments.count }}
+                        {% endif %}
                     </div>
                 </div>
-                <div id="ticketsModalEmpty" class="text-center py-4 text-muted" hidden>No tickets found.</div>
-            </div>
-            <div class="modal-footer">
-                <a href="{% url 'circuits_profiling:circuit_ticket_create' circuit_type circuit.pk %}" class="btn btn-primary btn-sm">
-                    <i class="bi bi-plus-circle me-1"></i> Add Ticket
+                <a href="{% url 'circuits_profiling:circuit_ticket_update' circuit_type circuit.pk ticket.pk %}" class="btn btn-sm btn-outline-primary">
+                    <i class="bi bi-pencil"></i>
                 </a>
-                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Close</button>
             </div>
+            {% empty %}
+            <p class="cd-empty">No tickets yet.</p>
+            {% endfor %}
         </div>
-    </div>
+
+        {% if ticket_page_obj.has_other_pages %}
+        <div class="custom-pagination mt-3">
+            {% if ticket_page_obj.has_previous %}
+                <a href="?tab=tickets&page={{ ticket_page_obj.previous_page_number }}" class="page-btn"><i class="bi bi-chevron-left"></i></a>
+            {% else %}
+                <span class="page-btn disabled"><i class="bi bi-chevron-left"></i></span>
+            {% endif %}
+
+            {% for page_num in ticket_page_range %}
+                {% if page_num == ticket_page_obj.number %}
+                    <span class="page-btn active">{{ page_num }}</span>
+                {% elif page_num == '…' %}
+                    <span class="page-btn disabled">…</span>
+                {% else %}
+                    <a href="?tab=tickets&page={{ page_num }}" class="page-btn">{{ page_num }}</a>
+                {% endif %}
+            {% endfor %}
+
+            {% if ticket_page_obj.has_next %}
+                <a href="?tab=tickets&page={{ ticket_page_obj.next_page_number }}" class="page-btn"><i class="bi bi-chevron-right"></i></a>
+            {% else %}
+                <span class="page-btn disabled"><i class="bi bi-chevron-right"></i></span>
+            {% endif %}
+        </div>
+        {% endif %}
+    </section>
+    {% endif %}
+
+    <div class="cd-toast" id="cdToast" role="status" aria-live="polite"></div>
 </div>
 {% endblock %}
 
 {% block extra_js %}
+{% if tab == 'details' %}
 {{ locals|json_script:"local-choices" }}
 {{ status_choices|json_script:"status-choices" }}
 {{ map_data|json_script:"map-data" }}
 <script src="{% static 'core/vendor/leaflet/leaflet.js' %}"></script>
 <script src="{% static 'circuits_profiling/js/circuit_detail.js' %}"></script>
-<script>
-(function () {
-    "use strict";
-    var ticketsModal = document.getElementById("ticketsModal");
-    if (!ticketsModal) return;
-
-    // Move the modal to <body> so its backdrop is not trapped inside the
-    // .content stacking context (which has z-index: 1 and would sit below
-    // the backdrop appended to body by Bootstrap).
-    document.body.appendChild(ticketsModal);
-
-    var ticketsModalList = document.getElementById("ticketsModalList");
-    var ticketsModalEmpty = document.getElementById("ticketsModalEmpty");
-    var ticketsJsonUrl = "{% url 'circuits_profiling:circuit_tickets_json' circuit_type circuit.pk %}";
-
-    function formatDowntime(ticket) {
-        if (!ticket.downtime_start) return "";
-        var text = "<i class=\"bi bi-clock\"></i> " + ticket.downtime_start;
-        if (ticket.downtime_end) text += " - " + ticket.downtime_end;
-        return "<span class=\"mx-1\">·</span>" + text;
-    }
-
-    function renderTicketItem(ticket) {
-        var badgeClass = ticket.status === "open" ? "bg-success" : "bg-secondary";
-        var attachments = ticket.attachment_count
-            ? "<span class=\"mx-1\">·</span><i class=\"bi bi-paperclip\"></i> " + ticket.attachment_count
-            : "";
-        return (
-            '<a href="' + ticket.url + '" class="list-group-item list-group-item-action">' +
-                '<div class="d-flex w-100 justify-content-between align-items-start">' +
-                    '<h6 class="mb-1">' +
-                        '<span class="fw-bold">' + ticket.ticket_number + '</span> ' +
-                        '<span class="badge ' + badgeClass + '">' + ticket.status_display + '</span>' +
-                    '</h6>' +
-                    '<small class="text-muted">' + ticket.created_at + '</small>' +
-                '</div>' +
-                '<p class="mb-1 text-muted">' + (ticket.description || "No description") + '</p>' +
-                '<small class="text-muted">' +
-                    '<i class=\"bi bi-person\"></i> ' + ticket.created_by +
-                    formatDowntime(ticket) +
-                    attachments +
-                '</small>' +
-            '</a>'
-        );
-    }
-
-    ticketsModal.addEventListener("shown.bs.modal", function () {
-        ticketsModalList.innerHTML = '<div class="text-center py-4 text-muted"><span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> Loading tickets...</div>';
-        ticketsModalEmpty.hidden = true;
-
-        fetch(ticketsJsonUrl, { headers: { "X-Requested-With": "XMLHttpRequest" }, credentials: "same-origin" })
-            .then(function (r) { return r.json(); })
-            .then(function (data) {
-                if (!data.tickets || !data.tickets.length) {
-                    ticketsModalList.innerHTML = "";
-                    ticketsModalEmpty.hidden = false;
-                    return;
-                }
-                ticketsModalList.innerHTML = data.tickets.map(renderTicketItem).join("");
-            })
-            .catch(function () {
-                ticketsModalList.innerHTML = '<div class="alert alert-danger small">Could not load tickets.</div>';
-            });
-    });
-})();
-</script>
+{% elif tab == 'attachments' %}
+<script src="{% static 'circuits_profiling/js/circuit_attachments.js' %}"></script>
+{% endif %}
 {% endblock %}

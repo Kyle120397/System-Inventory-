@@ -120,7 +120,7 @@
                         </td>
                         <td>
                             {% if circuit.ticket_counts.open or circuit.ticket_counts.closed %}
-                                <a href="{% url 'circuits_profiling:circuit_detail' current_type circuit.pk %}" class="text-decoration-none">
+                                <a href="{% url 'circuits_profiling:circuit_detail' current_type circuit.pk %}?tab=tickets" class="text-decoration-none">
                                     {% if circuit.ticket_counts.open %}<span class="badge bg-success">{{ circuit.ticket_counts.open }} open</span>{% endif %}
                                     {% if circuit.ticket_counts.closed %}<span class="badge bg-secondary">{{ circuit.ticket_counts.closed }} closed</span>{% endif %}
                                 </a>

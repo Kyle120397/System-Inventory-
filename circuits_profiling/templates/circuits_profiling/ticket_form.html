@@ -170,7 +170,7 @@
                 {% endif %}
 
                 {% if circuit %}
-                <a href="{% url 'circuits_profiling:circuit_detail' circuit_type circuit.pk %}" class="btn btn-outline-secondary">
+                <a href="{% url 'circuits_profiling:circuit_detail' circuit_type circuit.pk %}?tab=tickets" class="btn btn-outline-secondary">
                     <i class="bi bi-x-circle me-1"></i> Cancel
                 </a>
                 {% else %}

@@ -140,6 +140,15 @@
     margin-bottom: 0;
 }
 
+.cd-related-card {
+    border: 2px solid rgba(var(--bs-primary-rgb), 0.35);
+    background: linear-gradient(135deg, rgba(var(--bs-primary-rgb), 0.08), rgba(var(--bs-primary-rgb), 0.02) 60%);
+}
+
+.cd-related-card .cd-card-head h5 {
+    color: var(--bs-primary);
+}
+
 .cd-card-head {
     display: flex;
     align-items: center;
@@ -556,3 +565,292 @@
 .cd-toast.error i {
     color: #fca5a5;
 }
+
+/* ==========================================================================
+   Tabs
+   ========================================================================== */
+.cd-tabs {
+    display: flex;
+    gap: 0.35rem;
+    padding: 0.35rem;
+    margin-bottom: 1.25rem;
+    border: 1px solid var(--bs-border-color);
+    border-radius: var(--cd-radius);
+    background: var(--bs-body-bg);
+}
+
+.cd-tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.55rem 1rem;
+    font-size: 0.9rem;
+    font-weight: 500;
+    color: var(--bs-body-color);
+    text-decoration: none;
+    border-radius: 12px;
+    transition: background-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.cd-tab:hover {
+    background: var(--bs-tertiary-bg);
+    color: var(--bs-primary);
+}
+
+.cd-tab.active {
+    color: #fff;
+    background: var(--bs-primary);
+    box-shadow: 0 4px 12px rgba(var(--bs-primary-rgb), 0.3);
+}
+
+.cd-tab i {
+    font-size: 1rem;
+}
+
+@media (max-width: 575px) {
+    .cd-tabs {
+        flex-wrap: wrap;
+    }
+
+    .cd-tab {
+        flex: 1 1 auto;
+        justify-content: center;
+        padding: 0.5rem 0.75rem;
+    }
+}
+
+/* ==========================================================================
+   Attachments tab
+   ========================================================================== */
+.cd-attachment-upload {
+    margin-bottom: 1rem;
+}
+
+.cd-upload-row {
+    display: flex;
+    gap: 0.5rem;
+    margin-bottom: 0.6rem;
+}
+
+.cd-upload-row .form-control {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.cd-paste-area {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    padding: 0.9rem;
+    color: var(--bs-secondary-color);
+    background: var(--bs-tertiary-bg);
+    border: 2px dashed var(--bs-border-color);
+    border-radius: 12px;
+    cursor: pointer;
+    transition: border-color 0.15s ease, background-color 0.15s ease;
+    outline: none;
+}
+
+.cd-paste-area:hover,
+.cd-paste-area:focus {
+    border-color: var(--bs-primary);
+    background: rgba(var(--bs-primary-rgb), 0.05);
+}
+
+.cd-paste-area kbd {
+    font-size: 0.8em;
+}
+
+.cd-screenshot-previews {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+    margin-top: 0.75rem;
+}
+
+.cd-screenshot-preview {
+    position: relative;
+    width: 120px;
+    height: 90px;
+    border-radius: 10px;
+    overflow: hidden;
+    border: 1px solid var(--bs-border-color);
+}
+
+.cd-screenshot-preview img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.cd-screenshot-badge {
+    position: absolute;
+    top: 0.25rem;
+    left: 0.25rem;
+    padding: 0.15rem 0.4rem;
+    font-size: 0.65rem;
+    font-weight: 600;
+    color: #000;
+    background: var(--bs-info);
+    border-radius: 6px;
+}
+
+.cd-attachment-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+}
+
+.cd-attachment-row {
+    display: flex;
+    align-items: center;
+    gap: 0.85rem;
+    padding: 0.7rem 0.8rem;
+    border: 1px solid var(--bs-border-color);
+    border-radius: 12px;
+    background: var(--bs-body-bg);
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.cd-attachment-row:hover {
+    border-color: rgba(var(--bs-primary-rgb), 0.5);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+}
+
+.cd-attachment-thumb {
+    flex: 0 0 56px;
+    width: 56px;
+    height: 56px;
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+    border-radius: 10px;
+    background: var(--bs-tertiary-bg);
+    border: 1px solid var(--bs-border-color-translucent);
+}
+
+.cd-attachment-thumb img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.cd-attachment-thumb i {
+    font-size: 1.5rem;
+    color: var(--bs-secondary-color);
+}
+
+.cd-attachment-meta {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.cd-attachment-name {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    font-weight: 500;
+    overflow-wrap: anywhere;
+}
+
+.cd-attachment-name a {
+    color: var(--bs-body-color);
+    text-decoration: none;
+}
+
+.cd-attachment-name a:hover {
+    color: var(--bs-primary);
+    text-decoration: underline;
+}
+
+.cd-attachment-date {
+    font-size: 0.8rem;
+    color: var(--bs-secondary-color);
+}
+
+.cd-attachment-actions {
+    display: flex;
+    gap: 0.4rem;
+    flex-shrink: 0;
+}
+
+@media (max-width: 575px) {
+    .cd-attachment-row {
+        align-items: flex-start;
+        flex-wrap: wrap;
+    }
+
+    .cd-attachment-actions {
+        width: 100%;
+        justify-content: flex-end;
+    }
+}
+
+/* ==========================================================================
+   Tickets tab
+   ========================================================================== */
+.cd-ticket-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+}
+
+.cd-ticket-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+    padding: 0.9rem 1rem;
+    border: 1px solid var(--bs-border-color);
+    border-radius: 12px;
+    background: var(--bs-body-bg);
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.cd-ticket-row:hover {
+    border-color: rgba(var(--bs-primary-rgb), 0.5);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+}
+
+.cd-ticket-main {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.cd-ticket-title {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-bottom: 0.25rem;
+    font-weight: 600;
+}
+
+.cd-ticket-title a {
+    color: var(--bs-body-color);
+    text-decoration: none;
+}
+
+.cd-ticket-title a:hover {
+    color: var(--bs-primary);
+    text-decoration: underline;
+}
+
+.cd-ticket-desc {
+    font-size: 0.9rem;
+    color: var(--bs-secondary-color);
+    margin-bottom: 0.35rem;
+    overflow-wrap: anywhere;
+}
+
+.cd-ticket-meta {
+    font-size: 0.8rem;
+    color: var(--bs-secondary-color);
+}
+
+.cd-ticket-row > .btn {
+    flex-shrink: 0;
+    margin-top: 0.15rem;
+}
+

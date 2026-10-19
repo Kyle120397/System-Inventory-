@@ -5,8 +5,6 @@
     if (!root) return;
 
     var updateUrl = root.dataset.updateUrl;
-    var uploadUrl = root.dataset.uploadUrl;
-    var deleteUrlTemplate = root.dataset.deleteUrlTemplate;
     var relatedDeleteUrlTemplate = root.dataset.relatedDeleteUrlTemplate;
     var csrfToken = root.querySelector("[name=csrfmiddlewaretoken]").value;
     var localChoices = JSON.parse(document.getElementById("local-choices").textContent);
@@ -421,100 +419,6 @@
     document.addEventListener("click", function (e) {
         if (!searchInput.contains(e.target) && !searchResults.contains(e.target)) {
             searchResults.hidden = true;
-        }
-    });
-
-    /* Attachments */
-    var attachmentList = document.getElementById("attachmentList");
-    var attachmentInput = document.getElementById("attachmentInput");
-    var attachmentUploadBtn = document.getElementById("attachmentUploadBtn");
-    var relatedLinkList = document.getElementById("relatedLinkList");
-
-    function renderEmptyAttachments() {
-        if (attachmentList.querySelector(".cd-attachment-item")) return;
-        attachmentList.replaceChildren();
-        var p = document.createElement("p");
-        p.className = "cd-empty";
-        p.textContent = "No attachments yet.";
-        attachmentList.append(p);
-    }
-
-    function addAttachmentRow(att) {
-        var empty = attachmentList.querySelector(".cd-empty");
-        if (empty) empty.remove();
-
-        var wrap = document.createElement("div");
-        wrap.className = "cd-attachment-item";
-        wrap.dataset.attachmentId = att.id;
-
-        var link = document.createElement("a");
-        link.className = "cd-file-link";
-        link.href = att.url;
-        link.target = "_blank";
-        link.rel = "noopener";
-        link.innerHTML = '<i class="bi bi-paperclip"></i> ';
-        link.append(document.createTextNode(att.name));
-
-        var btn = iconButton("cd-cancel", "trash", "Delete attachment");
-        btn.dataset.role = "attachment-delete";
-
-        wrap.append(link, btn);
-        attachmentList.append(wrap);
-    }
-
-    attachmentUploadBtn.addEventListener("click", async function () {
-        var files = attachmentInput.files;
-        if (!files || !files.length) {
-            toast("Choose at least one file.", "error");
-            return;
-        }
-        var body = new FormData();
-        for (var i = 0; i < files.length; i++) body.append("attachments", files[i]);
-
-        attachmentUploadBtn.disabled = true;
-        attachmentUploadBtn.innerHTML = '<span class="spinner-border spinner-border-sm" aria-hidden="true"></span>';
-        try {
-            var response = await fetch(uploadUrl, {
-                method: "POST",
-                headers: { "X-CSRFToken": csrfToken, "X-Requested-With": "XMLHttpRequest" },
-                credentials: "same-origin",
-                body: body
-            });
-            var data = await response.json();
-            if (!response.ok || !data.ok) throw new Error(data.error || "Upload failed.");
-            data.attachments.forEach(addAttachmentRow);
-            attachmentInput.value = "";
-            toast("Attachment(s) uploaded");
-        } catch (err) {
-            toast(err.message, "error");
-        } finally {
-            attachmentUploadBtn.disabled = false;
-            attachmentUploadBtn.innerHTML = '<i class="bi bi-upload"></i> Upload';
-        }
-    });
-
-    attachmentList.addEventListener("click", async function (e) {
-        var btn = e.target.closest("[data-role=attachment-delete]");
-        if (!btn) return;
-        var item = btn.closest(".cd-attachment-item");
-        if (!item) return;
-
-        var url = deleteUrlTemplate.replace(/0\/$/, item.dataset.attachmentId + "/");
-        btn.disabled = true;
-        try {
-            var response = await fetch(url, {
-                method: "POST",
-                headers: { "X-CSRFToken": csrfToken, "X-Requested-With": "XMLHttpRequest" },
-                credentials: "same-origin"
-            });
-            var data = await response.json();
-            if (!response.ok || !data.ok) throw new Error(data.error || "Delete failed.");
-            item.remove();
-            renderEmptyAttachments();
-            toast("Attachment removed");
-        } catch (err) {
-            toast(err.message, "error");
-            btn.disabled = false;
         }
     });
 

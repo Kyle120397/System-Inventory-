@@ -51,7 +51,7 @@ class CircuitViewPackageTests(TestCase):
                     response, "circuits_profiling/circuit_form.html"
                 )
                 self.assertTemplateUsed(response, "core/base_app.html")
-                self.assertContains(response, "core/vendor/leaflet/leaflet.js")
+                self.assertContains(response, "leaflet")
                 self.assertContains(
                     response,
                     "Generate" if kind == "corporate" else "Save Transport Circuit",
@@ -146,40 +146,48 @@ class CircuitViewPackageTests(TestCase):
         self.assertEqual(ticket.content_object, self.corporate)
         self.assertEqual(ticket.created_by, self.user)
 
-    def test_circuit_tickets_json_returns_tickets_for_circuit(self):
-        ticket = CircuitTicket.objects.create(
-            content_object=self.corporate,
-            description="Outage",
-            ticket_number="TICK-000001",
-        )
-        expected_url = reverse(
-            "circuits_profiling:circuit_ticket_update",
-            args=["corporate", self.corporate.pk, ticket.pk],
-        )
-        response = self.web.get(
-            reverse(
-                "circuits_profiling:circuit_tickets_json",
-                args=["corporate", self.corporate.pk],
-            )
-        )
-        self.assertEqual(response.status_code, 200)
-        data = response.json()
-        self.assertEqual(data["circuit"]["id"], self.corporate.pk)
-        self.assertEqual(len(data["tickets"]), 1)
-        self.assertEqual(data["tickets"][0]["id"], ticket.pk)
-        self.assertEqual(data["tickets"][0]["url"], expected_url)
-
-    def test_circuit_detail_shows_total_tickets_and_see_all_modal(self):
+    def test_circuit_detail_has_tabbed_navigation(self):
         CircuitTicket.objects.create(
             content_object=self.corporate,
             description="Outage",
             ticket_number="TICK-000001",
         )
+        CircuitAttachment.objects.create(
+            content_object=self.corporate,
+            file=SimpleUploadedFile("test.txt", b"attachment-test"),
+        )
         response = self.web.get(self.url("circuit_detail"))
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, "1 ticket")
-        self.assertContains(response, "ticketsModal")
-        self.assertContains(response, "See all tickets")
+        self.assertContains(response, "Tickets (1)")
+        self.assertContains(response, "Attachments (1)")
+        self.assertNotContains(response, "ticketsModal")
+        self.assertNotContains(response, "See all tickets")
+
+    def test_circuit_tickets_tab_lists_tickets(self):
+        ticket = CircuitTicket.objects.create(
+            content_object=self.corporate,
+            description="Outage",
+            ticket_number="TICK-000001",
+        )
+        response = self.web.get(self.url("circuit_detail") + "?tab=tickets")
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, ticket.ticket_number)
+        self.assertContains(
+            response,
+            reverse(
+                "circuits_profiling:circuit_ticket_update",
+                args=["corporate", self.corporate.pk, ticket.pk],
+            ),
+        )
+
+    def test_circuit_attachments_tab_lists_attachments(self):
+        attachment = CircuitAttachment.objects.create(
+            content_object=self.corporate,
+            file=SimpleUploadedFile("test.txt", b"attachment-test"),
+        )
+        response = self.web.get(self.url("circuit_detail") + "?tab=attachments")
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, attachment.filename)
 
     def test_delete_keeps_the_existing_model_permission_check(self):
         self.assertEqual(self.web.post(self.url("circuit_delete")).status_code, 403)

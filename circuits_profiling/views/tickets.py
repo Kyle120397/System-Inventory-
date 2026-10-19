@@ -91,6 +91,7 @@ def _ticket_create_or_update(request, circuit_type, circuit, ticket=None):
                     "circuits_profiling:circuit_detail",
                     kwargs={"circuit_type": circuit_type, "pk": circuit.pk},
                 )
+                + "?tab=tickets"
             )
     else:
         form = CircuitTicketForm(instance=ticket)

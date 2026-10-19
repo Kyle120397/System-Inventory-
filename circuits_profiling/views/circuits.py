@@ -263,97 +263,82 @@ def circuit_detail(request, circuit_type, pk):
     circuit = get_object_or_404(model, pk=pk)
 
     content_type = ContentType.objects.get_for_model(model)
-    attachments = CircuitAttachment.objects.filter(
-        content_type=content_type,
-        object_id=circuit.pk,
-    )
+    attachment_count = CircuitAttachment.objects.filter(
+        content_type=content_type, object_id=circuit.pk
+    ).count()
+    ticket_count = CircuitTicket.objects.filter(
+        content_type=content_type, object_id=circuit.pk
+    ).count()
 
-    related_links_data = _related_links_for_circuit(circuit)
+    tab = request.GET.get("tab", "details")
+    if tab not in {"details", "attachments", "tickets"}:
+        tab = "details"
 
-    ticket_page = request.GET.get("ticket_page")
-    ticket_page_obj = _ticket_paginator_for_circuit(circuit, ticket_page)
-    ticket_paginator = ticket_page_obj.paginator
-    ticket_page_range = ticket_paginator.get_elided_page_range(
-        ticket_page_obj.number, on_each_side=1, on_ends=1
-    )
+    context = {
+        "circuit": circuit,
+        "circuit_type": circuit_type,
+        "label": registry["label"],
+        "icon": registry["icon"],
+        "mainpage_url": _mainpage_url(circuit_type),
+        "can_delete": request.user.has_perm(
+            f"{model._meta.app_label}.delete_{model._meta.model_name}"
+        ),
+        "tab": tab,
+        "attachment_count": attachment_count,
+        "ticket_count": ticket_count,
+    }
+
+    if tab == "details":
+        context.update(
+            {
+                "locals": LOCAL_CHOICES,
+                "status_choices": STATUS_CHOICES,
+                "related_links": _related_links_for_circuit(circuit),
+                "opposite_type": _opposite_circuit_type(circuit_type),
+                "opposite_label": CIRCUIT_REGISTRY[
+                    _opposite_circuit_type(circuit_type)
+                ]["label"],
+                "related_search_url": reverse(
+                    "circuits_profiling:related_circuit_search",
+                    kwargs={"circuit_type": circuit_type},
+                ),
+                "map_data": _extract_coords(circuit.location_link),
+            }
+        )
+    elif tab == "attachments":
+        attachments = CircuitAttachment.objects.filter(
+            content_type=content_type, object_id=circuit.pk
+        )
+        paginator = Paginator(attachments, ITEMS_PER_PAGE)
+        page_obj = paginator.get_page(request.GET.get("page"))
+        page_range = paginator.get_elided_page_range(
+            page_obj.number, on_each_side=1, on_ends=1
+        )
+        context.update(
+            {
+                "attachment_page_obj": page_obj,
+                "attachment_page_range": page_range,
+            }
+        )
+    elif tab == "tickets":
+        page_obj = _ticket_paginator_for_circuit(
+            circuit, request.GET.get("page")
+        )
+        page_range = page_obj.paginator.get_elided_page_range(
+            page_obj.number, on_each_side=1, on_ends=1
+        )
+        context.update(
+            {
+                "ticket_page_obj": page_obj,
+                "ticket_page_range": page_range,
+            }
+        )
 
     return render(
         request,
         "circuits_profiling/circuit_detail.html",
-        {
-            "circuit": circuit,
-            "circuit_type": circuit_type,
-            "label": registry["label"],
-            "icon": registry["icon"],
-            "locals": LOCAL_CHOICES,
-            "status_choices": STATUS_CHOICES,
-            "attachments": attachments,
-            "related_links": related_links_data,
-            "opposite_type": _opposite_circuit_type(circuit_type),
-            "opposite_label": CIRCUIT_REGISTRY[_opposite_circuit_type(circuit_type)][
-                "label"
-            ],
-            "related_search_url": reverse(
-                "circuits_profiling:related_circuit_search",
-                kwargs={"circuit_type": circuit_type},
-            ),
-            "ticket_page_obj": ticket_page_obj,
-            "ticket_page_range": ticket_page_range,
-            "map_data": _extract_coords(circuit.location_link),
-            "mainpage_url": _mainpage_url(circuit_type),
-            "can_delete": request.user.has_perm(
-                f"{model._meta.app_label}.delete_{model._meta.model_name}"
-            ),
-        },
+        context,
     )
-
-
-@login_required
-def circuit_tickets_json(request, circuit_type, pk):
-    """Return every ticket for a circuit as JSON (used by the mainpage modal)."""
-    registry = _get_registry_or_404(circuit_type)
-    circuit = get_object_or_404(registry["model"], pk=pk)
-    content_type = ContentType.objects.get_for_model(registry["model"])
-    tickets = (
-        CircuitTicket.objects.filter(content_type=content_type, object_id=circuit.pk)
-        .select_related("created_by", "closed_by")
-        .prefetch_related("attachments")
-        .order_by("-created_at")
-    )
-    data = []
-    for ticket in tickets:
-        data.append(
-            {
-                "id": ticket.pk,
-                "ticket_number": ticket.ticket_number,
-                "description": ticket.description,
-                "remarks": ticket.remarks,
-                "status": ticket.status,
-                "status_display": ticket.get_status_display(),
-                "created_by": ticket.created_by.username if ticket.created_by else "Unknown",
-                "created_at": ticket.created_at.strftime("%b %d, %Y %H:%M"),
-                "downtime_start": (
-                    ticket.downtime_start.strftime("%b %d, %Y %H:%M")
-                    if ticket.downtime_start
-                    else None
-                ),
-                "downtime_end": (
-                    ticket.downtime_end.strftime("%b %d, %Y %H:%M")
-                    if ticket.downtime_end
-                    else None
-                ),
-                "attachment_count": ticket.attachments.count(),
-                "url": reverse(
-                    "circuits_profiling:circuit_ticket_update",
-                    kwargs={
-                        "circuit_type": circuit_type,
-                        "pk": circuit.pk,
-                        "ticket_id": ticket.pk,
-                    },
-                ),
-            }
-        )
-    return JsonResponse({"circuit": {"id": circuit.pk, "company_name": circuit.company_name, "circuit_id": circuit.circuit_id, "type": circuit_type}, "tickets": data})
 
 
 @login_required
