@@ -70,7 +70,8 @@ def account_settings(request):
         if can_view_users:
             users = get_user_model().objects.prefetch_related("groups").order_by("username")
         if can_view_groups:
-            groups = Group.objects.prefetch_related("user_set").order_by("name")
+            from .modules import BUSINESS_ROLE_NAMES
+            groups = Group.objects.filter(name__in=BUSINESS_ROLE_NAMES).prefetch_related("user_set").order_by("name")
     return render(request, "core/settings.html", {
         "section": section,
         "password_form": password_form,

@@ -1,0 +1,33 @@
+/* Direct Account Controls: Name, Settings, then Log out. */
+.sidebar-account { flex: 0 0 auto; margin-top: auto; padding: 12px; border-top: 1px solid var(--sidebar-border); }
+.account-controls { display: flex; align-items: center; gap: 9px; min-width: 0; }
+.account-identity { display: flex; align-items: center; flex: 1; gap: 9px; min-width: 0; }
+.account-avatar { display: grid; place-items: center; flex: 0 0 32px; width: 32px; height: 32px; border-radius: 50%; border: 1px solid var(--card-border); background: color-mix(in srgb, var(--accent) 10%, var(--card-bg)); color: var(--text); font-size: .78rem; font-weight: 650; }
+.account-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .8rem; font-weight: 600; color: var(--text); }
+.account-actions { display: flex; align-items: center; gap: 4px; flex: 0 0 auto; }
+.account-actions form { margin: 0; }
+.account-action { display: grid; place-items: center; width: 32px; height: 36px; padding: 0; border: 1px solid transparent; border-radius: 7px; color: var(--muted); background: transparent; font-size: 1rem; text-decoration: none; }
+.account-action:hover { color: var(--text); background: var(--surface-raised); border-color: var(--card-border); }
+.account-action:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.sidebar-account .account-name, .sidebar-account .account-avatar { color: var(--sidebar-link-hover); }
+.sidebar-account .account-avatar { border-color: var(--sidebar-border); background: var(--sidebar-hover); }
+.sidebar-account .account-action { color: var(--sidebar-link); }
+.sidebar-account .account-action:hover { color: var(--sidebar-link-hover); background: var(--sidebar-hover); border-color: var(--sidebar-border); }
+.sidebar-account .account-action:focus-visible { outline-color: var(--nav-accent); }
+.sidebar.collapsed .sidebar-account { padding: 10px; }
+.sidebar.collapsed .account-controls { justify-content: center; }
+.sidebar.collapsed .account-identity { display: none; }
+.sidebar.collapsed .account-actions { flex-direction: column; gap: 3px; }
+.sidebar.collapsed .account-action { width: 44px; height: 44px; }
+.selector-user-bar .account-controls { max-width: 330px; padding: 8px 10px; border: 1px solid var(--card-border); border-radius: 10px; background: var(--card-bg); }
+.selector-user-bar .account-identity { max-width: 200px; }
+/* Account Settings: Essential forms and feedback. */
+.account-settings { max-width: 1120px; min-width: 0; }
+.settings-return-button { max-width: 100%; white-space: normal; text-align: left; font-size: .8rem; }
+.account-password-form { max-width: 620px; }
+.account-password-form .form-label { font-size: .85rem; font-weight: 600; }
+.account-password-form .form-control { padding: 11px 13px; }
+.account-password-form .form-text { color: var(--muted); font-size: .75rem; }
+.account-password-form .form-text ul { padding-left: 1.1rem; margin-bottom: 0; }
+.account-form-error { color: var(--bs-danger-text-emphasis); font-size: .8rem; margin-top: 5px; }
+@media (max-width: 640px) { .selector-user-bar .account-identity { max-width: 150px; } .selector-user-bar .account-controls { padding: 6px 8px; gap: 6px; } }

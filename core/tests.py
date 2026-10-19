@@ -183,7 +183,9 @@ class AccountSettingsTests(TestCase):
         for name in ["landing_page", "dashboard", "technical_schedule:schedule", "inventory:dashboard", "circuits_profiling:mainpage"]:
             with self.subTest(name=name):
                 response = self.web.get(reverse(name))
-                self.assertContains(response, 'id="accountMenuToggle"', count=1)
+                self.assertContains(response, 'class="account-action account-settings-link"', count=1)
+                self.assertContains(response, 'class="account-action account-logout-button"', count=1)
+                self.assertNotContains(response, 'id="accountMenuToggle"')
                 self.assertContains(response, 'href="/settings/?return_to=', count=1)
                 self.assertNotContains(response, '<span class="sidebar-label">Settings</span>')
                 self.assertNotContains(response, '<span class="sidebar-label">Operations Portal</span>')

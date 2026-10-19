@@ -52,6 +52,7 @@
             </button>
         </div>
         <div class="sidebar-module"><span class="sidebar-module-dot" aria-hidden="true"></span><span class="sidebar-title">{% block sidebar_title %}{{ portal_name }}{% endblock %}</span></div>
+        <div class="sidebar-divider" aria-hidden="true"></div>
         <nav class="sidebar-nav" aria-label="Main navigation">
             {% block sidebar_nav %}{% endblock %}
         </nav>
@@ -61,10 +62,7 @@
         </div>
     </aside>
     <main class="content {% block content_class %}{% endblock %}">
-        <!-- Module Context: The brand logo is the single portal shortcut. -->
-        <div class="workspace-context no-print" aria-label="Module location">
-            <span class="workspace-context-current">{% block module_label %}Workspace{% endblock %}</span>
-        </div>
+        <!-- Page Content: The current system is shown above the sidebar divider. -->
         {% block content %}{% endblock %}
     </main>
 </div>

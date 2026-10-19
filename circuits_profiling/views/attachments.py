@@ -25,7 +25,7 @@ def _save_ticket_attachments(ticket, request):
 @login_required
 @require_POST
 def circuit_attachment_upload(request, circuit_type, pk):
-    registry = _get_registry_or_404(circuit_type)
+    registry = _get_registry_or_404(circuit_type, request.user)
     require_model_permission(request, "change", registry["model"])
     require_model_permission(request, "add", CircuitAttachment)
     circuit = get_object_or_404(registry["model"], pk=pk)
@@ -64,7 +64,7 @@ def circuit_attachment_upload(request, circuit_type, pk):
 @login_required
 @require_POST
 def circuit_attachment_delete(request, circuit_type, pk, attachment_id):
-    registry = _get_registry_or_404(circuit_type)
+    registry = _get_registry_or_404(circuit_type, request.user)
     require_model_permission(request, "change", registry["model"])
     require_model_permission(request, "delete", CircuitAttachment)
     circuit = get_object_or_404(registry["model"], pk=pk)
@@ -86,7 +86,7 @@ def circuit_attachment_delete(request, circuit_type, pk, attachment_id):
 def circuit_ticket_attachment_delete(
     request, circuit_type, pk, ticket_id, attachment_id
 ):
-    registry = _get_registry_or_404(circuit_type)
+    registry = _get_registry_or_404(circuit_type, request.user)
     require_model_permission(request, "change", CircuitTicket)
     require_model_permission(request, "delete", CircuitTicketAttachment)
     circuit = get_object_or_404(registry["model"], pk=pk)

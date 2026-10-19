@@ -9,6 +9,7 @@ from django.shortcuts import redirect
 from django.views.decorators.http import require_POST
 from .shared import (
     _mainpage_url,
+    _get_registry_or_404,
     CIRCUIT_REGISTRY,
     CSV_COLUMN_MAP,
     CSV_REQUIRED_COLUMNS,
@@ -25,7 +26,7 @@ def circuit_import(request):
     circuit_type = request.POST.get("circuit_type", DEFAULT_TYPE)
     if circuit_type not in CIRCUIT_REGISTRY:
         circuit_type = DEFAULT_TYPE
-    registry = CIRCUIT_REGISTRY[circuit_type]
+    registry = _get_registry_or_404(circuit_type, request.user)
     FormClass = registry["form"]
     redirect_url = _mainpage_url(circuit_type)
 

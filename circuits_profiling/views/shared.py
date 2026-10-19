@@ -8,6 +8,8 @@ from django.core.paginator import Paginator
 from django.db.models import Count, Q
 from django.db import transaction
 from django.http import Http404
+from django.core.exceptions import PermissionDenied
+from core.modules import permitted_circuit_types
 from django.urls import reverse
 from django.utils.formats import date_format
 from ..forms import CorporateCircuitForm, TransportCircuitForm
@@ -86,11 +88,14 @@ _COORD_PATTERNS = [
 ]
 
 
-def _get_registry_or_404(circuit_type):
+def _get_registry_or_404(circuit_type, user=None):
     try:
-        return CIRCUIT_REGISTRY[circuit_type]
+        registry = CIRCUIT_REGISTRY[circuit_type]
     except KeyError:
         raise Http404("Unknown circuit type.")
+    if user is not None and circuit_type not in permitted_circuit_types(user):
+        raise PermissionDenied("Your account cannot view this circuit type.")
+    return registry
 
 
 def _opposite_circuit_type(circuit_type):
@@ -98,7 +103,7 @@ def _opposite_circuit_type(circuit_type):
     return "transport" if circuit_type == "corporate" else "corporate"
 
 
-def _related_links_for_circuit(circuit):
+def _related_links_for_circuit(circuit, user=None):
     """Return a list of dicts describing every circuit linked to `circuit`."""
     content_type = ContentType.objects.get_for_model(circuit)
     corporate_ct = ContentType.objects.get_for_model(CorporateCircuit)
@@ -143,6 +148,8 @@ def _related_links_for_circuit(circuit):
         if not other:
             continue
         other_type = "corporate" if isinstance(other, CorporateCircuit) else "transport"
+        if user is not None and other_type not in permitted_circuit_types(user):
+            continue
         results.append({
             "link_id": link.pk,
             "circuit": other,

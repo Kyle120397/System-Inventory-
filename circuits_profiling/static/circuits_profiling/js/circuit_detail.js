@@ -6,6 +6,7 @@
 
     var updateUrl = root.dataset.updateUrl;
     var relatedDeleteUrlTemplate = root.dataset.relatedDeleteUrlTemplate;
+    var relatedLinkList = document.getElementById("relatedLinkList");
     var csrfToken = root.querySelector("[name=csrfmiddlewaretoken]").value;
     var localChoices = JSON.parse(document.getElementById("local-choices").textContent);
     var statusChoices = JSON.parse(document.getElementById("status-choices").textContent);

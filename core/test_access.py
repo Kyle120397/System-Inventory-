@@ -26,7 +26,7 @@ from technical_schedule.models import ShiftAssignment, ShiftType, StaffMember, T
 class ModuleAccessTests(TestCase):
     @classmethod
     def setUpTestData(cls):
-        call_command("setup_module_roles", stdout=StringIO())
+        call_command("setup_module_roles", legacy=True, stdout=StringIO())
         User = get_user_model()
         cls.admin = User.objects.create_superuser("access-admin", password="Existing-River-67!")
         cls.unassigned = User.objects.create_user("unassigned")
@@ -131,7 +131,7 @@ class ModuleAccessTests(TestCase):
         extra = Permission.objects.get(content_type__app_label="circuits_profiling", codename="change_corporatecircuit")
         group.permissions.add(extra)
         memberships = set(self.viewers["Circuits"].groups.values_list("pk", flat=True))
-        call_command("setup_module_roles", stdout=StringIO())
+        call_command("setup_module_roles", legacy=True, stdout=StringIO())
         self.assertEqual(Group.objects.count(), 12)
         self.assertTrue(group.permissions.filter(pk=extra.pk).exists())
         self.assertEqual(set(self.viewers["Circuits"].groups.values_list("pk", flat=True)), memberships)

@@ -12,6 +12,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_GET
+from core.modules import permitted_circuit_types
 from core.permissions import require_model_permission
 from ..forms import CircuitTicketForm
 from ..models import CircuitTicket, CircuitTicketAttachment, CorporateCircuit, TransportCircuit
@@ -37,7 +38,7 @@ def _parse_downtime_datetime(request, prefix):
 
 @transaction.atomic
 def _ticket_create_or_update(request, circuit_type, circuit, ticket=None):
-    registry = _get_registry_or_404(circuit_type)
+    registry = _get_registry_or_404(circuit_type, request.user)
     is_edit = ticket is not None
     require_model_permission(request, "change" if is_edit else "add", CircuitTicket)
 
@@ -116,14 +117,14 @@ def _ticket_create_or_update(request, circuit_type, circuit, ticket=None):
 
 @login_required
 def circuit_ticket_create(request, circuit_type, pk):
-    registry = _get_registry_or_404(circuit_type)
+    registry = _get_registry_or_404(circuit_type, request.user)
     circuit = get_object_or_404(registry["model"], pk=pk)
     return _ticket_create_or_update(request, circuit_type, circuit)
 
 
 @login_required
 def circuit_ticket_update(request, circuit_type, pk, ticket_id):
-    registry = _get_registry_or_404(circuit_type)
+    registry = _get_registry_or_404(circuit_type, request.user)
     circuit = get_object_or_404(registry["model"], pk=pk)
     content_type = ContentType.objects.get_for_model(registry["model"])
     ticket = get_object_or_404(
@@ -139,7 +140,7 @@ def circuit_ticket_update(request, circuit_type, pk, ticket_id):
 @require_GET
 def circuit_ticket_detail(request, circuit_type, pk, ticket_id):
     """Read-only ticket details remain available to module Viewers."""
-    registry = _get_registry_or_404(circuit_type)
+    registry = _get_registry_or_404(circuit_type, request.user)
     circuit = get_object_or_404(registry["model"], pk=pk)
     ticket = get_object_or_404(
         CircuitTicket.objects.select_related("created_by", "closed_by").prefetch_related("attachments"),
@@ -161,7 +162,7 @@ def ticket_list(request):
     transport_ct = ContentType.objects.get_for_model(TransportCircuit)
 
     tickets = (
-        CircuitTicket.objects.all()
+        CircuitTicket.objects.filter(content_type__app_label="circuits_profiling", content_type__model__in=[kind + "circuit" for kind in permitted_circuit_types(request.user)])
         .select_related("created_by", "closed_by", "content_type")
         .prefetch_related("attachments", "content_object")
     )
@@ -229,7 +230,7 @@ def ticket_create(request):
             require_model_permission(request, "add", CircuitTicketAttachment)
         circuit_type = request.POST.get("circuit_type", "").strip()
         circuit_id = request.POST.get("circuit_id", "").strip()
-        registry = _get_registry_or_404(circuit_type) if circuit_type else None
+        registry = _get_registry_or_404(circuit_type, request.user) if circuit_type else None
         circuit = None
         if registry and len(circuit_id) <= 19 and circuit_id.isdecimal() and 0 < int(circuit_id) <= 2**63 - 1:
             circuit = get_object_or_404(registry["model"], pk=circuit_id)
@@ -266,8 +267,8 @@ def ticket_create(request):
         circuit_type = ""
         circuit_id = ""
 
-    corporate_circuits = CorporateCircuit.objects.order_by("company_name", "circuit_id")
-    transport_circuits = TransportCircuit.objects.order_by("company_name", "circuit_id")
+    corporate_circuits = CorporateCircuit.objects.order_by("company_name", "circuit_id") if "corporate" in permitted_circuit_types(request.user) else CorporateCircuit.objects.none()
+    transport_circuits = TransportCircuit.objects.order_by("company_name", "circuit_id") if "transport" in permitted_circuit_types(request.user) else TransportCircuit.objects.none()
 
     return render(
         request,

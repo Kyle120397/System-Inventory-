@@ -16,16 +16,16 @@ def require_media_access(user, path):
     for attachment in CircuitAttachment.objects.filter(file=path).select_related("content_type"):
         model = attachment.content_type.model_class()
         if model in allowed_parents and model.objects.filter(pk=attachment.object_id).exists():
-            owners.add("circuits")
+            owners.add(("circuits", model))
     for attachment in CircuitTicketAttachment.objects.filter(file=path).select_related("ticket__content_type"):
         ticket = attachment.ticket
         model = ticket.content_type.model_class()
         if model in allowed_parents and model.objects.filter(pk=ticket.object_id).exists():
-            owners.add("circuits")
+            owners.add(("circuits", model))
     if Product.objects.filter(attachment=path).exists():
-        owners.add("inventory")
+        owners.add(("inventory", None))
     if owners:
-        if any(can_access_module(user, key) for key in owners):
+        if any(can_access_module(user, key) and (model is None or user.has_perm(f"circuits_profiling.view_{model._meta.model_name}")) for key, model in owners):
             return
         raise PermissionDenied("Your account cannot access uploads from this module.")
     # Unassigned/orphaned uploads have no module permission to authorize them.

@@ -4,7 +4,12 @@
 
     const root = document.documentElement;
     const allowed = ["standard-light", "modern-light", "dark", "cyber"];
+    const themeNames = {
+        "standard-light": "Standard Light", "modern-light": "Modern Light",
+        "dark": "Dark", "cyber": "Cyber"
+    };
     const saveUrl = root.dataset.themeSaveUrl;
+    let saving = false;
 
     function normalizeTheme(theme) {
         return allowed.includes(theme) ? theme : "standard-light";
@@ -27,6 +32,20 @@
             const selected = button.dataset.themeOption === theme;
             button.classList.toggle("is-selected", selected);
             button.setAttribute("aria-pressed", String(selected));
+        });
+        document.querySelectorAll("[data-current-theme-label]").forEach((label) => {
+            label.textContent = themeNames[theme];
+        });
+    }
+
+    // Save Guard: Keep one account update in flight while retaining keyboard focus.
+    function setPickerBusy(busy) {
+        saving = busy;
+        document.querySelectorAll(".settings-theme-list").forEach((group) => {
+            group.setAttribute("aria-busy", String(busy));
+        });
+        document.querySelectorAll("[data-theme-option]").forEach((button) => {
+            button.setAttribute("aria-disabled", String(busy));
         });
     }
 
@@ -53,7 +72,11 @@
             throw new Error("Theme preference could not be saved.");
         }
 
-        return response.json();
+        const result = await response.json();
+        if (!result.ok || result.theme !== theme) {
+            throw new Error("Theme preference was not confirmed.");
+        }
+        return result;
     }
 
     function initializePicker() {
@@ -61,12 +84,14 @@
 
         document.querySelectorAll("[data-theme-option]").forEach((button) => {
             button.addEventListener("click", async () => {
+                if (saving) return;
                 const previousTheme = normalizeTheme(root.dataset.theme);
                 const requestedTheme = normalizeTheme(button.dataset.themeOption);
                 const status = document.getElementById("themePreferenceStatus");
                 const selectedName = button.querySelector("strong")?.textContent?.trim()
                     || requestedTheme;
 
+                setPickerBusy(true);
                 applyTheme(requestedTheme);
 
                 if (status) {
@@ -86,6 +111,8 @@
                     if (status) {
                         status.textContent = "Could not save the theme. Your previous theme was restored.";
                     }
+                } finally {
+                    setPickerBusy(false);
                 }
             });
         });

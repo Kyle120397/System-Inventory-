@@ -37,19 +37,7 @@ body {
 .content a:not(.btn):not(.badge):not(.dashboard-card-link):not(.page-link) {
     text-underline-offset: 3px;
 }
-.workspace-context {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    margin-bottom: 18px;
-    color: var(--muted);
-    font-size: .74rem;
-}
-.workspace-context a { color: var(--muted); text-decoration: none; }
-.workspace-context a:hover { color: var(--text); }
-.workspace-context-current { display: inline-flex; align-items: center; gap: 7px; }
-.workspace-context-current::before, .sidebar-module-dot {
-    content: "";
+.sidebar-module-dot {
     flex: 0 0 6px;
     width: 6px;
     height: 6px;
@@ -222,14 +210,12 @@ body .modal .modal-footer {
     border-color: var(--accent);
     color: var(--accent-contrast, #fff);
 }
-.content .btn:focus-visible, .modal .btn:focus-visible,
-.workspace-context a:focus-visible {
+.content .btn:focus-visible, .modal .btn:focus-visible {
     outline: 3px solid var(--module-accent);
     outline-offset: 3px;
 }
 
 @media (max-width: 640px) {
-    .workspace-context { margin-bottom: 14px; font-size: .68rem; }
     .content .workspace-heading, .content .records-page-header, .content .dashboard-header, .content .edit-header,
     .content .schedule-header, .content .page-title-row { padding: 18px; gap: 16px; }
     .workspace-heading > div { min-width: 0; }
@@ -246,7 +232,7 @@ body .modal .modal-footer {
     .cd-toast, .modal.fade .modal-dialog { transition: none !important; }
 }
 @media print {
-    .workspace-context, .modal, .modal-backdrop { display: none !important; }
+    .modal, .modal-backdrop { display: none !important; }
     .content .workspace-heading, .content .records-page-header, .content .page-title-row, .content .schedule-header {
         padding: 0; border: none; background: #fff; box-shadow: none;
     }

@@ -38,6 +38,6 @@ Effective access after the navigation and module-permissions update. The same mo
 | Recover unassigned/orphaned uploads | Superuser; valid path under the configured storage |
 | Django admin | Staff login plus Django's own model permissions; superusers have full access |
 
-Assign standard groups using `python manage.py setup_module_roles`, then Django admin → Users → Groups. See `docs/roles-and-access.md` for the complete instructions and required View sets.
+Create the three business groups using `python manage.py setup_module_roles`, then assign them in Django admin → Users → Groups. See `docs/roles-and-access.md` for the complete instructions and required View sets.
 
 Groups and direct grants are additive. A Viewer group does not cancel another group's edit permissions. Existing accounts and group memberships are preserved; ordinary users must have their intended module read set before the updated application restarts.

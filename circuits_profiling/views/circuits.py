@@ -38,6 +38,7 @@ from .shared import (
     ITEMS_PER_PAGE,
     MAX_ATTACHMENTS,
 )
+from core.modules import permitted_circuit_types
 from core.permissions import require_model_permission as _require_perm
 
 
@@ -50,10 +51,12 @@ def _selected_ids(request, name):
 
 @login_required
 def mainpage(request):
-    current_type = request.GET.get("type", DEFAULT_TYPE)
+    allowed_types = permitted_circuit_types(request.user)
+    default_type = DEFAULT_TYPE if DEFAULT_TYPE in allowed_types else allowed_types[0]
+    current_type = request.GET.get("type", default_type)
     if current_type not in CIRCUIT_REGISTRY:
-        current_type = DEFAULT_TYPE
-    registry = CIRCUIT_REGISTRY[current_type]
+        current_type = default_type
+    registry = _get_registry_or_404(current_type, request.user)
 
     query = request.GET.get("search", "").strip()
     selected_local = request.GET.get("local", "").strip()
@@ -120,7 +123,7 @@ def mainpage(request):
 
 @transaction.atomic
 def _circuit_form_view(request, circuit_type, instance=None):
-    registry = _get_registry_or_404(circuit_type)
+    registry = _get_registry_or_404(circuit_type, request.user)
     FormClass = registry["form"]
     model = registry["model"]
     is_edit = instance is not None
@@ -188,6 +191,7 @@ def _circuit_form_view(request, circuit_type, instance=None):
             if target_type_str and target_id:
                 opposite_type = _opposite_circuit_type(circuit_type)
                 if target_type_str == opposite_type:
+                    _get_registry_or_404(opposite_type, request.user)
                     try:
                         target_model = CIRCUIT_REGISTRY[opposite_type]["model"]
                         target_obj = target_model.objects.get(pk=int(target_id))
@@ -241,7 +245,7 @@ def _circuit_form_view(request, circuit_type, instance=None):
         attachments = CircuitAttachment.objects.filter(
             content_type=content_type, object_id=instance.pk
         )
-        related_links = _related_links_for_circuit(instance)
+        related_links = _related_links_for_circuit(instance, request.user)
 
     title = (
         f"Edit {registry['label']} Circuit"
@@ -276,14 +280,14 @@ def circuit_create(request, circuit_type):
 
 @login_required
 def circuit_update(request, circuit_type, pk):
-    registry = _get_registry_or_404(circuit_type)
+    registry = _get_registry_or_404(circuit_type, request.user)
     circuit = get_object_or_404(registry["model"], pk=pk)
     return _circuit_form_view(request, circuit_type, instance=circuit)
 
 
 @login_required
 def circuit_detail(request, circuit_type, pk):
-    registry = _get_registry_or_404(circuit_type)
+    registry = _get_registry_or_404(circuit_type, request.user)
     model = registry["model"]
     circuit = get_object_or_404(model, pk=pk)
 
@@ -319,7 +323,8 @@ def circuit_detail(request, circuit_type, pk):
             {
                 "locals": LOCAL_CHOICES,
                 "status_choices": STATUS_CHOICES,
-                "related_links": _related_links_for_circuit(circuit),
+                "related_links": _related_links_for_circuit(circuit, request.user),
+                "can_view_related": _opposite_circuit_type(circuit_type) in permitted_circuit_types(request.user),
                 "opposite_type": _opposite_circuit_type(circuit_type),
                 "opposite_label": CIRCUIT_REGISTRY[
                     _opposite_circuit_type(circuit_type)
@@ -370,7 +375,7 @@ def circuit_detail(request, circuit_type, pk):
 @login_required
 @require_POST
 def circuit_field_update(request, circuit_type, pk):
-    registry = _get_registry_or_404(circuit_type)
+    registry = _get_registry_or_404(circuit_type, request.user)
     _require_perm(request, "change", registry["model"])
     circuit = get_object_or_404(registry["model"], pk=pk)
     FormClass = registry["form"]
@@ -401,7 +406,9 @@ def related_circuit_search(request, circuit_type):
     if circuit_type not in CIRCUIT_REGISTRY:
         raise Http404("Unknown circuit type.")
 
+    _get_registry_or_404(circuit_type, request.user)
     opposite_type = _opposite_circuit_type(circuit_type)
+    _get_registry_or_404(opposite_type, request.user)
     model = CIRCUIT_REGISTRY[opposite_type]["model"]
     label = CIRCUIT_REGISTRY[opposite_type]["label"]
 
@@ -430,7 +437,7 @@ def related_circuit_search(request, circuit_type):
 @require_POST
 def circuit_related_link_delete(request, circuit_type, pk, link_id):
     """Remove a related circuit link from the detail page."""
-    registry = _get_registry_or_404(circuit_type)
+    registry = _get_registry_or_404(circuit_type, request.user)
     _require_perm(request, "change", registry["model"])
     _require_perm(request, "delete", CircuitRelatedLink)
     circuit = get_object_or_404(registry["model"], pk=pk)
@@ -446,7 +453,7 @@ def circuit_related_link_delete(request, circuit_type, pk, link_id):
 
 @login_required
 def circuit_delete(request, circuit_type, pk):
-    registry = _get_registry_or_404(circuit_type)
+    registry = _get_registry_or_404(circuit_type, request.user)
     _require_perm(request, "delete", registry["model"])
     circuit = get_object_or_404(registry["model"], pk=pk)
 
@@ -466,7 +473,7 @@ def circuit_delete(request, circuit_type, pk):
 @require_POST
 def circuit_toggle_status(request, circuit_type, pk):
     """Set a circuit active/inactive from the main list, then return to the same page."""
-    registry = _get_registry_or_404(circuit_type)
+    registry = _get_registry_or_404(circuit_type, request.user)
     _require_perm(request, "change", registry["model"])
     circuit = get_object_or_404(registry["model"], pk=pk)
 
@@ -497,6 +504,7 @@ def circuit_toggle_status(request, circuit_type, pk):
 @require_POST
 def corporate_circuit_id_generate(request):
     """AJAX endpoint to return the next auto-generated corporate circuit ID."""
+    _get_registry_or_404("corporate", request.user)
     _require_perm(request, "add", CIRCUIT_REGISTRY["corporate"]["model"])
     if (
         request.method == "POST"

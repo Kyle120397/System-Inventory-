@@ -1,49 +1,13 @@
-<!-- Appearance: Theme choices are saved to the signed-in account. -->
+<!-- Appearance: Four account-backed theme choices, without previews. -->
 <section class="settings-surface" id="appearance-settings" aria-labelledby="appearanceHeading">
-    <div class="settings-section-heading">
-        <span class="settings-section-icon" aria-hidden="true"><i class="bi bi-palette"></i></span>
-        <div><p class="settings-kicker">Make yourself at home</p><h2 id="appearanceHeading" class="settings-section-title">Choose your atmosphere.</h2><p class="settings-section-description">Four looks. The same familiar workspace.</p></div>
-        <span class="settings-personal-badge"><i class="bi bi-person-check" aria-hidden="true"></i>Personal to you</span>
-    </div>
+    <h3 class="settings-section-title" id="appearanceHeading">Appearance</h3>
+    <p class="settings-description">Choose your theme.</p>
     <form id="themePreferenceForm" class="d-none">{% csrf_token %}</form>
-
-    <!-- Theme Choices: Small palette samples, one shared live preview. -->
-    <div class="settings-appearance-layout">
-        <div class="settings-theme-list" role="group" aria-label="Choose your appearance theme">
-            <button type="button" class="theme-option settings-theme-option{% if user_theme == 'standard-light' %} is-selected{% endif %}" data-theme-option="standard-light" aria-pressed="{% if user_theme == 'standard-light' %}true{% else %}false{% endif %}">
-                <span class="settings-theme-colours" data-palette="standard-light" aria-hidden="true"><i class="bi bi-sun"></i></span>
-                <span class="theme-option-info"><strong>Standard Light</strong><small>Calm, clear, familiar</small></span><i class="bi bi-check-circle-fill settings-theme-check" aria-hidden="true"></i>
-            </button>
-            <button type="button" class="theme-option settings-theme-option{% if user_theme == 'modern-light' %} is-selected{% endif %}" data-theme-option="modern-light" aria-pressed="{% if user_theme == 'modern-light' %}true{% else %}false{% endif %}">
-                <span class="settings-theme-colours" data-palette="modern-light" aria-hidden="true"><i class="bi bi-brightness-high"></i></span>
-                <span class="theme-option-info"><strong>Modern Light</strong><small>A fresh blue outlook</small></span><i class="bi bi-check-circle-fill settings-theme-check" aria-hidden="true"></i>
-            </button>
-            <button type="button" class="theme-option settings-theme-option{% if user_theme == 'dark' %} is-selected{% endif %}" data-theme-option="dark" aria-pressed="{% if user_theme == 'dark' %}true{% else %}false{% endif %}">
-                <span class="settings-theme-colours" data-palette="dark" aria-hidden="true"><i class="bi bi-moon"></i></span>
-                <span class="theme-option-info"><strong>Dark</strong><small>A quieter night shift</small></span><i class="bi bi-check-circle-fill settings-theme-check" aria-hidden="true"></i>
-            </button>
-            <button type="button" class="theme-option settings-theme-option{% if user_theme == 'cyber' %} is-selected{% endif %}" data-theme-option="cyber" aria-pressed="{% if user_theme == 'cyber' %}true{% else %}false{% endif %}">
-                <span class="settings-theme-colours" data-palette="cyber" aria-hidden="true"><i class="bi bi-stars"></i></span>
-                <span class="theme-option-info"><strong>Cyber</strong><small>A little after-hours glow</small></span><i class="bi bi-check-circle-fill settings-theme-check" aria-hidden="true"></i>
-            </button>
-        </div>
-
-        <!-- Workspace Preview: Decorative sample, never live operational data. -->
-        <div class="settings-preview-wrap">
-            <div class="settings-preview-label"><span><i class="bi bi-display" aria-hidden="true"></i>Workspace preview</span><span data-current-theme-label>{% if user_theme == 'modern-light' %}Modern Light{% elif user_theme == 'dark' %}Dark{% elif user_theme == 'cyber' %}Cyber{% else %}Standard Light{% endif %}</span></div>
-            <div class="settings-scene" aria-hidden="true">
-                <div class="settings-scene-rail"><span class="settings-scene-brand"><i class="bi bi-grid-1x2"></i></span><span class="is-active"><i class="bi bi-house-door"></i></span><span><i class="bi bi-clipboard-check"></i></span><span><i class="bi bi-calendar3"></i></span><span><i class="bi bi-hdd-network"></i></span><span class="settings-scene-user">{{ request.user.username|slice:':1'|upper }}</span></div>
-                <div class="settings-scene-main">
-                    <div class="settings-scene-top"><span><i class="bi bi-circle-fill"></i>Your workspace</span><span class="settings-scene-dot"></span></div>
-                    <div class="settings-scene-greeting"><span>A space to focus.</span><strong>Ready for your next shift.</strong><span>Everything in its place.</span></div>
-                    <div class="settings-scene-modules"><div><i class="bi bi-clipboard-check"></i><strong>Records</strong><span>Requests &amp; activity</span></div><div><i class="bi bi-calendar3"></i><strong>Schedule</strong><span>Your team at a glance</span></div></div>
-                    <div class="settings-scene-table"><div><span>Client requests</span><span class="settings-scene-action">New request <i class="bi bi-plus-lg"></i></span></div><div><span class="settings-scene-line"></span><span class="settings-scene-status">Completed</span></div><div><span class="settings-scene-line settings-scene-line--short"></span><span class="settings-scene-status settings-scene-status--pending">Processing</span></div></div>
-                </div>
-            </div>
-            <p class="settings-preview-caption">See the colours, surfaces and status badges together.</p>
-        </div>
+    <div class="settings-theme-list" role="group" aria-label="Choose your appearance theme">
+        <button type="button" class="theme-option settings-theme-option{% if user_theme == 'standard-light' %} is-selected{% endif %}" data-theme-option="standard-light" aria-pressed="{% if user_theme == 'standard-light' %}true{% else %}false{% endif %}"><i class="bi bi-sun" aria-hidden="true"></i><strong>Standard Light</strong><i class="bi bi-check-circle-fill settings-theme-check" aria-hidden="true"></i></button>
+        <button type="button" class="theme-option settings-theme-option{% if user_theme == 'modern-light' %} is-selected{% endif %}" data-theme-option="modern-light" aria-pressed="{% if user_theme == 'modern-light' %}true{% else %}false{% endif %}"><i class="bi bi-brightness-high" aria-hidden="true"></i><strong>Modern Light</strong><i class="bi bi-check-circle-fill settings-theme-check" aria-hidden="true"></i></button>
+        <button type="button" class="theme-option settings-theme-option{% if user_theme == 'dark' %} is-selected{% endif %}" data-theme-option="dark" aria-pressed="{% if user_theme == 'dark' %}true{% else %}false{% endif %}"><i class="bi bi-moon" aria-hidden="true"></i><strong>Dark</strong><i class="bi bi-check-circle-fill settings-theme-check" aria-hidden="true"></i></button>
+        <button type="button" class="theme-option settings-theme-option{% if user_theme == 'cyber' %} is-selected{% endif %}" data-theme-option="cyber" aria-pressed="{% if user_theme == 'cyber' %}true{% else %}false{% endif %}"><i class="bi bi-stars" aria-hidden="true"></i><strong>Cyber</strong><i class="bi bi-check-circle-fill settings-theme-check" aria-hidden="true"></i></button>
     </div>
-
-    <!-- Save Status: Theme changes apply across modules and workstations. -->
-    <div class="settings-preference-footer"><div><i class="bi bi-cloud-check" aria-hidden="true"></i><span id="themePreferenceStatus" role="status" aria-live="polite">Your appearance is saved with your account.</span></div><span>One account. Every module.</span></div>
+    <p class="settings-save-status" id="themePreferenceStatus" role="status" aria-live="polite">Changes save automatically to your account.</p>
 </section>

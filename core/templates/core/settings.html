@@ -2,7 +2,7 @@
 {% load static %}
 {% block title %}Account settings | {{ portal_name }}{% endblock %}
 {% block app_module %}account{% endblock %}
-{% block module_label %}My account{% endblock %}
+{% block workspace_context %}{% endblock %}
 {% block sidebar_title %}Account settings{% endblock %}
 {% block extra_css %}<link rel="stylesheet" href="{% static 'core/css/settings.css' %}">{% endblock %}
 {% block sidebar_nav %}
@@ -12,51 +12,33 @@
     {% if can_view_access %}<a class="sidebar-link{% if section == 'access' %} active{% endif %}" href="{% url 'settings' %}?section=access&amp;return_to={{ settings_return.url|urlencode }}" title="Users and access"{% if section == 'access' %} aria-current="page"{% endif %}><i class="bi bi-people sidebar-icon" aria-hidden="true"></i><span class="sidebar-label">Users and access</span></a>{% endif %}
 {% endblock %}
 {% block content %}
-<div class="account-settings" data-settings-page>
-    <!-- Return Link: Keep the previous module and its filters. -->
-    <div class="settings-topline">
-        <a class="btn settings-return-button no-print" href="{{ settings_return.url }}"><i class="bi bi-arrow-left me-1" aria-hidden="true"></i>Return to {{ settings_return.label }}</a>
-        <span class="settings-location">Account / Preferences</span>
-    </div>
-    <!-- Account Header -->
-    <header class="settings-profile">
-        <div class="settings-monogram" aria-hidden="true"><span>{{ request.user.username|slice:':1'|upper }}</span></div>
-        <div class="settings-profile-copy"><p class="settings-kicker">Your workspace</p><h1 class="settings-profile-title">A little more you.</h1><p class="settings-profile-description">Your preferences, wherever you work.</p></div>
-        <div class="settings-profile-account"><strong>{{ request.user.get_full_name|default:request.user.username }}</strong><span>{% if request.user.get_full_name %}@{{ request.user.username }}{% else %}Personal account{% endif %}</span><span class="settings-signed-in"><i class="bi bi-check-circle" aria-hidden="true"></i>Signed in</span></div>
-    </header>
+<div class="account-settings">
+    <a class="btn btn-outline-secondary settings-return-button no-print mb-3" href="{{ settings_return.url }}"><i class="bi bi-arrow-left me-1" aria-hidden="true"></i>Return to {{ settings_return.label }}</a>
+    <header class="settings-heading"><h2>Settings</h2></header>
     {% for message in messages %}<div class="alert alert-success" role="status">{{ message }}</div>{% endfor %}
-
     {% if section == 'appearance' %}
-        <!-- Appearance: One large workspace preview beside the theme choices. -->
         {% include 'core/includes/_appearance.html' %}
     {% elif section == 'password' %}
-        <!-- Password Settings: Current password is required for every change. -->
-        <section class="settings-surface" aria-labelledby="passwordHeading">
-            <div class="settings-section-heading"><span class="settings-section-icon" aria-hidden="true"><i class="bi bi-key"></i></span><div><p class="settings-kicker">Account security</p><h2 id="passwordHeading" class="settings-section-title">Update password</h2><p class="settings-section-description">A fresh password for your account.</p></div></div>
-            <div class="settings-password-layout">
+        <!-- Password: Essential fields, rules and validation only. -->
+        <section class="settings-surface settings-password-surface" aria-labelledby="passwordHeading">
+            <h3 id="passwordHeading" class="settings-section-title mb-4">Update password</h3>
             <form method="post" action="{% url 'settings' %}?section=password" class="account-password-form">
-                {% csrf_token %}
-                <input type="hidden" name="return_to" value="{{ settings_return.url }}">
-                {% if password_form.errors %}<div class="alert alert-danger" role="alert">Your password was not changed. Check the fields below.{{ password_form.non_field_errors }}</div>{% endif %}
+                {% csrf_token %}<input type="hidden" name="return_to" value="{{ settings_return.url }}">
+                {% if password_form.errors %}<div class="alert alert-danger" role="alert">Your password was not changed.{{ password_form.non_field_errors }}</div>{% endif %}
                 {% for field in password_form %}
                 <div class="settings-password-field">
                     <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
                     <div class="settings-password-input">{{ field }}<button type="button" class="settings-password-toggle" data-password-target="{{ field.id_for_label }}" data-password-label="{{ field.label }}" aria-controls="{{ field.id_for_label }}" aria-pressed="false" aria-label="Show {{ field.label|lower }}" title="Show {{ field.label|lower }}"><i class="bi bi-eye" aria-hidden="true"></i></button></div>
                     {% if field.errors %}<div class="account-form-error" id="{{ field.auto_id }}_error">{% for error in field.errors %}<div>{{ error }}</div>{% endfor %}</div>{% endif %}
-                    {% if field.help_text %}<div class="form-text" id="{{ field.auto_id }}_helptext">{{ field.help_text|safe }}</div>{% endif %}
+                    {% if field.help_text %}<div class="form-text" id="{{ field.auto_id }}_helptext">{% if field.name == 'new_password2' %}Re-enter your new password.{% else %}{{ field.help_text|safe }}{% endif %}</div>{% endif %}
                 </div>
                 {% endfor %}
-                <div class="settings-form-footer"><button class="btn btn-primary" type="submit"><i class="bi bi-check2 me-1" aria-hidden="true"></i>Save password</button><span>Applies to your account.</span></div>
+                <button class="btn btn-primary" type="submit">Save password</button>
             </form>
-            <aside class="settings-password-note" aria-labelledby="passwordNoteHeading"><div class="settings-key-art" aria-hidden="true"><i class="bi bi-key"></i></div><h3 id="passwordNoteHeading">Only you. Always yours.</h3><p>Use a password you don't use for another account.</p><ul><li><i class="bi bi-check2" aria-hidden="true"></i>Confirm your current password.</li><li><i class="bi bi-check2" aria-hidden="true"></i>Follow the guidance beside the fields.</li><li><i class="bi bi-check2" aria-hidden="true"></i>Stay signed in on this workstation.</li></ul></aside>
-            </div>
         </section>
     {% elif section == 'access' %}
-        <!-- Access Overview: Each table still requires its own auth permission. -->
-        <div class="settings-section-heading settings-access-heading"><span class="settings-section-icon" aria-hidden="true"><i class="bi bi-people"></i></span><div><p class="settings-kicker">Team overview</p><h2 class="settings-section-title">Users and access</h2><p class="settings-section-description">Accounts and roles across the operations portal.</p></div></div>
-        <div class="settings-access-grid">
-        {% include 'core/includes/_access_overview.html' %}
-        </div>
+        <!-- Users and access: Existing memberships remain visible. -->
+        <div class="settings-access-grid">{% include 'core/includes/_access_overview.html' %}</div>
     {% endif %}
 </div>
 {% endblock %}

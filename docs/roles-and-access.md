@@ -1,75 +1,69 @@
-# Module roles and Django permissions
+# Roles and module access
 
-The portal uses Django's existing user, group and model-permission tables. No new user model or business-data migration is required.
+The supported business roles are:
 
-## CRUD in Django
-
-| Operation | Django permission | Meaning |
+| Role | Scope | Actions |
 | --- | --- | --- |
-| Create | Add | Create a new record |
-| Read | View | Open lists, details and permitted downloads/exports |
-| Update | Change | Edit records and perform permitted status changes |
-| Delete | Delete | Delete records where the application exposes that action |
+| Corporate view only | All Corporate circuits, their tickets and attachments | View/download; no Transport or other systems |
+| TSR | Records, Schedule, Inventory and Circuit Profiling | View, add and edit; no deletion or user administration |
+| TSR view | The same four systems | View/download/export only |
 
-Permissions belong to models, such as Corporate Circuit or Product. The website now checks those permissions in its views; Django admin also checks them independently.
+Corporate access is internal access to all Corporate circuit records. It is not
+restricted to one customer or company. If customer-specific accounts are needed,
+that requires a separate object-level access design.
 
-## Standard groups
-
-From the project folder, using the application's Python environment:
+## Create the roles
 
 ```powershell
 python manage.py setup_module_roles
 ```
 
-This creates the following groups:
+This now creates the three business roles, not twelve module groups. It does
+not assign users or delete existing groups. If a business group already exists,
+its permissions are preserved and differences are reported.
 
-| Module | Read only | Add and edit | Add, edit and delete |
-| --- | --- | --- | --- |
-| Records | Records Viewer | Records Editor | Records Manager |
-| Technical Schedule | Schedule Viewer | Schedule Editor | Schedule Manager |
-| Technical Inventory | Inventory Viewer | Inventory Editor | Inventory Manager |
-| Circuit Profiling | Circuits Viewer | Circuits Editor | Circuits Manager |
+To deliberately set the existing three business groups to the definitions above:
 
-Editor and Manager groups include the module's View permissions. Records roles do not grant the ability to edit audit history, account preferences or users. Schedule editing includes filling/clearing shifts; changing staff names or positions needs the staff Change permission. Soft-removing a staff row changes its active status and preserves its history.
+```powershell
+python manage.py setup_module_roles --sync
+```
 
-The command creates missing groups and their permissions. It does not assign users, change existing memberships, make anyone Staff/Superuser, or overwrite existing groups. If a group with the same name already exists, its permissions are preserved and missing standard permissions are reported for review.
+`--sync` changes permissions on those three groups, including removing extra
+permissions. Group memberships and all other groups are retained. Review the
+scope above before using it on existing business groups.
 
-## Give User X read-only access to Circuit Profiling
+The previous twelve module groups can still be created explicitly with
+`--legacy` for compatibility. Existing legacy groups remain functional. The
+Groups / Roles table in Settings lists the three business roles; the users table
+continues to show each user's actual memberships, including legacy groups.
 
-1. Sign in to **Django admin** at `/admin/` with a trusted administrator/superuser account.
-2. Open **Authentication and Authorization → Users** and select User X.
-3. In **Groups**, add **Circuits Viewer** to the selected groups.
-4. If this account must have only Circuits access, review and remove unrelated module groups and direct user permissions. Permissions from all groups and direct grants are combined.
-5. Save, then verify with that ordinary account. Its selector should show only Circuit Profiling with a **View only** badge. It can open circuits, tickets and their attachments but cannot create/edit records, change status, upload/delete files, import CSV or remove related links.
+## Assign access
 
-For editing, assign **Circuits Editor** instead. **Circuits Manager** additionally grants Delete permissions, including attachment and related-link removal. Existing features that intentionally have no delete button do not gain a new button simply because the permission exists.
+In Django admin, open **Users**, choose a user, select the appropriate business
+role under **Groups**, and save. Use **TSR view** for a read-only internal user,
+or **Corporate view only** for access to Corporate circuit data only.
 
-**Staff status** allows entry to the Django admin site. It does not grant module data access by itself. Normal website users do not need Staff status. **Superuser status** grants full access and overrides ordinary role restrictions; use a separate ordinary account when testing Viewer restrictions.
+Django combines permissions from every assigned group and direct user grant.
+When converting an account to view-only, remove its former editor/manager
+memberships and direct write permissions. Adding a read-only group does not
+cancel another group's write access.
 
-Role assignment should be performed by trusted administrators. Module groups do not grant user/group administration permissions. The account-settings Users and access section remains an overview, while changes are made in Django admin.
+Staff status permits entry to Django admin; it does not grant module access.
+Superusers retain full access. None of these business roles grants account,
+group or permission administration. Keep administration with trusted accounts.
 
-## What the selector and URLs enforce
+## Enforcement
 
-- The selector renders only modules for which the account has the complete module read set.
-- Opening a hidden module's URL, API action, export or upload directly returns Access unavailable/403.
-- Personal Appearance and Password settings remain available even when no modules are assigned.
-- Authorized Viewers may download their module's attachments and use its read-only exports.
-- Uploaded files are checked against their owning module. Unassigned or orphaned uploads are available only to superusers for recovery.
-- Permission changes take effect on the next request. Refresh the page to update visible navigation and controls.
+The module selector and middleware use the same module access rules. Circuit
+Profiling accepts Corporate-only readers when they have the shared ticket and
+attachment view permissions. Each typed circuit endpoint then checks the model
+View permission, and all writes still require the corresponding action permission.
 
-Module read sets match the information shown in each workspace:
+The global ticket list/search, related circuits, parent-specific pages and
+direct upload URLs respect the allowed circuit type. Corporate-only accounts
+cannot view Transport circuits, Transport tickets or their uploaded files by
+changing a URL. Unowned uploads remain administrator-only.
 
-| Module | Required View permissions |
-| --- | --- |
-| Records | Request Record |
-| Schedule | Shift Assignment, Staff Member, Team, Shift Type |
-| Inventory | Product, Equipment Release, Collection Record |
-| Circuits | Corporate Circuit, Transport Circuit, Circuit Ticket, Circuit Attachment, Circuit Ticket Attachment, Circuit Related Link |
-
-Assigning a standard group supplies the complete set. Giving only one Change permission does not grant the module's base read access.
-
-## Rollout order
-
-Assign ordinary users their intended module groups before restarting the updated application. Accounts without a matching read set will see **No modules assigned**. Superusers retain access without a new group assignment.
-
-If Waitress is running the previous code without automatic reload, you can copy the update, create the groups with the command, assign them through the existing admin site, collect static files, and then restart. Alternatively, complete the role assignments during a planned maintenance window using the administrator account.
+Settings and password changes remain available without any module assignment.
+The gear opens Settings directly and preserves the current module's URL, filters
+and selected dates. The logout icon submits a POST immediately.

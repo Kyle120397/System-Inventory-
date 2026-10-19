@@ -46,7 +46,17 @@ def module_permissions(key, actions=("view",), models=None):
 
 
 def can_access_module(user, key):
+    if key == "circuits":
+        shared = tuple(model for model in MODULES[key]["read"] if model not in {"corporatecircuit", "transportcircuit"})
+        return bool(user.is_authenticated and permitted_circuit_types(user) and user.has_perms(module_permissions(key, models=shared)))
     return bool(user.is_authenticated and user.has_perms(module_permissions(key)))
+
+
+def permitted_circuit_types(user):
+    """Circuit visibility follows model permissions, including direct URL access."""
+    if not user.is_authenticated:
+        return ()
+    return tuple(kind for kind in ("corporate", "transport") if user.has_perm(f"circuits_profiling.view_{kind}circuit"))
 
 
 def module_for_view(view):
@@ -75,3 +85,16 @@ def standard_roles():
         read = set(module_permissions(key))
         for level, actions in (("Viewer", ()), ("Editor", ("add", "change")), ("Manager", ("add", "change", "delete"))):
             yield f"{names[key]} {level}", read | set(module_permissions(key, actions, module["write"]))
+
+
+BUSINESS_ROLE_NAMES = ("Corporate view only", "TSR", "TSR view")
+
+
+def business_roles():
+    """Business roles never include user administration, audit edits or deletion."""
+    corporate_models = tuple(model for model in MODULES["circuits"]["read"] if model != "transportcircuit")
+    read = set().union(*(set(module_permissions(key)) for key in MODULES))
+    edit = set().union(*(set(module_permissions(key, ("add", "change"), module["write"])) for key, module in MODULES.items()))
+    yield BUSINESS_ROLE_NAMES[0], set(module_permissions("circuits", models=corporate_models))
+    yield BUSINESS_ROLE_NAMES[1], read | edit
+    yield BUSINESS_ROLE_NAMES[2], read

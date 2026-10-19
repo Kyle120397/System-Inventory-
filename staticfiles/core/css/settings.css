@@ -1,0 +1,36 @@
+/* Simple Settings: A return link, a section title, and the controls. */
+.account-settings .settings-heading { margin: 4px 0 22px; }
+.account-settings .settings-heading h2 { margin: 0; font-size: 1.6rem; }
+.account-settings .settings-surface { padding: 24px; border: 1px solid var(--card-border); border-radius: 12px; background: var(--card-bg); color: var(--text); box-shadow: var(--card-shadow); }
+.account-settings .settings-section-title { margin: 0 0 7px; font-size: 1.12rem; font-weight: 650; }
+.settings-description { color: var(--muted); font-size: .82rem; margin-bottom: 20px; }
+/* Appearance: Four choices, without miniature page previews. */
+.settings-theme-list { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.account-settings .theme-option.settings-theme-option { display: grid; grid-template-columns: 28px minmax(0, 1fr) 16px; align-items: center; gap: 9px; min-height: 74px; height: 100%; padding: 13px; border: 1px solid var(--card-border); border-radius: 10px; background: transparent; box-shadow: none; transform: none; }
+.account-settings .settings-theme-option:hover { background: var(--surface-raised); border-color: var(--accent); transform: none; }
+.account-settings .settings-theme-option.is-selected { border: 1px solid var(--accent); padding: 13px; background: color-mix(in srgb, var(--accent) 5%, var(--card-bg)); box-shadow: inset 0 0 0 1px var(--accent); }
+.settings-theme-option > .bi:first-child { color: var(--accent); font-size: 1.2rem; }
+.settings-theme-option strong { font-size: .82rem; font-weight: 600; }
+.settings-theme-check { visibility: hidden; color: var(--accent); }
+.is-selected .settings-theme-check { visibility: visible; }
+.settings-theme-list[aria-busy="true"] .settings-theme-option { cursor: progress; }
+.settings-save-status { margin: 18px 0 0; color: var(--muted); font-size: .76rem; }
+/* Password: Keep the form, password rules, validation and visibility buttons. */
+.account-settings .settings-password-surface { max-width: 720px; }
+.settings-password-field { margin-bottom: 22px; }
+.settings-password-input { position: relative; }
+.account-settings .settings-password-input .form-control { padding-right: 49px; min-height: 44px; }
+.settings-password-toggle { position: absolute; right: 3px; top: 50%; transform: translateY(-50%); display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 7px; background: transparent; color: var(--muted); }
+.settings-password-toggle:hover { color: var(--accent); background: var(--surface-raised); }
+.settings-password-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: -3px; }
+/* Users and Roles */
+.settings-access-grid { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); align-items: start; gap: 22px; }
+.settings-access-grid > .card { min-width: 0; margin-bottom: 0 !important; }
+.settings-access-grid > .card:only-child { grid-column: 1 / -1; }
+.settings-access-grid .card-body { padding: 22px; }
+.account-settings .settings-access-title { display: flex; align-items: center; gap: 9px; font-size: 1rem; margin-bottom: 18px; }
+.settings-access-title > i { color: var(--accent); }
+.settings-access-grid .table-responsive { position: relative; }
+.settings-access-grid .table { min-width: 320px; font-size: .8rem; }
+@media (max-width: 1100px) { .settings-theme-list { grid-template-columns: repeat(2, minmax(0, 1fr)); } .settings-access-grid { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 640px) { .account-settings .settings-surface, .settings-access-grid .card-body { padding: 20px 16px; } .settings-theme-list { grid-template-columns: minmax(0, 1fr); } .account-settings .settings-password-input .form-control { font-size: 1rem; } }
