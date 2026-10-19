@@ -98,35 +98,61 @@ def _opposite_circuit_type(circuit_type):
 
 def _related_links_for_circuit(circuit):
     """Return a list of dicts describing every circuit linked to `circuit`."""
-    from ..models import CorporateCircuit
-
     content_type = ContentType.objects.get_for_model(circuit)
-    links = CircuitRelatedLink.objects.filter(
-        Q(source_content_type=content_type, source_object_id=circuit.pk)
-        | Q(target_content_type=content_type, target_object_id=circuit.pk)
+    corporate_ct = ContentType.objects.get_for_model(CorporateCircuit)
+    transport_ct = ContentType.objects.get_for_model(TransportCircuit)
+
+    links = list(
+        CircuitRelatedLink.objects.filter(
+            Q(source_content_type=content_type, source_object_id=circuit.pk)
+            | Q(target_content_type=content_type, target_object_id=circuit.pk)
+        )
     )
+    if not links:
+        return []
+
+    # Figure out which side is the "other" circuit, without loading GFKs
+    other_ids = {corporate_ct: set(), transport_ct: set()}
+    for link in links:
+        if (link.source_content_type_id == content_type.pk
+                and link.source_object_id == circuit.pk):
+            other_ct_id, other_obj_id = link.target_content_type_id, link.target_object_id
+        else:
+            other_ct_id, other_obj_id = link.source_content_type_id, link.source_object_id
+        if other_ct_id in (corporate_ct.pk, transport_ct.pk):
+            other_ids[ContentType.objects.get_for_id(other_ct_id)].add(other_obj_id)
+
+    # Bulk-fetch each side in a single query per type
+    fetched = {}
+    if other_ids[corporate_ct]:
+        for obj in CorporateCircuit.objects.filter(pk__in=other_ids[corporate_ct]):
+            fetched[(corporate_ct.pk, obj.pk)] = obj
+    if other_ids[transport_ct]:
+        for obj in TransportCircuit.objects.filter(pk__in=other_ids[transport_ct]):
+            fetched[(transport_ct.pk, obj.pk)] = obj
 
     results = []
     for link in links:
-        if link.source == circuit:
-            other = link.target
+        if (link.source_content_type_id == content_type.pk
+                and link.source_object_id == circuit.pk):
+            other_key = (link.target_content_type_id, link.target_object_id)
         else:
-            other = link.source
+            other_key = (link.source_content_type_id, link.source_object_id)
+
+        other = fetched.get(other_key)
         if not other:
             continue
         other_type = "corporate" if isinstance(other, CorporateCircuit) else "transport"
-        results.append(
-            {
-                "link_id": link.pk,
-                "circuit": other,
-                "type": other_type,
-                "label": CIRCUIT_REGISTRY[other_type]["label"],
-                "url": reverse(
-                    "circuits_profiling:circuit_detail",
-                    kwargs={"circuit_type": other_type, "pk": other.pk},
-                ),
-            }
-        )
+        results.append({
+            "link_id": link.pk,
+            "circuit": other,
+            "type": other_type,
+            "label": CIRCUIT_REGISTRY[other_type]["label"],
+            "url": reverse(
+                "circuits_profiling:circuit_detail",
+                kwargs={"circuit_type": other_type, "pk": other.pk},
+            ),
+        })
     return results
 
 
