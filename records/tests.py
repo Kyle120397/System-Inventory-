@@ -549,8 +549,8 @@ class SharedListBehaviorTests(TestCase):
         )
         # The user appears once in the sidebar, but must not be substituted for
         # the missing processor in the table cell.
-        self.assertContains(response, "<td>-</td>", html=True)
-        self.assertNotContains(response, "<td>list-editor</td>", html=True)
+        self.assertContains(response, '<td class="cell-person">-</td>', html=True)
+        self.assertNotContains(response, '<td class="cell-person">list-editor</td>', html=True)
 
 
 class RequestDialogWorkflowTests(TestCase):

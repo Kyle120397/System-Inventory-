@@ -4,7 +4,7 @@
 {% block content %}
 <div class="records-workspace" data-records-workspace>
     <!-- Requests Header -->
-    <div class="records-page-header no-print">
+    <div class="records-page-header list-page-heading no-print">
         <div><div class="records-eyebrow">Client requests</div><h2 tabindex="-1" data-records-heading>Requests</h2><p class="text-muted mb-0">Record and process client requests</p></div>
     </div>
     {% include 'records/includes/notice.html' %}
@@ -13,26 +13,28 @@
         {% include 'records/includes/_request_entry.html' %}
     {% endif %}
     <!-- Outstanding Processing Queue -->
-    <div class="card shadow-sm"><div class="card-body">
-        <div class="d-flex justify-content-between align-items-center gap-3 mb-3">
-            <div><h5 class="mb-1">Outstanding Processing</h5><small class="text-muted">Requests waiting for completion, including earlier dates</small></div>
+    <div class="card shadow-sm data-list-card"><div class="card-body">
+        <div class="list-toolbar">
+            <div><h3 class="list-section-title">Outstanding Processing</h3><p class="list-section-caption">Requests waiting for completion, including earlier dates</p></div>
             <span class="badge bg-warning text-dark fs-6" data-processing-count>{{ processing_count }}</span>
         </div>
-        <div class="table-responsive"><table class="table table-hover align-middle records-table">
-            <thead><tr><th>Date</th><th>Account</th><th>Client</th><th>Request</th><th>Local</th><th>Remarks</th><th>Created By</th><th class="no-print">Actions</th></tr></thead>
+        <!-- Processing Table and Quick Actions -->
+        <div class="table-responsive data-table-scroll" tabindex="0" role="region" aria-label="Outstanding requests, scroll horizontally for more columns"><table class="table table-hover align-middle records-table data-table data-table--quick-actions">
+            <caption class="visually-hidden">Outstanding processing requests</caption>
+            <thead><tr><th scope="col">Date</th><th scope="col">Account</th><th scope="col">Client</th><th scope="col">Request</th><th scope="col">Local</th><th scope="col">Remarks</th><th scope="col">Created By</th><th scope="col" class="cell-actions no-print">Actions</th></tr></thead>
             <tbody>
             {% for item in processing_requests %}
             <tr data-record-row="{{ item.pk }}">
-                <td class="text-nowrap">{{ item.request_date }}</td><td>{{ item.account_number }}</td>
-                <td><a href="{% url 'request_detail' item.pk %}?return_to={{ request.get_full_path|urlencode }}" class="records-client-link" data-records-dialog data-record-id="{{ item.pk }}">{{ item.client_name }}</a></td>
-                <td>{{ item.get_request_type_display }}</td><td>{{ item.local }}</td>
-                <td><span class="records-table-remarks">{{ item.remarks|default:'-' }}</span></td><td>{{ item.created_by|default:'-' }}</td>
-                <td class="no-print"><div class="records-row-actions">
-                    <button type="button" class="btn btn-sm btn-outline-secondary" data-copy-client="{{ item.account_number }} - {{ item.client_name }}" title="Copy account ID and client name">Copy</button>
-                    <a href="{% url 'request_detail' item.pk %}?return_to={{ request.get_full_path|urlencode }}" class="btn btn-sm btn-outline-secondary" data-records-dialog data-record-id="{{ item.pk }}">View</a>
+                <td class="cell-date">{{ item.request_date }}</td><td class="cell-id">{{ item.account_number }}</td>
+                <td class="cell-name"><a href="{% url 'request_detail' item.pk %}?return_to={{ request.get_full_path|urlencode }}" class="records-client-link" data-records-dialog data-record-id="{{ item.pk }}">{{ item.client_name }}</a></td>
+                <td class="cell-status">{{ item.get_request_type_display }}</td><td class="cell-local">{{ item.local }}</td>
+                <td class="cell-notes"><span class="records-table-remarks">{{ item.remarks|default:'-' }}</span></td><td class="cell-person">{{ item.created_by|default:'-' }}</td>
+                <td class="cell-actions no-print"><div class="records-row-actions list-row-actions">
+                    <button type="button" class="btn btn-sm list-secondary-action" data-copy-client="{{ item.account_number }} - {{ item.client_name }}" title="Copy account ID and client name"><i class="bi bi-copy" aria-hidden="true"></i><span data-copy-label>Copy</span></button>
+                    <a href="{% url 'request_detail' item.pk %}?return_to={{ request.get_full_path|urlencode }}" class="btn list-icon-button" title="View {{ item.client_name }}" data-records-dialog data-record-id="{{ item.pk }}"><i class="bi bi-eye" aria-hidden="true"></i><span class="visually-hidden">View</span></a>
                     {% if perms.records.change_requestrecord %}
-                    <a href="{% url 'request_edit' item.pk %}?return_to={{ request.get_full_path|urlencode }}" class="btn btn-sm btn-outline-primary" data-records-dialog data-record-id="{{ item.pk }}">Edit</a>
-                    <a href="{% url 'request_complete_confirm' item.pk %}?return_to={{ request.get_full_path|urlencode }}" class="btn btn-sm btn-success" data-records-dialog data-record-id="{{ item.pk }}">Complete</a>
+                    <a href="{% url 'request_edit' item.pk %}?return_to={{ request.get_full_path|urlencode }}" class="btn list-icon-button list-icon-button--edit" title="Edit {{ item.client_name }}" data-records-dialog data-record-id="{{ item.pk }}"><i class="bi bi-pencil-square" aria-hidden="true"></i><span class="visually-hidden">Edit</span></a>
+                    <a href="{% url 'request_complete_confirm' item.pk %}?return_to={{ request.get_full_path|urlencode }}" class="btn btn-sm btn-success" data-records-dialog data-record-id="{{ item.pk }}"><i class="bi bi-check2" aria-hidden="true"></i>Complete</a>
                     {% endif %}
                 </div></td>
             </tr>

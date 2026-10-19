@@ -3,14 +3,12 @@
 {% block title %}Tickets | Circuit Profiling{% endblock %}
 
 {% block content %}
-<div class="workspace-heading d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
+<!-- Tickets Heading -->
+<div class="workspace-heading list-page-heading">
     <div>
         <h2>Tickets</h2>
         <p class="text-muted mb-0">{% if perms.circuits_profiling.change_circuitticket %}Search, view and edit circuit tickets{% else %}Search and view circuit tickets{% endif %}</p>
     </div>
-    {% if perms.circuits_profiling.add_circuitticket %}<a href="{% url 'circuits_profiling:ticket_create' %}" class="btn btn-primary">
-        <i class="bi bi-plus-circle me-1" aria-hidden="true"></i> Add Ticket
-    </a>{% endif %}
 </div>
 
 {% if messages %}
@@ -22,48 +20,55 @@
     {% endfor %}
 {% endif %}
 
-<div class="card shadow-sm">
+<div class="card shadow-sm data-list-card">
     <div class="card-body">
-        <form method="GET" class="row g-3 mb-4">
-            <div class="col-md-5">
-                <input type="text" name="search" aria-label="Search tickets" class="form-control" placeholder="Search ticket number, description, circuit ID or company..." value="{{ search_query }}">
+        <!-- Tickets Toolbar and Filters -->
+        <div class="list-toolbar">
+            <div><h3 class="list-section-title">Circuit tickets</h3><p class="list-section-caption">Ticket details, downtime and status</p></div>
+            {% if perms.circuits_profiling.add_circuitticket %}<div class="list-toolbar-actions"><a href="{% url 'circuits_profiling:ticket_create' %}" class="btn btn-primary"><i class="bi bi-plus-lg me-1" aria-hidden="true"></i>Add Ticket</a></div>{% endif %}
+        </div>
+        <form method="GET" class="list-filters list-filters--tickets">
+            <div>
+                <label for="ticketSearch" class="form-label">Ticket / Circuit</label>
+                <div class="list-filter-search"><i class="bi bi-search" aria-hidden="true"></i><input id="ticketSearch" type="text" name="search" class="form-control" placeholder="Ticket number, description, circuit ID or company..." value="{{ search_query }}"></div>
             </div>
 
-            <div class="col-md-3">
-                <select name="status" aria-label="Filter ticket status" class="form-select">
+            <div>
+                <label for="ticketStatus" class="form-label">Status</label>
+                <select id="ticketStatus" name="status" class="form-select">
                     <option value="">All Statuses</option>
                     <option value="open" {% if selected_status == 'open' %}selected{% endif %}>Open</option>
                     <option value="closed" {% if selected_status == 'closed' %}selected{% endif %}>Closed</option>
                 </select>
             </div>
 
-            <div class="col-md-2">
-                <button type="submit" class="btn btn-primary w-100">Search</button>
-            </div>
-            <div class="col-md-2">
-                <a href="{% url 'circuits_profiling:ticket_list' %}" class="btn btn-outline-secondary w-100">Clear</a>
+            <div class="list-filter-actions">
+                <button type="submit" class="btn btn-primary"><i class="bi bi-search me-1" aria-hidden="true"></i>Search</button>
+                <a href="{% url 'circuits_profiling:ticket_list' %}" class="btn btn-outline-secondary">Clear</a>
             </div>
         </form>
 
-        <div class="table-responsive">
-            <table class="table table-hover align-middle">
+        <!-- Tickets Table -->
+        <div class="table-responsive data-table-scroll" tabindex="0" role="region" aria-label="Ticket list, scroll horizontally for more columns">
+            <table class="table table-hover align-middle data-table ticket-data-table">
+                <caption class="visually-hidden">Circuit tickets matching the current filters</caption>
                 <thead>
                     <tr>
-                        <th>Ticket #</th>
-                        <th>Circuit</th>
-                        <th>Description</th>
-                        <th>Downtime</th>
-                        <th>Status</th>
-                        <th>Created By</th>
-                        <th>Created At</th>
-                        <th class="text-end">Actions</th>
+                        <th scope="col">Ticket #</th>
+                        <th scope="col">Circuit</th>
+                        <th scope="col">Description</th>
+                        <th scope="col">Downtime</th>
+                        <th scope="col">Status</th>
+                        <th scope="col">Created By</th>
+                        <th scope="col">Created At</th>
+                        <th scope="col" class="text-end">Actions</th>
                     </tr>
                 </thead>
                 <tbody>
                     {% for ticket in page_obj %}
                     <tr>
-                        <td class="fw-bold">{{ ticket.ticket_number }}</td>
-                        <td>
+                        <td class="cell-id fw-semibold">{{ ticket.ticket_number }}</td>
+                        <td class="cell-name">
                             {% with circuit=ticket.content_object %}
                             {% if circuit %}
                                 <div class="small">
@@ -78,13 +83,13 @@
                             {% endif %}
                             {% endwith %}
                         </td>
-                        <td>
+                        <td class="cell-notes">
                             {{ ticket.description|truncatechars:60 }}
                             {% if ticket.attachments.exists %}
                                 <span class="badge bg-info text-dark ms-1"><i class="bi bi-paperclip" aria-hidden="true"></i> {{ ticket.attachments.count }}</span>
                             {% endif %}
                         </td>
-                        <td>
+                        <td class="cell-date">
                             {% if ticket.downtime_start %}
                                 <span class="small">{{ ticket.downtime_start|date:'M d, Y H:i' }}</span>
                                 {% if ticket.downtime_end %}
@@ -94,16 +99,16 @@
                                 <span class="text-muted small">—</span>
                             {% endif %}
                         </td>
-                        <td>
+                        <td class="cell-status">
                             {% if ticket.status == 'open' %}
                                 <span class="badge bg-success">Open</span>
                             {% else %}
                                 <span class="badge bg-secondary">Closed</span>
                             {% endif %}
                         </td>
-                        <td>{{ ticket.created_by.username|default:'Unknown' }}</td>
-                        <td>{{ ticket.created_at|date:'M d, Y H:i' }}</td>
-                        <td class="text-end"><div class="circuit-list-actions">
+                        <td class="cell-person">{{ ticket.created_by.username|default:'Unknown' }}</td>
+                        <td class="cell-date">{{ ticket.created_at|date:'M d, Y H:i' }}</td>
+                        <td class="cell-actions text-end"><div class="circuit-list-actions list-row-actions">
                             {% with circuit=ticket.content_object %}
                             {% if circuit %}
                                 {% if ticket.content_type.model == 'corporatecircuit' %}
@@ -111,10 +116,10 @@
                                 {% else %}
                                     {% url 'circuits_profiling:circuit_ticket_detail' 'transport' circuit.pk ticket.pk as ticket_url %}
                                 {% endif %}
-                                <a href="{{ ticket_url }}" class="btn btn-sm btn-primary"><i class="bi bi-eye" aria-hidden="true"></i> View</a>
+                                <a href="{{ ticket_url }}" class="btn list-icon-button" title="View {{ ticket.ticket_number }}"><i class="bi bi-eye" aria-hidden="true"></i><span class="visually-hidden">View</span></a>
                                 {% if perms.circuits_profiling.change_circuitticket %}
                                 {% if ticket.content_type.model == 'corporatecircuit' %}{% url 'circuits_profiling:circuit_ticket_update' 'corporate' circuit.pk ticket.pk as edit_url %}{% else %}{% url 'circuits_profiling:circuit_ticket_update' 'transport' circuit.pk ticket.pk as edit_url %}{% endif %}
-                                <a href="{{ edit_url }}" class="btn btn-sm btn-outline-primary">Edit</a>{% endif %}
+                                <a href="{{ edit_url }}" class="btn list-icon-button list-icon-button--edit" title="Edit {{ ticket.ticket_number }}"><i class="bi bi-pencil-square" aria-hidden="true"></i><span class="visually-hidden">Edit</span></a>{% endif %}
                             {% endif %}
                             {% endwith %}
                         </div></td>
@@ -130,17 +135,20 @@
             </table>
         </div>
 
+        <!-- Tickets Count and Pagination -->
+        <div class="list-table-footer">
+        <p class="list-table-count">{% if page_obj.paginator.count %}Showing {{ page_obj.start_index }}–{{ page_obj.end_index }} of {{ page_obj.paginator.count }} tickets{% else %}0 tickets{% endif %}</p>
         {% if page_obj.has_other_pages %}
-        <div class="custom-pagination">
+        <nav class="custom-pagination" aria-label="Ticket list pages">
             {% if page_obj.has_previous %}
-                <a href="?{{ base_query }}page={{ page_obj.previous_page_number }}" class="page-btn"><i class="bi bi-chevron-left" aria-hidden="true"></i></a>
+                <a href="?{{ base_query }}page={{ page_obj.previous_page_number }}" class="page-btn" aria-label="Previous page"><i class="bi bi-chevron-left" aria-hidden="true"></i></a>
             {% else %}
                 <span class="page-btn disabled"><i class="bi bi-chevron-left" aria-hidden="true"></i></span>
             {% endif %}
 
             {% for page_num in page_range %}
                 {% if page_num == page_obj.number %}
-                    <span class="page-btn active">{{ page_num }}</span>
+                    <span class="page-btn active" aria-current="page">{{ page_num }}</span>
                 {% elif page_num == '…' %}
                     <span class="page-btn disabled">…</span>
                 {% else %}
@@ -149,12 +157,13 @@
             {% endfor %}
 
             {% if page_obj.has_next %}
-                <a href="?{{ base_query }}page={{ page_obj.next_page_number }}" class="page-btn"><i class="bi bi-chevron-right" aria-hidden="true"></i></a>
+                <a href="?{{ base_query }}page={{ page_obj.next_page_number }}" class="page-btn" aria-label="Next page"><i class="bi bi-chevron-right" aria-hidden="true"></i></a>
             {% else %}
                 <span class="page-btn disabled"><i class="bi bi-chevron-right" aria-hidden="true"></i></span>
             {% endif %}
-        </div>
+        </nav>
         {% endif %}
+        </div>
     </div>
 </div>
 {% endblock %}

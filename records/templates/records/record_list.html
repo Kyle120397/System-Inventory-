@@ -3,9 +3,15 @@
 {% block content %}
 <div class="records-workspace" data-records-workspace>
 <!-- List Header and Export Actions -->
-<div class="records-page-header">
+<div class="records-page-header list-page-heading">
     <div><div class="records-eyebrow">Client records</div><h2 tabindex="-1" data-records-heading>{{ page_title }}</h2><p class="text-muted mb-0">{{ page_description }}</p></div>
-    <div class="no-print d-flex align-items-center gap-2 flex-wrap">
+</div>
+{% include 'records/includes/notice.html' %}
+<div class="card shadow-sm data-list-card"><div class="card-body">
+    <!-- List Toolbar -->
+    <div class="list-toolbar">
+    <div><h3 class="list-section-title">Request history</h3><p class="list-section-caption">{{ total_entries }} entr{{ total_entries|pluralize:'y,ies' }} matching the current filters</p></div>
+    <div class="no-print list-toolbar-actions">
         {% if perms.records.add_requestrecord %}<a href="{% url 'request_new' %}?request_type={{ new_request_type|urlencode }}&return_to={{ request.get_full_path|urlencode }}" class="btn btn-primary" data-records-dialog data-records-new><i class="bi bi-plus-lg me-1" aria-hidden="true"></i>New request</a>{% endif %}
         <div class="dropdown">
             <button class="btn btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false"><i class="bi bi-three-dots me-1" aria-hidden="true"></i>More</button>
@@ -15,32 +21,30 @@
             </ul>
         </div>
     </div>
-</div>
-{% include 'records/includes/notice.html' %}
-<div class="card shadow-sm"><div class="card-body">
+    </div>
     <!-- Search, Date, and Local Filters -->
-    <form method="get" class="row g-3 mb-4 no-print">
-        <div class="col-md-3">
+    <form method="get" class="list-filters list-filters--dates no-print">
+        <div>
             <label for="recordSearch" class="form-label">Account / Client</label>
-            <input id="recordSearch" type="text" name="search" class="form-control" placeholder="ID or Account Name" value="{{ selected_search }}">
+            <div class="list-filter-search"><i class="bi bi-search" aria-hidden="true"></i><input id="recordSearch" type="text" name="search" class="form-control" placeholder="ID or Account Name" value="{{ selected_search }}"></div>
         </div>
-        <div class="col-md-2">
+        <div>
             <label for="startDate" class="form-label">From</label>
             <input type="date" id="startDate" name="start_date" class="form-control" value="{{ selected_start_date|default:'' }}">
         </div>
-        <div class="col-md-2">
+        <div>
             <label for="endDate" class="form-label">To</label>
             <input type="date" id="endDate" name="end_date" class="form-control" value="{{ selected_end_date|default:'' }}">
         </div>
-        <div class="col-md-3">
+        <div>
             <label for="recordLocal" class="form-label">Local</label>
             <select id="recordLocal" name="local" class="form-select">
                 <option value="">All Locals</option>
                 {% for local in locals %}<option value="{{ local.pk }}" {% if selected_local == local.pk|stringformat:'s' %}selected{% endif %}>{{ local.name }}</option>{% endfor %}
             </select>
         </div>
-        <div class="col-md-2 d-flex align-items-end gap-2">
-            <button type="submit" class="btn btn-primary flex-grow-1">Filter</button>
+        <div class="list-filter-actions">
+            <button type="submit" class="btn btn-primary"><i class="bi bi-funnel me-1" aria-hidden="true"></i>Filter</button>
             <a href="{% url list_route %}" class="btn btn-outline-secondary">Clear</a>
         </div>
     </form>
@@ -58,30 +62,31 @@
         <div class="{% if show_change_type %}col-md-3{% else %}col-md-4{% endif %}"><div class="card border-0 bg-warning-subtle h-100"><div class="card-body py-3"><small class="text-muted">Processing</small><h4 class="mb-0">{{ total_processing }}</h4></div></div></div>
     </div>
     <!-- Records Table -->
-    <div class="table-responsive"><table class="table table-hover align-middle">
+    <div class="table-responsive data-table-scroll" tabindex="0" role="region" aria-label="{{ page_title }} records, scroll horizontally for more columns"><table class="table table-hover align-middle data-table">
+        <caption class="visually-hidden">{{ page_title }} records matching the current filters</caption>
         <thead><tr>
-            <th>Date</th><th>Account</th><th>Client</th><th>Local</th>
-            {% if show_change_type %}<th>{% include 'records/includes/sort_link.html' with sort_key='type' sort_label='Change' %}</th>{% endif %}
-            <th>{% include 'records/includes/sort_link.html' with sort_key='status' sort_label='Status' %}</th>
-            <th>Remarks</th>
-            <th>{% include 'records/includes/sort_link.html' with sort_key='processed_by' sort_label='Processed By' %}</th>
-            <th class="no-print">Actions</th>
+            <th scope="col">Date</th><th scope="col">Account</th><th scope="col">Client</th><th scope="col">Local</th>
+            {% if show_change_type %}<th scope="col">{% include 'records/includes/sort_link.html' with sort_key='type' sort_label='Change' %}</th>{% endif %}
+            <th scope="col">{% include 'records/includes/sort_link.html' with sort_key='status' sort_label='Status' %}</th>
+            <th scope="col">Remarks</th>
+            <th scope="col">{% include 'records/includes/sort_link.html' with sort_key='processed_by' sort_label='Processed By' %}</th>
+            <th scope="col" class="no-print">Actions</th>
         </tr></thead>
         <tbody>
         {% for record in records %}
         <tr data-record-row="{{ record.pk }}">
-            <td>{{ record.request_date }}</td><td>{{ record.account_number }}</td><td><a href="{% url 'request_detail' record.pk %}?return_to={{ request.get_full_path|urlencode }}" class="records-client-link" data-records-dialog data-record-id="{{ record.pk }}">{{ record.client_name }}</a></td><td>{{ record.local }}</td>
+            <td class="cell-date">{{ record.request_date }}</td><td class="cell-id">{{ record.account_number }}</td><td class="cell-name"><a href="{% url 'request_detail' record.pk %}?return_to={{ request.get_full_path|urlencode }}" class="records-client-link" data-records-dialog data-record-id="{{ record.pk }}">{{ record.client_name }}</a></td><td class="cell-local">{{ record.local }}</td>
             {% if show_change_type %}<td><span class="badge {% if record.request_type == 'upgrade' %}bg-primary{% else %}bg-info text-dark{% endif %}">{{ record.get_request_type_display }}</span></td>{% endif %}
-            <td>
+            <td class="cell-status">
                 {% if record.status == 'completed' %}
                 <span class="badge bg-success">{% if show_change_type %}{% if record.request_type == 'upgrade' %}Upgraded{% else %}Downgraded{% endif %}{% else %}{{ completed_label }}{% endif %}</span>
                 {% else %}<span class="badge bg-warning text-dark">Processing</span>{% endif %}
             </td>
-            <td><span class="records-table-remarks">{{ record.remarks|default:'-' }}</span></td>
-            <td>{{ record.processed_by|default:'-' }}</td>
-            <td class="no-print"><div class="records-row-actions">
-                <a href="{% url 'request_detail' record.pk %}?return_to={{ request.get_full_path|urlencode }}" class="btn btn-sm btn-outline-secondary" data-records-dialog data-record-id="{{ record.pk }}">View</a>
-                {% if perms.records.change_requestrecord %}<a href="{% url 'request_edit' record.pk %}?return_to={{ request.get_full_path|urlencode }}" class="btn btn-sm btn-outline-primary" data-records-dialog data-record-id="{{ record.pk }}">{% if record.status == 'processing' %}Continue{% else %}Edit{% endif %}</a>{% endif %}
+            <td class="cell-notes"><span class="records-table-remarks">{{ record.remarks|default:'-' }}</span></td>
+            <td class="cell-person">{{ record.processed_by|default:'-' }}</td>
+            <td class="cell-actions no-print"><div class="records-row-actions list-row-actions">
+                <a href="{% url 'request_detail' record.pk %}?return_to={{ request.get_full_path|urlencode }}" class="btn list-icon-button" title="View {{ record.client_name }}" data-records-dialog data-record-id="{{ record.pk }}"><i class="bi bi-eye" aria-hidden="true"></i><span class="visually-hidden">View</span></a>
+                {% if perms.records.change_requestrecord %}<a href="{% url 'request_edit' record.pk %}?return_to={{ request.get_full_path|urlencode }}" class="btn {% if record.status == 'processing' %}btn-sm list-secondary-action{% else %}list-icon-button list-icon-button--edit{% endif %}" title="{% if record.status == 'processing' %}Continue{% else %}Edit{% endif %} {{ record.client_name }}" data-records-dialog data-record-id="{{ record.pk }}"><i class="bi bi-pencil-square" aria-hidden="true"></i>{% if record.status == 'processing' %}Continue{% else %}<span class="visually-hidden">Edit</span>{% endif %}</a>{% endif %}
             </div></td>
         </tr>
         {% empty %}
@@ -89,8 +94,10 @@
         {% endfor %}
         </tbody>
     </table></div>
-</div></div>
 <!-- List Pagination -->
-{% include 'core/_pagination.html' %}
+{% if page_obj or print_all %}
+<div class="list-table-footer">{% include 'core/_pagination.html' %}</div>
+{% endif %}
+</div></div>
 </div>
 {% endblock %}

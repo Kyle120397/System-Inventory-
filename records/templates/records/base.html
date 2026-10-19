@@ -10,7 +10,7 @@
                 title="Dashboard"
                 {% if request.resolver_match.url_name == 'dashboard' %}aria-current="page"{% endif %}
             >
-                <i class="bi bi-speedometer2 sidebar-icon"></i>
+                <i class="bi bi-speedometer2 sidebar-icon" aria-hidden="true"></i>
                 <span class="sidebar-label">Dashboard</span>
             </a>
 
@@ -20,7 +20,7 @@
                 title="Requests"
                 {% if request.resolver_match.url_name == 'request_list' or request.resolver_match.url_name == 'request_edit' %}aria-current="page"{% endif %}
             >
-                <i class="bi bi-clipboard-check sidebar-icon"></i>
+                <i class="bi bi-clipboard-check sidebar-icon" aria-hidden="true"></i>
                 <span class="sidebar-label">Requests</span>
             </a>
 
@@ -30,7 +30,7 @@
                 title="Activation"
                 {% if request.resolver_match.url_name == 'activation_list' %}aria-current="page"{% endif %}
             >
-                <i class="bi bi-lightning-charge sidebar-icon"></i>
+                <i class="bi bi-lightning-charge sidebar-icon" aria-hidden="true"></i>
                 <span class="sidebar-label">Activation</span>
             </a>
 
@@ -40,7 +40,7 @@
                 title="Reactivation"
                 {% if request.resolver_match.url_name == 'reactivation_list' %}aria-current="page"{% endif %}
             >
-                <i class="bi bi-arrow-clockwise sidebar-icon"></i>
+                <i class="bi bi-arrow-clockwise sidebar-icon" aria-hidden="true"></i>
                 <span class="sidebar-label">Reactivation</span>
             </a>
 
@@ -50,7 +50,7 @@
                 title="Reconnection"
                 {% if request.resolver_match.url_name == 'reconnection_list' %}aria-current="page"{% endif %}
             >
-                <i class="bi bi-arrow-repeat sidebar-icon"></i>
+                <i class="bi bi-arrow-repeat sidebar-icon" aria-hidden="true"></i>
                 <span class="sidebar-label">Reconnection</span>
             </a>
 
@@ -60,7 +60,7 @@
                 title="Change Plan"
                 {% if request.resolver_match.url_name == 'change_plan_list' %}aria-current="page"{% endif %}
             >
-                <i class="bi bi-sliders sidebar-icon"></i>
+                <i class="bi bi-sliders sidebar-icon" aria-hidden="true"></i>
                 <span class="sidebar-label">Change Plan</span>
             </a>
 
@@ -70,7 +70,7 @@
                 title="Disconnections"
                 {% if request.resolver_match.url_name == 'disconnection_list' %}aria-current="page"{% endif %}
             >
-                <i class="bi bi-power sidebar-icon"></i>
+                <i class="bi bi-power sidebar-icon" aria-hidden="true"></i>
                 <span class="sidebar-label">Disconnections</span>
             </a>
 

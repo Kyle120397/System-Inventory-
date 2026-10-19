@@ -3,57 +3,63 @@
 {% block title %}Circuit Profiling | System Inventory{% endblock %}
 
 {% block content %}
-<div class="workspace-heading d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
+<!-- Page Heading -->
+<div class="workspace-heading list-page-heading">
     <div>
         <p class="workspace-eyebrow">Network Records</p>
         <h2>Circuit Profiling</h2>
         <p class="text-muted mb-0">Manage corporate and transport circuits</p>
     </div>
-    {% if can_add %}<div class="d-flex gap-2 flex-wrap circuit-header-actions">
-        <form action="{% url 'circuits_profiling:circuit_import' %}" method="POST" enctype="multipart/form-data">
-            {% csrf_token %}
-            <input type="hidden" name="circuit_type" value="{{ current_type }}">
-            <input type="file" name="csv_file" id="csv_file" accept=".csv" style="display:none;" onchange="this.form.submit()">
-            <button type="button" class="btn btn-outline-success" onclick="document.getElementById('csv_file').click()">
-                <i class="bi bi-filetype-csv me-1" aria-hidden="true"></i> Import CSV
-            </button>
-        </form>
-
-        <a href="{% url 'circuits_profiling:circuit_create' current_type %}" class="btn btn-primary">
-            <i class="bi bi-plus-circle me-1" aria-hidden="true"></i> Add {{ current_type|capfirst }} Circuit
-        </a>
-    </div>{% endif %}
-</div>
-
-<div class="btn-group circuit-type-switch mb-4" role="group" aria-label="Circuit Type Toggle">
-    <a href="{% url 'circuits_profiling:mainpage' %}?type=corporate" class="btn btn-outline-primary {% if current_type == 'corporate' %}active{% endif %}">
-        <i class="bi bi-building me-1" aria-hidden="true"></i> Corporate Circuits
-    </a>
-    <a href="{% url 'circuits_profiling:mainpage' %}?type=transport" class="btn btn-outline-primary {% if current_type == 'transport' %}active{% endif %}">
-        <i class="bi bi-truck me-1" aria-hidden="true"></i> Transport Circuits
-    </a>
 </div>
 
 {% if messages %}
     {% for message in messages %}
         <div class="alert alert-{{ message.tags }} alert-dismissible fade show">
             {{ message }}
-            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
         </div>
     {% endfor %}
 {% endif %}
 
-<div class="card shadow-sm">
+<div class="card shadow-sm data-list-card">
     <div class="card-body">
-        <form method="GET" class="row g-3 mb-4">
+        <!-- Circuit Type and List Actions -->
+        <div class="list-toolbar">
+            <div class="btn-group circuit-type-switch" role="group" aria-label="Circuit Type Toggle">
+                <a href="{% url 'circuits_profiling:mainpage' %}?type=corporate" class="btn btn-outline-primary {% if current_type == 'corporate' %}active{% endif %}" {% if current_type == 'corporate' %}aria-current="page"{% endif %}>
+                    <i class="bi bi-building me-1" aria-hidden="true"></i> Corporate Circuits
+                </a>
+                <a href="{% url 'circuits_profiling:mainpage' %}?type=transport" class="btn btn-outline-primary {% if current_type == 'transport' %}active{% endif %}" {% if current_type == 'transport' %}aria-current="page"{% endif %}>
+                    <i class="bi bi-diagram-3 me-1" aria-hidden="true"></i> Transport Circuits
+                </a>
+            </div>
+    {% if can_add %}<div class="list-toolbar-actions">
+        <form action="{% url 'circuits_profiling:circuit_import' %}" method="POST" enctype="multipart/form-data">
+            {% csrf_token %}
+            <input type="hidden" name="circuit_type" value="{{ current_type }}">
+            <input type="file" name="csv_file" id="csv_file" accept=".csv" style="display:none;" onchange="this.form.submit()">
+            <button type="button" class="btn btn-outline-secondary" onclick="document.getElementById('csv_file').click()">
+                <i class="bi bi-filetype-csv me-1" aria-hidden="true"></i> Import CSV
+            </button>
+        </form>
+
+        <a href="{% url 'circuits_profiling:circuit_create' current_type %}" class="btn btn-primary">
+            <i class="bi bi-plus-lg me-1" aria-hidden="true"></i> Add {{ current_type|capfirst }} Circuit
+        </a>
+    </div>{% endif %}
+        </div>
+        <!-- Circuit Search and Filters -->
+        <form method="GET" class="list-filters">
             <input type="hidden" name="type" value="{{ current_type }}">
 
-            <div class="col-md-4">
-                <input type="text" name="search" aria-label="Search circuits" class="form-control" placeholder="Search by Company Name or Circuit ID..." value="{{ search_query }}">
+            <div>
+                <label for="circuitSearch" class="form-label">Company / Circuit ID</label>
+                <div class="list-filter-search"><i class="bi bi-search" aria-hidden="true"></i><input id="circuitSearch" type="text" name="search" class="form-control" placeholder="Search circuits..." value="{{ search_query }}"></div>
             </div>
 
-            <div class="col-md-2">
-                <select name="local" aria-label="Filter by Local" class="form-select">
+            <div>
+                <label for="circuitLocal" class="form-label">Local</label>
+                <select id="circuitLocal" name="local" class="form-select">
                     <option value="">All Locals</option>
                     {% for value, label in locals %}
                         <option value="{{ value }}" {% if selected_local == value %}selected{% endif %}>
@@ -63,8 +69,9 @@
                 </select>
             </div>
 
-            <div class="col-md-2">
-                <select name="status" aria-label="Filter by status" class="form-select">
+            <div>
+                <label for="circuitStatus" class="form-label">Status</label>
+                <select id="circuitStatus" name="status" class="form-select">
                     <option value="">All Statuses</option>
                     {% for value, label in status_choices %}
                         <option value="{{ value }}" {% if selected_status == value %}selected{% endif %}>
@@ -74,38 +81,38 @@
                 </select>
             </div>
 
-            <div class="col-md-2">
-                <button type="submit" class="btn btn-primary w-100">Search</button>
-            </div>
-            <div class="col-md-2">
-                <a href="?type={{ current_type }}" class="btn btn-outline-secondary w-100">Clear</a>
+            <div class="list-filter-actions">
+                <button type="submit" class="btn btn-primary"><i class="bi bi-search me-1" aria-hidden="true"></i>Search</button>
+                <a href="?type={{ current_type }}" class="btn btn-outline-secondary">Clear</a>
             </div>
         </form>
 
-        <div class="table-responsive">
-            <table class="table table-hover align-middle">
+        <!-- Circuit Table: Short values stay on one line; names may wrap. -->
+        <div class="table-responsive data-table-scroll" tabindex="0" role="region" aria-label="Circuit list, scroll horizontally for more columns">
+            <table class="table table-hover align-middle data-table circuit-data-table">
+                <caption class="visually-hidden">{{ current_type|capfirst }} circuits matching the current filters</caption>
                 <thead>
                     <tr>
-                        <th>Date Registered</th>
-                        <th>Company Name (Client)</th>
-                        <th>Circuit ID</th>
-                        <th>Local</th>
-                        <th>Status</th>
-                        <th>Location</th>
-                        <th>Tickets</th>
-                        <th class="text-end">Actions</th>
+                        <th scope="col">Date Registered</th>
+                        <th scope="col">Company / Client</th>
+                        <th scope="col">Circuit ID</th>
+                        <th scope="col">Local</th>
+                        <th scope="col">Status</th>
+                        <th scope="col">Location</th>
+                        <th scope="col">Tickets</th>
+                        <th scope="col" class="text-end">Actions</th>
                     </tr>
                 </thead>
                 <tbody>
                     {% for circuit in page_obj %}
                     <tr>
-                        <td>{{ circuit.activation_date|date:"M d, Y" }}</td>
-                        <td>
-                            <a href="{% url 'circuits_profiling:circuit_detail' current_type circuit.pk %}" class="fw-bold text-decoration-none">{{ circuit.company_name }}</a>
+                        <td class="cell-date">{{ circuit.activation_date|date:"M d, Y" }}</td>
+                        <td class="cell-name">
+                            <a href="{% url 'circuits_profiling:circuit_detail' current_type circuit.pk %}" class="list-entity-link">{{ circuit.company_name }}</a>
                         </td>
-                        <td>{{ circuit.circuit_id }}</td>
-                        <td>{{ circuit.get_local_display|default:"-" }}</td>
-                        <td>
+                        <td class="cell-id">{{ circuit.circuit_id }}</td>
+                        <td class="cell-local">{{ circuit.get_local_display|default:"-" }}</td>
+                        <td class="cell-status">
                             {% if circuit.status == 'active' %}
                                 <span class="badge bg-success">Active</span>
                             {% else %}
@@ -114,8 +121,8 @@
                         </td>
                         <td>
                             {% if circuit.location_link %}
-                                <a href="{{ circuit.location_link }}" target="_blank" rel="noopener" class="btn btn-sm btn-outline-info">
-                                    <i class="bi bi-geo-alt" aria-hidden="true"></i> View Map
+                                <a href="{{ circuit.location_link }}" target="_blank" rel="noopener" class="list-map-link" title="View map for {{ circuit.company_name }} (opens a new tab)">
+                                    <i class="bi bi-geo-alt" aria-hidden="true"></i> Map
                                 </a>
                             {% else %}-{% endif %}
                         </td>
@@ -129,9 +136,9 @@
                                 <span class="text-muted small">—</span>
                             {% endif %}
                         </td>
-                        <td class="text-end"><div class="circuit-list-actions">
-                            <a href="{% url 'circuits_profiling:circuit_detail' current_type circuit.pk %}" class="btn btn-sm btn-primary"><i class="bi bi-eye" aria-hidden="true"></i> View</a>
-                            {% if can_change %}<a href="{% url 'circuits_profiling:circuit_update' current_type circuit.pk %}" class="btn btn-sm btn-outline-primary">Edit</a>{% endif %}
+                        <td class="cell-actions text-end"><div class="circuit-list-actions list-row-actions">
+                            <a href="{% url 'circuits_profiling:circuit_detail' current_type circuit.pk %}" class="btn list-icon-button" title="View {{ circuit.company_name }}"><i class="bi bi-eye" aria-hidden="true"></i><span class="visually-hidden">View</span></a>
+                            {% if can_change %}<a href="{% url 'circuits_profiling:circuit_update' current_type circuit.pk %}" class="btn list-icon-button list-icon-button--edit" title="Edit {{ circuit.company_name }}"><i class="bi bi-pencil-square" aria-hidden="true"></i><span class="visually-hidden">Edit</span></a>{% endif %}
                             {% comment %}
                             Delete is disabled for now. To bring it back, restore this line:
                             <a href="{% url 'circuits_profiling:circuit_delete' current_type circuit.pk %}" class="btn btn-sm btn-outline-danger">Delete</a>
@@ -141,10 +148,10 @@
                                 <input type="hidden" name="next" value="{{ request.get_full_path }}">
                                 {% if circuit.status == 'active' %}
                                     <input type="hidden" name="status" value="inactive">
-                                    <button type="submit" class="btn btn-sm btn-outline-secondary"><i class="bi bi-pause-circle" aria-hidden="true"></i> Inactive</button>
+                                    <button type="submit" class="btn list-icon-button" title="Set {{ circuit.company_name }} inactive"><i class="bi bi-pause-circle" aria-hidden="true"></i><span class="visually-hidden">Inactive</span></button>
                                 {% else %}
                                     <input type="hidden" name="status" value="active">
-                                    <button type="submit" class="btn btn-sm btn-outline-success"><i class="bi bi-play-circle" aria-hidden="true"></i> Active</button>
+                                    <button type="submit" class="btn list-icon-button" title="Set {{ circuit.company_name }} active"><i class="bi bi-play-circle" aria-hidden="true"></i><span class="visually-hidden">Active</span></button>
                                 {% endif %}
                             </form>{% endif %}
                         </div></td>
@@ -153,17 +160,20 @@
                     <tr>
                         <td colspan="8" class="text-center text-muted py-4">
                             No {{ current_type }} circuits found.
-                        </div></td>
+                        </td>
                     </tr>
                     {% endfor %}
                 </tbody>
             </table>
         </div>
 
+        <!-- Result Count and Pagination -->
+        <div class="list-table-footer">
+        <p class="list-table-count">{% if page_obj.paginator.count %}Showing {{ page_obj.start_index }}–{{ page_obj.end_index }} of {{ page_obj.paginator.count }} circuits{% else %}0 circuits{% endif %}</p>
         {% if page_obj.has_other_pages %}
-        <div class="custom-pagination">
+        <nav class="custom-pagination" aria-label="Circuit list pages">
             {% if page_obj.has_previous %}
-                <a href="?{{ base_query }}&page={{ page_obj.previous_page_number }}" class="page-btn">
+                <a href="?{{ base_query }}&page={{ page_obj.previous_page_number }}" class="page-btn" aria-label="Previous page">
                     <i class="bi bi-chevron-left" aria-hidden="true"></i>
                 </a>
             {% else %}
@@ -172,7 +182,7 @@
 
             {% for page_num in page_range %}
                 {% if page_num == page_obj.number %}
-                    <span class="page-btn active">{{ page_num }}</span>
+                    <span class="page-btn active" aria-current="page">{{ page_num }}</span>
                 {% elif page_num == '…' %}
                     <span class="page-btn disabled">…</span>
                 {% else %}
@@ -181,14 +191,15 @@
             {% endfor %}
 
             {% if page_obj.has_next %}
-                <a href="?{{ base_query }}&page={{ page_obj.next_page_number }}" class="page-btn">
+                <a href="?{{ base_query }}&page={{ page_obj.next_page_number }}" class="page-btn" aria-label="Next page">
                     <i class="bi bi-chevron-right" aria-hidden="true"></i>
                 </a>
             {% else %}
                 <span class="page-btn disabled"><i class="bi bi-chevron-right" aria-hidden="true"></i></span>
             {% endif %}
-        </div>
+        </nav>
         {% endif %}
+        </div>
 
     </div>
 </div>

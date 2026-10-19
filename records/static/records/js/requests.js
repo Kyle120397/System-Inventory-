@@ -416,7 +416,10 @@
         const button = event.target.closest("[data-copy-client]");
         if (!button) return;
         const text = button.dataset.copyClient;
-        const oldLabel = button.textContent;
+        // Copy Feedback: Update the label without removing its icon.
+        const label = button.querySelector("[data-copy-label]") || button;
+        const oldLabel = label.dataset.copyOriginalLabel || label.textContent;
+        label.dataset.copyOriginalLabel = oldLabel;
         try {
             if (navigator.clipboard && window.isSecureContext)
                 await navigator.clipboard.writeText(text);
@@ -434,9 +437,9 @@
                     textarea.remove();
                 }
             }
-            button.textContent = "Copied!";
+            label.textContent = "Copied!";
             setTimeout(() => {
-                button.textContent = oldLabel;
+                label.textContent = oldLabel;
             }, 1600);
         } catch (error) {
             window.prompt("Copy this account (Ctrl+C, then Enter):", text);
