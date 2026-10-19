@@ -1,34 +1,43 @@
 # Permissions matrix
 
-This records the application's effective view checks. Personal settings now belongs to the shared account area and is available without Records access. Hiding a button is not an access check.
+Effective access after the navigation and module-permissions update. The same module read set controls selector cards, direct module URLs and the owning module's uploads. Action permissions are checked separately; hiding a button is not an access check.
 
 | Area / action | Effective requirement |
 | --- | --- |
-| System selector | Login |
-| Login | Public login form; Django authentication |
-| Logout | Login/session semantics, POST and CSRF |
-| Save own theme | Login, POST and CSRF; only the current user's preference is updated |
-| Download any upload | Login; valid file under `MEDIA_ROOT` |
-| Account Settings (including the legacy `/records/settings/` URL) | Login; only the current account's personal settings |
-| Change own password | Login, POST and CSRF; current password and configured Django password validators; current session retained |
-| Records dashboard | Login + `records.view_requestrecord` |
-| Record category lists and CSV exports | Login + `records.view_requestrecord` |
-| Requests page | Login + `records.view_requestrecord` |
-| Create request | Above + `records.add_requestrecord` |
-| Edit request | Login + `records.change_requestrecord` |
-| Complete request | Login + `records.change_requestrecord`, POST and CSRF |
-| User table in Settings → Users and access | Login + `auth.view_user` |
-| Group table in Settings → Users and access | Login + `auth.view_group` |
-| Circuit lists, detail, create/edit, inline edit, attachment upload/delete, related-link search/delete | Login; existing object/type/ownership validation remains |
-| Circuit deletion | Login + `circuits_profiling.delete_corporatecircuit` or `delete_transportcircuit` for that circuit type |
-| Circuit CSV import | Login + `circuits_profiling.add_corporatecircuit` or `add_transportcircuit` for that circuit type, POST and CSRF |
-| Corporate circuit ID preview | Login; existing AJAX POST behavior |
-| Circuit ticket list/create/edit/close/reopen and attachment deletion | Login; existing ticket/circuit ownership validation remains |
-| Inventory dashboards, stock, release/collection forms, reports, exports and product deletion | Login; existing POST/confirmation behavior remains |
-| View/export monthly technical schedule | Login |
-| Save schedule, rename/add/remove/restore/reorder staff rows | Login + superuser or `technical_schedule.change_shiftassignment`, POST and CSRF |
-| Django admin | Existing Django staff/model permissions |
+| Operations Portal | Login; renders only assigned modules |
+| Login | Public Django login form |
+| Logout | Authenticated session, POST and CSRF |
+| Own Appearance/Password settings | Login; independent of module access |
+| Save own theme | Login, POST and CSRF; updates only the signed-in account |
+| Change own password | Login, POST and CSRF; current password and configured validators |
+| Settings user/group overview | `auth.view_user` / `auth.view_group`, checked separately |
+| Records workspace, lists, history and CSV exports | `records.view_requestrecord` |
+| Create request | Records read access + `records.add_requestrecord` |
+| Edit/complete request | Records read access + `records.change_requestrecord`; writes require POST and CSRF |
+| Schedule view/export | View permissions for Shift Assignment, Staff Member, Team and Shift Type |
+| Fill/save/clear schedule shifts | Schedule read access + `technical_schedule.change_shiftassignment` |
+| Rename/reorder/soft-remove/restore staff | Schedule editing access + `technical_schedule.change_staffmember` |
+| Add/restore staff via Add member | Above + `technical_schedule.add_staffmember` |
+| Rename team headings in schedule save | Schedule editing access + `technical_schedule.change_team` |
+| Inventory dashboards, lists, reports and CSV exports | View permissions for Product, Equipment Release and Collection Record |
+| Create/edit inventory records | Inventory read access + the corresponding model's Add/Change permission |
+| Delete a stock Product | Inventory read access + `inventory.delete_product` |
+| Circuit workspace, lists, details, ticket lists/search and related-circuit search | View permissions for Corporate Circuit, Transport Circuit, Circuit Ticket, Circuit Attachment, Circuit Ticket Attachment and Circuit Related Link |
+| Create/edit/inline-edit/status-change circuit | Circuit read access + the relevant circuit model's Add/Change permission |
+| Delete circuit | Circuit read access + the relevant circuit model's Delete permission |
+| Import CSV | Circuit read access + the target circuit model's Add permission, POST and CSRF |
+| Generate corporate ID suggestion | Circuit read access + Corporate Circuit Add permission, AJAX POST and CSRF |
+| Create ticket | Circuit read access + Circuit Ticket Add permission |
+| Edit/close/reopen ticket | Circuit read access + Circuit Ticket Change permission |
+| Add circuit attachments | Circuit Change + Circuit Attachment Add; initial circuit creation instead requires Circuit Add + Attachment Add |
+| Delete circuit attachments | Circuit Change + Circuit Attachment Delete; parent ownership is checked |
+| Add ticket attachments | Ticket Add/Change as appropriate + Circuit Ticket Attachment Add |
+| Delete ticket attachments | Ticket Change + Circuit Ticket Attachment Delete; ticket/circuit ownership is checked |
+| Add/remove related link | Parent circuit Add/Change + Circuit Related Link Add/Delete as appropriate |
+| Download a module upload directly | Login + complete read access to its owning module; known parent must exist |
+| Recover unassigned/orphaned uploads | Superuser; valid path under the configured storage |
+| Django admin | Staff login plus Django's own model permissions; superusers have full access |
 
-The Records dashboard still requires `records.view_requestrecord`; account settings does not. Direct submissions are checked on the server, including submissions made from browser developer tools. Circuits and inventory retain their existing broader authenticated access; this UI update does not introduce a new role scheme for those modules.
+Assign standard groups using `python manage.py setup_module_roles`, then Django admin → Users → Groups. See `docs/roles-and-access.md` for the complete instructions and required View sets.
 
-Existing `records` content types, permission codenames, groups, user memberships, and preference ownership are retained because no business model is moved into `core`.
+Groups and direct grants are additive. A Viewer group does not cancel another group's edit permissions. Existing accounts and group memberships are preserved; ordinary users must have their intended module read set before the updated application restarts.

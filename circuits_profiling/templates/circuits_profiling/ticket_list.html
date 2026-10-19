@@ -3,14 +3,14 @@
 {% block title %}Tickets | Circuit Profiling{% endblock %}
 
 {% block content %}
-<div class="d-flex justify-content-between align-items-center mb-4">
+<div class="workspace-heading d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
     <div>
         <h2>Tickets</h2>
-        <p class="text-muted mb-0">Search, view and edit circuit tickets</p>
+        <p class="text-muted mb-0">{% if perms.circuits_profiling.change_circuitticket %}Search, view and edit circuit tickets{% else %}Search and view circuit tickets{% endif %}</p>
     </div>
-    <a href="{% url 'circuits_profiling:ticket_create' %}" class="btn btn-primary">
-        <i class="bi bi-plus-circle me-1"></i> Add Ticket
-    </a>
+    {% if perms.circuits_profiling.add_circuitticket %}<a href="{% url 'circuits_profiling:ticket_create' %}" class="btn btn-primary">
+        <i class="bi bi-plus-circle me-1" aria-hidden="true"></i> Add Ticket
+    </a>{% endif %}
 </div>
 
 {% if messages %}
@@ -26,11 +26,11 @@
     <div class="card-body">
         <form method="GET" class="row g-3 mb-4">
             <div class="col-md-5">
-                <input type="text" name="search" class="form-control" placeholder="Search ticket number, description, circuit ID or company..." value="{{ search_query }}">
+                <input type="text" name="search" aria-label="Search tickets" class="form-control" placeholder="Search ticket number, description, circuit ID or company..." value="{{ search_query }}">
             </div>
 
             <div class="col-md-3">
-                <select name="status" class="form-select">
+                <select name="status" aria-label="Filter ticket status" class="form-select">
                     <option value="">All Statuses</option>
                     <option value="open" {% if selected_status == 'open' %}selected{% endif %}>Open</option>
                     <option value="closed" {% if selected_status == 'closed' %}selected{% endif %}>Closed</option>
@@ -81,7 +81,7 @@
                         <td>
                             {{ ticket.description|truncatechars:60 }}
                             {% if ticket.attachments.exists %}
-                                <span class="badge bg-info text-dark ms-1"><i class="bi bi-paperclip"></i> {{ ticket.attachments.count }}</span>
+                                <span class="badge bg-info text-dark ms-1"><i class="bi bi-paperclip" aria-hidden="true"></i> {{ ticket.attachments.count }}</span>
                             {% endif %}
                         </td>
                         <td>
@@ -103,19 +103,21 @@
                         </td>
                         <td>{{ ticket.created_by.username|default:'Unknown' }}</td>
                         <td>{{ ticket.created_at|date:'M d, Y H:i' }}</td>
-                        <td class="text-end">
+                        <td class="text-end"><div class="circuit-list-actions">
                             {% with circuit=ticket.content_object %}
                             {% if circuit %}
                                 {% if ticket.content_type.model == 'corporatecircuit' %}
-                                    {% url 'circuits_profiling:circuit_ticket_update' 'corporate' circuit.pk ticket.pk as ticket_url %}
+                                    {% url 'circuits_profiling:circuit_ticket_detail' 'corporate' circuit.pk ticket.pk as ticket_url %}
                                 {% else %}
-                                    {% url 'circuits_profiling:circuit_ticket_update' 'transport' circuit.pk ticket.pk as ticket_url %}
+                                    {% url 'circuits_profiling:circuit_ticket_detail' 'transport' circuit.pk ticket.pk as ticket_url %}
                                 {% endif %}
-                                <a href="{{ ticket_url }}" class="btn btn-sm btn-primary"><i class="bi bi-eye"></i> View</a>
-                                <a href="{{ ticket_url }}" class="btn btn-sm btn-outline-primary">Edit</a>
+                                <a href="{{ ticket_url }}" class="btn btn-sm btn-primary"><i class="bi bi-eye" aria-hidden="true"></i> View</a>
+                                {% if perms.circuits_profiling.change_circuitticket %}
+                                {% if ticket.content_type.model == 'corporatecircuit' %}{% url 'circuits_profiling:circuit_ticket_update' 'corporate' circuit.pk ticket.pk as edit_url %}{% else %}{% url 'circuits_profiling:circuit_ticket_update' 'transport' circuit.pk ticket.pk as edit_url %}{% endif %}
+                                <a href="{{ edit_url }}" class="btn btn-sm btn-outline-primary">Edit</a>{% endif %}
                             {% endif %}
                             {% endwith %}
-                        </td>
+                        </div></td>
                     </tr>
                     {% empty %}
                     <tr>
@@ -131,9 +133,9 @@
         {% if page_obj.has_other_pages %}
         <div class="custom-pagination">
             {% if page_obj.has_previous %}
-                <a href="?{{ base_query }}page={{ page_obj.previous_page_number }}" class="page-btn"><i class="bi bi-chevron-left"></i></a>
+                <a href="?{{ base_query }}page={{ page_obj.previous_page_number }}" class="page-btn"><i class="bi bi-chevron-left" aria-hidden="true"></i></a>
             {% else %}
-                <span class="page-btn disabled"><i class="bi bi-chevron-left"></i></span>
+                <span class="page-btn disabled"><i class="bi bi-chevron-left" aria-hidden="true"></i></span>
             {% endif %}
 
             {% for page_num in page_range %}
@@ -147,9 +149,9 @@
             {% endfor %}
 
             {% if page_obj.has_next %}
-                <a href="?{{ base_query }}page={{ page_obj.next_page_number }}" class="page-btn"><i class="bi bi-chevron-right"></i></a>
+                <a href="?{{ base_query }}page={{ page_obj.next_page_number }}" class="page-btn"><i class="bi bi-chevron-right" aria-hidden="true"></i></a>
             {% else %}
-                <span class="page-btn disabled"><i class="bi bi-chevron-right"></i></span>
+                <span class="page-btn disabled"><i class="bi bi-chevron-right" aria-hidden="true"></i></span>
             {% endif %}
         </div>
         {% endif %}

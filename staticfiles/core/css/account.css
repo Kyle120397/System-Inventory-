@@ -33,6 +33,8 @@
 
 /* Account Settings: Flat sections, independent of module permissions. */
 .account-settings { max-width: 1120px; }
+.settings-return-link .sidebar-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.settings-return-button { max-width: 100%; white-space: normal; text-align: left; font-size: .8rem; }
 .account-settings .settings-card { padding: clamp(20px, 3vw, 30px); }
 .account-settings h3 { font-size: 1.15rem; letter-spacing: -.02em; font-weight: 700; }
 .account-password-form { max-width: 650px; }

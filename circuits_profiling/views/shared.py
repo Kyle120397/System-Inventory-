@@ -1,10 +1,12 @@
 """Circuit shared views and helpers."""
 
 import re
+from uuid import uuid4
 from urllib.parse import unquote, urlencode
 from django.contrib.contenttypes.models import ContentType
 from django.core.paginator import Paginator
 from django.db.models import Count, Q
+from django.db import transaction
 from django.http import Http404
 from django.urls import reverse
 from django.utils.formats import date_format
@@ -180,6 +182,20 @@ def _ticket_paginator_for_circuit(circuit, page_number):
     )
     paginator = Paginator(tickets, TICKETS_PER_PAGE)
     return paginator.get_page(page_number)
+
+
+@transaction.atomic
+def _save_numbered_ticket(ticket):
+    """Never insert a shared empty value into the unique ticket-number column."""
+    creating = ticket.pk is None
+    assign_number = creating or not ticket.ticket_number
+    if creating and not ticket.ticket_number:
+        ticket.ticket_number = uuid4().hex[:20]
+    ticket.save()
+    if assign_number:
+        ticket.ticket_number = f"TICK-{ticket.pk:06d}"
+        ticket.save(update_fields=["ticket_number"])
+    return ticket
 
 
 def _ticket_counts_for_circuits(circuits, model):

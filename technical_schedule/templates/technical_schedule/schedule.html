@@ -29,7 +29,7 @@
             class="btn btn-outline-secondary"
             href="{% url 'technical_schedule:schedule' %}?month={{ today_month }}&day={{ today_iso }}"
         >Today</a>
-        {% if edit_mode %}
+        {% if edit_mode and can_add_staff %}
         <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#scheduleAddMemberModal">
             <i class="bi bi-person-plus me-1" aria-hidden="true"></i>Add member
         </button>
@@ -184,7 +184,7 @@
                                         data-member-id="{{ row.member.id }}" aria-label="Fill schedule for {{ row.member.name }}">
                                     <i class="bi bi-magic" aria-hidden="true"></i>Fill
                                 </button>
-                                <button type="button" class="schedule-options-trigger" data-bs-toggle="modal" data-bs-target="#scheduleMemberModal"
+                                {% if can_edit_staff %}<button type="button" class="schedule-options-trigger" data-bs-toggle="modal" data-bs-target="#scheduleMemberModal"
                                         data-member-id="{{ row.member.id }}" data-member-team="{{ row.member.team.name }}"
                                         data-can-manage="{% if row.member.team.name != 'TECHNICAL HEAD' %}1{% else %}0{% endif %}"
                                         data-move-up-url="{% url 'technical_schedule:move_staff_row' row.member.id 'up' %}"
@@ -192,7 +192,7 @@
                                         data-remove-url="{% url 'technical_schedule:remove_staff_row' row.member.id %}"
                                         aria-label="Options for {{ row.member.name }}" title="Member options">
                                     <i class="bi bi-three-dots" aria-hidden="true"></i>
-                                </button>
+                                </button>{% endif %}
                             </div>
                         </div>
                         {% else %}

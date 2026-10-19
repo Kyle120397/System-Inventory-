@@ -147,3 +147,11 @@ html[data-bs-theme="dark"] .selector-brand {
     .selector-cards { gap: 18px; }
     .selector-card { padding: 26px 25px 18px; }
 }
+
+/* Assigned Modules: Keep a small selection balanced and show read-only access. */
+.selector-cards[data-module-count="1"] { max-width: 390px; }
+.selector-cards[data-module-count="2"] { max-width: 760px; }
+.selector-access-label { position: absolute; top: 16px; right: 16px; padding: 4px 8px; border: 1px solid var(--card-border); border-radius: 20px; color: var(--muted); background: var(--surface-raised); font-size: .63rem; font-weight: 650; }
+.selector-empty { padding: 28px; max-width: 560px; justify-self: center; border: 1px solid var(--card-border); border-radius: 14px; background: var(--card-bg); color: var(--text); text-align: center; }
+.selector-empty h2 { margin-top: 14px; font-size: 1.15rem; }
+.selector-empty p { color: var(--muted); font-size: .85rem; }

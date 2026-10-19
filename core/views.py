@@ -2,6 +2,7 @@
 
 import mimetypes
 from pathlib import Path
+from urllib.parse import urlencode
 
 from django.conf import settings
 from django.contrib import messages
@@ -20,6 +21,7 @@ from django.views.decorators.debug import sensitive_post_parameters
 from django.views.decorators.http import require_http_methods, require_POST, require_safe
 
 from .forms import AccountPasswordChangeForm
+from .navigation import settings_return
 
 
 login_view = auth_views.LoginView.as_view(template_name="core/login.html")
@@ -38,6 +40,9 @@ def landing_page(request):
 def account_settings(request):
     """Personal settings belong to the signed-in user, independent of module access."""
     can_view_users = request.user.has_perm("auth.view_user")
+    return_target = settings_return(
+        request, request.POST.get("return_to") or request.GET.get("return_to", "")
+    )
     can_view_groups = request.user.has_perm("auth.view_group")
     section = request.GET.get("section", "appearance")
     if section not in {"appearance", "password", "access"}:
@@ -56,7 +61,9 @@ def account_settings(request):
             user = password_form.save()
             update_session_auth_hash(request, user)
             messages.success(request, "Your password has been updated.")
-            return redirect(reverse("settings") + "?section=password")
+            return redirect(reverse("settings") + "?" + urlencode({
+                "section": "password", "return_to": return_target["url"],
+            }))
 
     users = groups = None
     if section == "access":
@@ -70,6 +77,7 @@ def account_settings(request):
         "users": users,
         "groups": groups,
         "can_view_access": can_view_users or can_view_groups,
+        "settings_return": return_target,
     })
 
 
@@ -93,7 +101,19 @@ def save_theme(request):
 @require_safe
 def protected_media(request, path):
     """Serve uploads from the database first, then fallback to the filesystem."""
-    
+    from .media import require_media_access
+
+    # Validate paths before either the database storage or filesystem is touched.
+    root = Path(settings.MEDIA_ROOT).resolve()
+    try:
+        target = Path(safe_join(root, path)).resolve()
+        relative = target.relative_to(root)
+    except (SuspiciousFileOperation, ValueError, OSError):
+        raise Http404("File not found.")
+    if any(part.startswith(".") for part in relative.parts):
+        raise Http404("File not found.")
+    require_media_access(request.user, path)
+
     # 1. Try to serve the file from the default storage (Database)
     try:
         if default_storage.exists(path):

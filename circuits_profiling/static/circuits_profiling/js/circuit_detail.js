@@ -102,7 +102,8 @@
             if (fieldEl.dataset.placeholder) input.placeholder = fieldEl.dataset.placeholder;
         }
 
-        input.setAttribute("aria-label", fieldEl.querySelector(".cd-field-label").textContent.trim());
+        var label = fieldEl.querySelector(".cd-field-label");
+        input.setAttribute("aria-label", label ? label.textContent.trim() : fieldEl.dataset.field.replace(/_/g, " "));
         return input;
     }
 

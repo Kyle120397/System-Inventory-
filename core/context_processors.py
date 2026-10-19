@@ -1,5 +1,8 @@
 from django.conf import settings
 
+from .modules import module_cards
+from .navigation import current_settings_return
+
 
 def platform(request):
     """Read the existing preference table without moving models or user data."""
@@ -14,4 +17,8 @@ def platform(request):
             .values_list("theme", flat=True)
             .first()
         ) or theme
-    return {"user_theme": theme, "portal_name": settings.PORTAL_NAME}
+    return {
+        "user_theme": theme, "portal_name": settings.PORTAL_NAME,
+        "visible_modules": module_cards(request.user, settings.PORTAL_NAME),
+        "settings_return": current_settings_return(request),
+    }

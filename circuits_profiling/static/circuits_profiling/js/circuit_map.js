@@ -64,8 +64,10 @@ document.addEventListener("DOMContentLoaded", function () {
                                 map.setView([lat, lon], 16);
                                 if (window.currentMarker) map.removeLayer(window.currentMarker);
 
+                                const popup = document.createElement("span");
+                                popup.textContent = item.display_name;
                                 window.currentMarker = L.marker([lat, lon], {draggable: true}).addTo(map)
-                                    .bindPopup(item.display_name).openPopup();
+                                    .bindPopup(popup).openPopup();
 
                                 updateLocationField(lat, lon);
 

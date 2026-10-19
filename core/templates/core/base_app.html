@@ -40,9 +40,10 @@
     <!-- Shared Sidebar -->
     <aside class="sidebar d-flex flex-column" id="sidebar">
         <div class="sidebar-header d-flex align-items-center justify-content-between">
-            <a href="{% url 'landing_page' %}" class="sidebar-brand" title="Operations Portal" aria-label="WeaveTech Operations Portal">
+            <a href="{% url 'landing_page' %}" class="sidebar-brand" title="Return to Operations Portal" aria-label="Return to WeaveTech Operations Portal">
                 <img class="sidebar-wordmark" src="{% static 'core/img/weavetech_logo.png' %}" alt="WeaveTech Networks, Inc.">
-                <i class="bi bi-broadcast-pin sidebar-brand-symbol" aria-hidden="true"></i>
+                <span class="sidebar-portal-label"><i class="bi bi-grid-1x2" aria-hidden="true"></i> Operations Portal</span>
+                <i class="bi bi-grid-1x2 sidebar-brand-symbol" aria-hidden="true"></i>
             </a>
             <button type="button" class="btn btn-sm btn-outline-light sidebar-toggle"
                     id="sidebarToggle" title="Collapse sidebar" aria-label="Collapse or expand sidebar">

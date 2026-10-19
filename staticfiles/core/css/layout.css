@@ -71,6 +71,7 @@ body::before {
 /* Sidebar Brand and Current Module */
 .sidebar-brand {
     display: flex;
+    flex-direction: column;
     align-items: center;
     justify-content: center;
     min-width: 0;
@@ -81,6 +82,7 @@ body::before {
     text-decoration: none;
 }
 .sidebar-wordmark { display: block; width: 100%; height: 60px; object-fit: contain; }
+.sidebar-portal-label { display: inline-flex; align-items: center; justify-content: center; gap: 5px; padding-bottom: 4px; color: #34306e; font-size: .58rem; font-weight: 700; white-space: nowrap; }
 .sidebar-brand-symbol { display: none; color: #c0bbff; font-size: 1.3rem; }
 .sidebar-module {
     display: flex;
@@ -93,7 +95,7 @@ body::before {
     letter-spacing: .035em;
 }
 .sidebar.collapsed .sidebar-brand { width: 34px; height: 34px; padding: 0; background: transparent; }
-.sidebar.collapsed .sidebar-wordmark, .sidebar.collapsed .sidebar-module { display: none; }
+.sidebar.collapsed .sidebar-wordmark, .sidebar.collapsed .sidebar-module, .sidebar.collapsed .sidebar-portal-label { display: none; }
 .sidebar.collapsed .sidebar-brand-symbol { display: block; }
 .sidebar.collapsed .sidebar-header { flex-direction: column; padding: 18px 10px 12px; }
 .sidebar-toggle { flex: 0 0 auto; border-color: rgba(255, 255, 255, .28); }

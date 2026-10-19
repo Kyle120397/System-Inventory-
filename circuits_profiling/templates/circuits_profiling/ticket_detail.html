@@ -1,0 +1,27 @@
+{% extends 'circuits_profiling/base.html' %}
+{% block title %}{{ ticket.ticket_number }} | Circuit Profiling{% endblock %}
+{% block content %}
+<!-- Ticket Details: Read-only access does not require permission to edit. -->
+<div class="workspace-heading d-flex flex-wrap align-items-start justify-content-between gap-3">
+    <div><p class="workspace-eyebrow">{{ label }} circuit ticket</p><h2>{{ ticket.ticket_number }}</h2><p class="text-muted mb-0">{{ circuit.company_name }} · {{ circuit.circuit_id }}</p></div>
+    <div class="d-flex flex-wrap gap-2">
+        <a class="btn btn-outline-secondary" href="{% url 'circuits_profiling:circuit_detail' circuit_type circuit.pk %}?tab=tickets">Circuit tickets</a>
+        {% if perms.circuits_profiling.change_circuitticket %}<a class="btn btn-primary" href="{% url 'circuits_profiling:circuit_ticket_update' circuit_type circuit.pk ticket.pk %}"><i class="bi bi-pencil me-1" aria-hidden="true"></i>Edit ticket</a>{% endif %}
+    </div>
+</div>
+<div class="card shadow-sm mb-4"><div class="card-body ticket-read-details">
+    <dl class="ticket-read-meta">
+        <div><dt>Status</dt><dd><span class="badge {% if ticket.status == 'open' %}bg-success{% else %}bg-secondary{% endif %}">{{ ticket.get_status_display }}</span></dd></div>
+        <div><dt>Created by</dt><dd>{{ ticket.created_by|default:'Unknown' }}</dd></div>
+        <div><dt>Created</dt><dd>{{ ticket.created_at|date:'M d, Y H:i' }}</dd></div>
+        <div><dt>Downtime start</dt><dd>{{ ticket.downtime_start|date:'M d, Y H:i'|default:'Not recorded' }}</dd></div>
+        <div><dt>Downtime end</dt><dd>{{ ticket.downtime_end|date:'M d, Y H:i'|default:'Not recorded' }}</dd></div>
+        {% if ticket.status == 'closed' %}<div><dt>Closed by</dt><dd>{{ ticket.closed_by|default:'Unknown' }} · {{ ticket.closed_at|date:'M d, Y H:i'|default:'Not recorded' }}</dd></div>{% endif %}
+    </dl>
+    <h5>Description</h5><div class="ticket-read-text mb-4">{{ ticket.description|linebreaksbr }}</div>
+    <h5>Remarks</h5><div class="ticket-read-text">{{ ticket.remarks|default:'No remarks recorded.'|linebreaksbr }}</div>
+</div></div>
+<section class="card shadow-sm"><div class="card-body"><h5 class="mb-3">Attachments</h5>
+    <div class="ticket-read-files">{% for attachment in ticket.attachments.all %}<a class="ticket-read-file" href="{{ attachment.file.url }}" target="_blank" rel="noopener"><i class="bi bi-paperclip" aria-hidden="true"></i><span>{{ attachment.filename }}</span><i class="bi bi-box-arrow-up-right" aria-hidden="true"></i></a>{% empty %}<p class="text-muted mb-0">No attachments.</p>{% endfor %}</div>
+</div></section>
+{% endblock %}

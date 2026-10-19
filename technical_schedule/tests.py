@@ -1,6 +1,7 @@
 from datetime import date
 
 from django.contrib.auth import get_user_model
+from django.contrib.auth.models import Permission
 from django.test import Client, TestCase
 from django.urls import reverse
 
@@ -13,6 +14,7 @@ class TechnicalScheduleTests(TestCase):
             username="viewer",
             password="test-password",
         )
+        self.user.user_permissions.add(*Permission.objects.filter(content_type__app_label="technical_schedule", codename__startswith="view_"))
         self.editor = get_user_model().objects.create_superuser(
             username="editor",
             email="editor@example.com",

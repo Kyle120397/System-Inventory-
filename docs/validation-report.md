@@ -1,5 +1,23 @@
 # Validation report
 
+## Module access and return navigation — 20 October 2026
+
+Verified the updated source with isolated SQLite databases and disposable preview accounts. No production database or Windows service was accessed.
+
+| Check | Result |
+| --- | --- |
+| Django tests and system check | 122 tests passed; no system-check issues. |
+| Responsive browser layouts | 246 checks passed. All four themes at 390/1440 px across 24 pages; additional light/dark checks at 320/768/1024 px for portal, settings and Circuit pages. |
+| Return navigation | Original URLs, filters and months survived settings sections and password saves; separate tabs retained separate destinations. |
+| Module roles | Unassigned, Viewer, Editor and superuser behavior verified; unrelated module URLs and uploads were denied. |
+| CRUD and nested actions | Server tests covered direct/forged writes, file/link permissions, parent ownership, role composition, CSRF and absent write controls. |
+| Circuit browser workflows | Read-only tickets, circuit creation, ID generation, uploads, ticket creation/closing and inline Remarks saves passed. |
+| Search rendering | Circuit names and geocoder labels containing markup were rendered as text, without executing it. |
+| Browser errors/assets | No unexpected JavaScript errors or failed local pages/assets. |
+| Static collection | 173 source assets collected with valid hashed entries for updated styles/scripts. |
+
+Browser checks used headless Chromium. External map tiles and geocoding responses were stubbed; provider availability and a production PostgreSQL migration run were not part of this UI/permissions patch. No model or schema migration files changed.
+
 ## Account and Requests touch-ups — 20 October 2026
 
 Validated the updated source using isolated SQLite databases and disposable browser preview data. The production PostgreSQL database and Windows service were not accessed.

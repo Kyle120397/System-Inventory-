@@ -1,6 +1,7 @@
 from decimal import Decimal
 
 from django.contrib.auth import get_user_model
+from django.contrib.auth.models import Permission
 from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
@@ -14,6 +15,7 @@ class InventoryWorkflowTests(TestCase):
             username="inventorytester",
             password="test-pass-123",
         )
+        self.user.user_permissions.add(*Permission.objects.filter(content_type__app_label="inventory"))
         self.client.force_login(self.user)
         self.product = Product.objects.create(
             name="MERCUSYS MR30G",

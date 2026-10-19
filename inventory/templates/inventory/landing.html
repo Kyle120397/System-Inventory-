@@ -24,7 +24,7 @@
         <p>View, search, filter, and manage all products in stock</p>
     </a>
 
-    <a href="{% url 'inventory:product_create' %}" class="module-card">
+    {% if perms.inventory.add_product %}<a href="{% url 'inventory:product_create' %}" class="module-card">
         <div class="module-icon">
             <svg width="26" height="26" viewBox="0 0 24 24" fill="none"
                  stroke="currentColor" stroke-width="1.8"
@@ -35,6 +35,6 @@
         </div>
         <h3>Add Product</h3>
         <p>Register a new product with Serial, category, local, and price</p>
-    </a>
+    </a>{% endif %}
 </div>
 {% endblock %}

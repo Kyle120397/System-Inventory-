@@ -110,7 +110,7 @@ class ProtectedMediaTests(TestCase):
         self.override = override_settings(MEDIA_ROOT=self.media)
         self.override.enable()
         self.addCleanup(self.override.disable)
-        self.user = get_user_model().objects.create_user(username="media-viewer")
+        self.user = get_user_model().objects.create_superuser(username="media-admin")
         self.web = Client()
         self.web.force_login(self.user)
 
@@ -184,7 +184,7 @@ class AccountSettingsTests(TestCase):
             with self.subTest(name=name):
                 response = self.web.get(reverse(name))
                 self.assertContains(response, 'id="accountMenuToggle"', count=1)
-                self.assertContains(response, 'href="/settings/" class="dropdown-item"', count=1)
+                self.assertContains(response, 'href="/settings/?return_to=', count=1)
                 self.assertNotContains(response, '<span class="sidebar-label">Settings</span>')
                 self.assertNotContains(response, '<span class="sidebar-label">Operations Portal</span>')
                 self.assertNotContains(response, 'Back to Records')
@@ -216,7 +216,7 @@ class AccountSettingsTests(TestCase):
             "new_password2": "Fresh-Forest-62!",
             "user": self.other.pk,
         })
-        self.assertRedirects(response, "/settings/?section=password")
+        self.assertRedirects(response, "/settings/?section=password&return_to=%2F")
         self.user.refresh_from_db()
         self.other.refresh_from_db()
         self.assertTrue(self.user.check_password("Fresh-Forest-62!"))

@@ -4,8 +4,9 @@ from urllib.parse import urlencode
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.contrib.contenttypes.models import ContentType
-from django.core.exceptions import PermissionDenied
+from django.core.exceptions import BadRequest, PermissionDenied
 from django.core.paginator import Paginator
+from django.db import transaction
 from django.db.models import Q
 from django.forms.models import model_to_dict
 from django.http import Http404, JsonResponse
@@ -38,6 +39,13 @@ from .shared import (
     MAX_ATTACHMENTS,
 )
 from core.permissions import require_model_permission as _require_perm
+
+
+def _selected_ids(request, name):
+    values = request.POST.getlist(name)
+    if any(len(value) > 19 or not value.isdecimal() or not 0 < int(value) <= 2**63 - 1 for value in values):
+        raise BadRequest("Invalid selected attachment or related circuit.")
+    return list({int(value) for value in values})
 
 
 @login_required
@@ -101,6 +109,8 @@ def mainpage(request):
             "status_choices": STATUS_CHOICES,
             "current_type": current_type,
             "ticket_counts": ticket_counts,
+            "can_add": request.user.has_perm(f"circuits_profiling.add_{registry['model']._meta.model_name}"),
+            "can_change": request.user.has_perm(f"circuits_profiling.change_{registry['model']._meta.model_name}"),
             "can_delete": request.user.has_perm(
                 f"{registry['model']._meta.app_label}.delete_{registry['model']._meta.model_name}"
             ),
@@ -108,20 +118,36 @@ def mainpage(request):
     )
 
 
+@transaction.atomic
 def _circuit_form_view(request, circuit_type, instance=None):
     registry = _get_registry_or_404(circuit_type)
     FormClass = registry["form"]
     model = registry["model"]
     is_edit = instance is not None
+    _require_perm(request, "change" if is_edit else "add", model)
     content_type = ContentType.objects.get_for_model(model)
 
     if request.method == "POST":
+        # Check every nested mutation before saving the circuit or any uploads.
+        if request.FILES.getlist("attachments"):
+            _require_perm(request, "add", CircuitAttachment)
+        if request.POST.getlist("delete_attachments"):
+            _require_perm(request, "delete", CircuitAttachment)
+        if request.POST.getlist("delete_related_links"):
+            _require_perm(request, "delete", CircuitRelatedLink)
+        if request.POST.get("related_target_id", "").strip():
+            _require_perm(request, "add", CircuitRelatedLink)
+        delete_ids = _selected_ids(request, "delete_attachments")
+        delete_link_ids = _selected_ids(request, "delete_related_links")
         form = FormClass(request.POST, request.FILES, instance=instance)
+        existing = CircuitAttachment.objects.filter(content_type=content_type, object_id=instance.pk) if is_edit else CircuitAttachment.objects.none()
+        remaining = existing.exclude(pk__in=delete_ids).count()
+        if remaining + len(request.FILES.getlist("attachments")) > MAX_ATTACHMENTS:
+            form.add_error(None, f"Maximum {MAX_ATTACHMENTS} attachments allowed. Remove files and try again.")
         if form.is_valid():
             circuit = form.save()
 
             # Delete checked existing attachments (edit mode only)
-            delete_ids = request.POST.getlist("delete_attachments")
             if delete_ids:
                 CircuitAttachment.objects.filter(
                     pk__in=delete_ids,
@@ -145,7 +171,6 @@ def _circuit_form_view(request, circuit_type, instance=None):
 
             # Handle related circuit links (edit mode deletion)
             if is_edit:
-                delete_link_ids = request.POST.getlist("delete_related_links")
                 if delete_link_ids:
                     CircuitRelatedLink.objects.filter(
                         pk__in=delete_link_ids,
@@ -280,6 +305,7 @@ def circuit_detail(request, circuit_type, pk):
         "label": registry["label"],
         "icon": registry["icon"],
         "mainpage_url": _mainpage_url(circuit_type),
+        "can_change": request.user.has_perm(f"circuits_profiling.change_{model._meta.model_name}"),
         "can_delete": request.user.has_perm(
             f"{model._meta.app_label}.delete_{model._meta.model_name}"
         ),
@@ -345,6 +371,7 @@ def circuit_detail(request, circuit_type, pk):
 @require_POST
 def circuit_field_update(request, circuit_type, pk):
     registry = _get_registry_or_404(circuit_type)
+    _require_perm(request, "change", registry["model"])
     circuit = get_object_or_404(registry["model"], pk=pk)
     FormClass = registry["form"]
 
@@ -404,6 +431,8 @@ def related_circuit_search(request, circuit_type):
 def circuit_related_link_delete(request, circuit_type, pk, link_id):
     """Remove a related circuit link from the detail page."""
     registry = _get_registry_or_404(circuit_type)
+    _require_perm(request, "change", registry["model"])
+    _require_perm(request, "delete", CircuitRelatedLink)
     circuit = get_object_or_404(registry["model"], pk=pk)
 
     link = get_object_or_404(CircuitRelatedLink, pk=link_id)
@@ -438,6 +467,7 @@ def circuit_delete(request, circuit_type, pk):
 def circuit_toggle_status(request, circuit_type, pk):
     """Set a circuit active/inactive from the main list, then return to the same page."""
     registry = _get_registry_or_404(circuit_type)
+    _require_perm(request, "change", registry["model"])
     circuit = get_object_or_404(registry["model"], pk=pk)
 
     new_status = request.POST.get("status", "")
@@ -464,8 +494,10 @@ def circuit_toggle_status(request, circuit_type, pk):
 
 
 @login_required
+@require_POST
 def corporate_circuit_id_generate(request):
     """AJAX endpoint to return the next auto-generated corporate circuit ID."""
+    _require_perm(request, "add", CIRCUIT_REGISTRY["corporate"]["model"])
     if (
         request.method == "POST"
         and request.headers.get("x-requested-with") == "XMLHttpRequest"
@@ -473,6 +505,6 @@ def corporate_circuit_id_generate(request):
         try:
             next_id = _generate_corporate_circuit_id()
             return JsonResponse({"circuit_id": next_id})
-        except Exception as exc:
+        except RuntimeError as exc:
             return JsonResponse({"error": str(exc)}, status=500)
     return JsonResponse({"error": "Invalid request"}, status=400)

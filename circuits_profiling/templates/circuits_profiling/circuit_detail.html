@@ -11,7 +11,7 @@
 {% endblock %}
 
 {% block content %}
-<div id="circuitDetail"
+<div id="circuitDetail" data-can-change="{{ can_change|yesno:'true,false' }}"
      {% if tab == 'details' %}
      data-update-url="{% url 'circuits_profiling:circuit_field_update' circuit_type circuit.pk %}"
      data-related-delete-url-template="{% url 'circuits_profiling:circuit_related_link_delete' circuit_type circuit.pk 0 %}"
@@ -22,11 +22,12 @@
     {% csrf_token %}
 
     <nav class="cd-crumbs" aria-label="Breadcrumb">
-        <a href="{{ mainpage_url }}"><i class="bi bi-arrow-left"></i> Back to {{ label }} Circuits</a>
+        <a href="{{ mainpage_url }}"><i class="bi bi-arrow-left" aria-hidden="true"></i> Back to {{ label }} Circuits</a>
     </nav>
 
+    <!-- Circuit Summary and Read-only Mode -->
     <header class="cd-hero">
-        <div class="cd-hero-icon"><i class="bi {{ icon }}"></i></div>
+        <div class="cd-hero-icon"><i class="bi {{ icon }}" aria-hidden="true"></i></div>
         <div class="cd-hero-text">
             <div class="cd-eyebrow">
                 <span class="cd-badge">{{ label }}</span>
@@ -40,7 +41,7 @@
             Delete is disabled for now. To bring it back, restore this block:
             {% if can_delete %}
             <a href="{% url 'circuits_profiling:circuit_delete' circuit_type circuit.pk %}" class="btn btn-outline-danger btn-sm">
-                <i class="bi bi-trash"></i> Delete
+                <i class="bi bi-trash" aria-hidden="true"></i> Delete
             </a>
             {% endif %}
             {% endcomment %}
@@ -49,16 +50,17 @@
 
     <nav class="cd-tabs" aria-label="Circuit tabs">
         <a class="cd-tab {% if tab == 'details' %}active{% endif %}" href="?tab=details">
-            <i class="bi bi-info-circle"></i> Details
+            <i class="bi bi-info-circle" aria-hidden="true"></i> Details
         </a>
         <a class="cd-tab {% if tab == 'attachments' %}active{% endif %}" href="?tab=attachments">
-            <i class="bi bi-paperclip"></i> Attachments ({{ attachment_count }})
+            <i class="bi bi-paperclip" aria-hidden="true"></i> Attachments ({{ attachment_count }})
         </a>
         <a class="cd-tab {% if tab == 'tickets' %}active{% endif %}" href="?tab=tickets">
-            <i class="bi bi-ticket-detailed"></i> Tickets ({{ ticket_count }})
+            <i class="bi bi-ticket-detailed" aria-hidden="true"></i> Tickets ({{ ticket_count }})
         </a>
     </nav>
 
+    <!-- Circuit Details: Inline editing follows the circuit change permission. -->
     {% if tab == 'details' %}
     <div class="cd-layout">
 
@@ -66,8 +68,8 @@
 
             <section class="cd-card">
                 <div class="cd-card-head">
-                    <h5><i class="bi bi-info-circle"></i> Circuit information</h5>
-                    <span class="cd-card-hint">Hover a row and click <i class="bi bi-pencil"></i> to edit</span>
+                    <h5><i class="bi bi-info-circle" aria-hidden="true"></i> Circuit information</h5>
+                    <span class="cd-card-hint">{% if can_change %}Select the pencil to edit{% else %}View only{% endif %}</span>
                 </div>
 
                 <div class="cd-list">
@@ -75,7 +77,7 @@
                         <div class="cd-field-label">Company name</div>
                         <div class="cd-field-body">
                             <div class="cd-field-value" data-role="display">{{ circuit.company_name }}</div>
-                            <button type="button" class="cd-edit-btn" data-role="edit" title="Edit company name" aria-label="Edit company name"><i class="bi bi-pencil"></i></button>
+                            {% if can_change %}<button type="button" class="cd-edit-btn" data-role="edit" title="Edit company name" aria-label="Edit company name"><i class="bi bi-pencil" aria-hidden="true"></i></button>{% endif %}
                         </div>
                     </div>
 
@@ -83,7 +85,7 @@
                         <div class="cd-field-label">Circuit ID</div>
                         <div class="cd-field-body">
                             <div class="cd-field-value cd-mono" data-role="display">{{ circuit.circuit_id }}</div>
-                            <button type="button" class="cd-edit-btn" data-role="edit" title="Edit circuit ID" aria-label="Edit circuit ID"><i class="bi bi-pencil"></i></button>
+                            {% if can_change %}<button type="button" class="cd-edit-btn" data-role="edit" title="Edit circuit ID" aria-label="Edit circuit ID"><i class="bi bi-pencil" aria-hidden="true"></i></button>{% endif %}
                         </div>
                     </div>
 
@@ -93,7 +95,7 @@
                             <div class="cd-field-value" data-role="display">
                                 {% if circuit.local %}{{ circuit.get_local_display }}{% else %}<span class="cd-empty">Not set</span>{% endif %}
                             </div>
-                            <button type="button" class="cd-edit-btn" data-role="edit" title="Edit local" aria-label="Edit local"><i class="bi bi-pencil"></i></button>
+                            {% if can_change %}<button type="button" class="cd-edit-btn" data-role="edit" title="Edit local" aria-label="Edit local"><i class="bi bi-pencil" aria-hidden="true"></i></button>{% endif %}
                         </div>
                     </div>
 
@@ -101,7 +103,7 @@
                         <div class="cd-field-label">Activation date</div>
                         <div class="cd-field-body">
                             <div class="cd-field-value" data-role="display">{{ circuit.activation_date|date:"M d, Y" }}</div>
-                            <button type="button" class="cd-edit-btn" data-role="edit" title="Edit activation date" aria-label="Edit activation date"><i class="bi bi-pencil"></i></button>
+                            {% if can_change %}<button type="button" class="cd-edit-btn" data-role="edit" title="Edit activation date" aria-label="Edit activation date"><i class="bi bi-pencil" aria-hidden="true"></i></button>{% endif %}
                         </div>
                     </div>
 
@@ -115,7 +117,7 @@
                                     <span class="badge bg-secondary">Inactive</span>
                                 {% endif %}
                             </div>
-                            <button type="button" class="cd-edit-btn" data-role="edit" title="Edit status" aria-label="Edit status"><i class="bi bi-pencil"></i></button>
+                            {% if can_change %}<button type="button" class="cd-edit-btn" data-role="edit" title="Edit status" aria-label="Edit status"><i class="bi bi-pencil" aria-hidden="true"></i></button>{% endif %}
                         </div>
                     </div>
                 </div>
@@ -123,7 +125,7 @@
 
             <section class="cd-card">
                 <div class="cd-card-head">
-                    <h5><i class="bi bi-speedometer2"></i> Bandwidth</h5>
+                    <h5><i class="bi bi-speedometer2" aria-hidden="true"></i> Bandwidth</h5>
                 </div>
 
                 <div class="cd-list">
@@ -133,7 +135,7 @@
                             <div class="cd-field-value" data-role="display">
                                 {% if circuit.bandwidth %}{{ circuit.bandwidth }}{% else %}<span class="cd-empty">Not set</span>{% endif %}
                             </div>
-                            <button type="button" class="cd-edit-btn" data-role="edit" title="Edit bandwidth" aria-label="Edit bandwidth"><i class="bi bi-pencil"></i></button>
+                            {% if can_change and circuit_type == 'corporate' %}<button type="button" class="cd-edit-btn" data-role="edit" title="Edit bandwidth" aria-label="Edit bandwidth"><i class="bi bi-pencil" aria-hidden="true"></i></button>{% endif %}
                         </div>
                     </div>
                 </div>
@@ -141,27 +143,27 @@
 
             <section class="cd-card">
                 <div class="cd-card-head">
-                    <h5><i class="bi bi-reception-4"></i> Optical power</h5>
+                    <h5><i class="bi bi-reception-4" aria-hidden="true"></i> Optical power</h5>
                 </div>
 
                 <div class="cd-tiles">
                     <div class="cd-field cd-tile cd-rx" data-field="powermeter_rx" data-type="text" data-placeholder="e.g., -21 dBm" data-value="{{ circuit.powermeter_rx|default:'' }}">
-                        <div class="cd-field-label"><i class="bi bi-arrow-down-circle-fill"></i> Power meter RX</div>
+                        <div class="cd-field-label"><i class="bi bi-arrow-down-circle-fill" aria-hidden="true"></i> Power meter RX</div>
                         <div class="cd-field-body">
                             <div class="cd-field-value" data-role="display">
                                 {% if circuit.powermeter_rx %}{{ circuit.powermeter_rx }}{% else %}<span class="cd-empty">Not set</span>{% endif %}
                             </div>
-                            <button type="button" class="cd-edit-btn" data-role="edit" title="Edit RX" aria-label="Edit RX"><i class="bi bi-pencil"></i></button>
+                            {% if can_change %}<button type="button" class="cd-edit-btn" data-role="edit" title="Edit RX" aria-label="Edit RX"><i class="bi bi-pencil" aria-hidden="true"></i></button>{% endif %}
                         </div>
                     </div>
 
                     <div class="cd-field cd-tile cd-tx" data-field="powermeter_tx" data-type="text" data-placeholder="e.g., 21 dBm" data-value="{{ circuit.powermeter_tx|default:'' }}">
-                        <div class="cd-field-label"><i class="bi bi-arrow-up-circle-fill"></i> Power meter TX</div>
+                        <div class="cd-field-label"><i class="bi bi-arrow-up-circle-fill" aria-hidden="true"></i> Power meter TX</div>
                         <div class="cd-field-body">
                             <div class="cd-field-value" data-role="display">
                                 {% if circuit.powermeter_tx %}{{ circuit.powermeter_tx }}{% else %}<span class="cd-empty">Not set</span>{% endif %}
                             </div>
-                            <button type="button" class="cd-edit-btn" data-role="edit" title="Edit TX" aria-label="Edit TX"><i class="bi bi-pencil"></i></button>
+                            {% if can_change %}<button type="button" class="cd-edit-btn" data-role="edit" title="Edit TX" aria-label="Edit TX"><i class="bi bi-pencil" aria-hidden="true"></i></button>{% endif %}
                         </div>
                     </div>
                 </div>
@@ -169,17 +171,18 @@
 
             <section class="cd-card">
                 <div class="cd-card-head">
-                    <h5><i class="bi bi-sticky"></i> Remarks</h5>
-                    <span class="cd-card-hint">Click <i class="bi bi-pencil"></i> to add or edit notes</span>
+                    <h5><i class="bi bi-sticky" aria-hidden="true"></i> Remarks</h5>
+                    <span class="cd-card-hint">{% if can_change %}Select the pencil to edit notes{% else %}View only{% endif %}</span>
                 </div>
 
                 <div class="cd-list">
                     <div class="cd-field" data-field="remarks" data-type="textarea" data-placeholder="Add any additional remarks or notes about this circuit..." data-value="{{ circuit.remarks|default:'' }}">
+                        <div class="cd-field-label visually-hidden">Remarks</div>
                         <div class="cd-field-body">
                             <div class="cd-field-value cd-remarks" data-role="display">
                                 {% if circuit.remarks %}{{ circuit.remarks|linebreaksbr }}{% else %}<span class="cd-empty">No remarks yet.</span>{% endif %}
                             </div>
-                            <button type="button" class="cd-edit-btn" data-role="edit" title="Edit remarks" aria-label="Edit remarks"><i class="bi bi-pencil"></i></button>
+                            {% if can_change %}<button type="button" class="cd-edit-btn" data-role="edit" title="Edit remarks" aria-label="Edit remarks"><i class="bi bi-pencil" aria-hidden="true"></i></button>{% endif %}
                         </div>
                     </div>
                 </div>
@@ -189,18 +192,18 @@
         <aside class="cd-col">
             <section class="cd-card cd-related-card">
                 <div class="cd-card-head">
-                    <h5><i class="bi bi-link-45deg"></i> Related {{opposite_label}} Circuit/s</h5>
+                    <h5><i class="bi bi-link-45deg" aria-hidden="true"></i> Related {{opposite_label}} Circuit/s</h5>
                 </div>
 
                 <div class="cd-list" id="relatedLinkList">
                     {% for rl in related_links %}
                     <div class="cd-attachment-item" data-link-id="{{ rl.link_id }}">
                         <a class="cd-file-link" href="{{ rl.url }}">
-                            <i class="bi {% if rl.type == 'corporate' %}bi-building{% else %}bi-truck{% endif %}"></i>
+                            <i class="bi {% if rl.type == 'corporate' %}bi-building{% else %}bi-truck{% endif %}" aria-hidden="true"></i>
                             <span class="badge bg-info text-dark me-1">{{ rl.label }}</span>
                             {{ rl.circuit.company_name }} — {{ rl.circuit.circuit_id }}
                         </a>
-                        <button type="button" class="cd-icon-btn cd-cancel" data-role="related-link-delete" title="Remove related circuit" aria-label="Remove related circuit"><i class="bi bi-trash"></i></button>
+                        {% if can_change and perms.circuits_profiling.delete_circuitrelatedlink %}<button type="button" class="cd-icon-btn cd-cancel" data-role="related-link-delete" title="Remove related circuit" aria-label="Remove related circuit"><i class="bi bi-trash" aria-hidden="true"></i></button>{% endif %}
                     </div>
                     {% empty %}
                     <p class="cd-empty">No related circuits yet.</p>
@@ -210,12 +213,12 @@
 
             <section class="cd-card cd-map-card" id="mapCard">
                 <div class="cd-card-head">
-                    <h5><i class="bi bi-geo-alt-fill"></i> Location</h5>
-                    <div class="cd-map-actions">
-                        <button type="button" class="cd-edit-btn cd-map-edit" id="mapEditBtn" title="Edit location" aria-label="Edit location"><i class="bi bi-pencil"></i></button>
+                    <h5><i class="bi bi-geo-alt-fill" aria-hidden="true"></i> Location</h5>
+                    <div class="cd-map-actions"{% if not can_change %} hidden{% endif %}>
+                        <button type="button" class="cd-edit-btn cd-map-edit" id="mapEditBtn" title="Edit location" aria-label="Edit location"><i class="bi bi-pencil" aria-hidden="true"></i></button>
                         <div class="cd-map-edit-actions">
-                            <button type="button" class="cd-icon-btn cd-cancel" id="mapCancelBtn" title="Cancel" aria-label="Cancel"><i class="bi bi-x-lg"></i></button>
-                            <button type="button" class="cd-icon-btn cd-save" id="mapSaveBtn" title="Save location" aria-label="Save location"><i class="bi bi-check-lg"></i></button>
+                            <button type="button" class="cd-icon-btn cd-cancel" id="mapCancelBtn" title="Cancel" aria-label="Cancel"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
+                            <button type="button" class="cd-icon-btn cd-save" id="mapSaveBtn" title="Save location" aria-label="Save location"><i class="bi bi-check-lg" aria-hidden="true"></i></button>
                         </div>
                     </div>
                 </div>
@@ -231,20 +234,20 @@
                     <div id="detailMap"></div>
 
                     <div class="cd-map-hint">
-                        <i class="bi bi-cursor"></i> Click the map or drag the pin to move it
+                        <i class="bi bi-cursor" aria-hidden="true"></i> Click the map or drag the pin to move it
                     </div>
 
                     <div class="cd-map-empty" id="mapEmpty" hidden>
-                        <i class="bi bi-geo-alt"></i>
+                        <i class="bi bi-geo-alt" aria-hidden="true"></i>
                         <p>No location pinned yet</p>
-                        <button type="button" class="btn btn-primary btn-sm" id="mapPinBtn"><i class="bi bi-pin-map me-1"></i> Pin a location</button>
+                        <button type="button" class="btn btn-primary btn-sm" id="mapPinBtn"{% if not can_change %} hidden{% endif %}><i class="bi bi-pin-map me-1" aria-hidden="true"></i> Pin a location</button>
                     </div>
                 </div>
 
                 <div class="cd-map-foot">
                     <span class="cd-coords" id="coordsLabel">No pin set</span>
                     <a id="openInMaps" class="btn btn-sm btn-outline-info" href="{{ circuit.location_link|default:'#' }}" target="_blank" rel="noopener" {% if not circuit.location_link %}hidden{% endif %}>
-                        <i class="bi bi-box-arrow-up-right"></i> Open in Google Maps
+                        <i class="bi bi-box-arrow-up-right" aria-hidden="true"></i> Open in Google Maps
                     </a>
                 </div>
             </section>
@@ -254,24 +257,25 @@
     {% elif tab == 'attachments' %}
     <section class="cd-card">
         <div class="cd-card-head">
-            <h5><i class="bi bi-paperclip"></i> Attachments</h5>
+            <h5><i class="bi bi-paperclip" aria-hidden="true"></i> Attachments</h5>
             <span class="cd-card-hint">Up to {{ max_attachments|default:100 }} files</span>
         </div>
 
-        <div class="cd-attachment-upload">
+        {% if can_change and perms.circuits_profiling.add_circuitattachment %}<div class="cd-attachment-upload">
             <div class="cd-upload-row">
                 <input type="file" id="attachmentInput" class="form-control form-control-sm" name="attachments" multiple>
                 <button type="button" class="btn btn-primary btn-sm" id="attachmentUploadBtn">
-                    <i class="bi bi-upload"></i> Upload
+                    <i class="bi bi-upload" aria-hidden="true"></i> Upload
                 </button>
             </div>
             <div class="cd-paste-area" id="screenshotPasteArea" tabindex="0">
-                <i class="bi bi-clipboard"></i>
+                <i class="bi bi-clipboard" aria-hidden="true"></i>
                 <span>Click here and press <kbd>Ctrl+V</kbd> to paste a screenshot</span>
             </div>
             <div class="cd-screenshot-previews" id="screenshotPreviewList"></div>
         </div>
 
+        {% endif %}
         <div class="cd-attachment-list" id="attachmentList">
             {% for att in attachment_page_obj %}
             <div class="cd-attachment-row" data-attachment-id="{{ att.pk }}">
@@ -280,7 +284,7 @@
                     {% if ext|slice:'-4:' == '.jpg' or ext|slice:'-5:' == '.jpeg' or ext|slice:'-4:' == '.png' or ext|slice:'-4:' == '.gif' or ext|slice:'-5:' == '.webp' or ext|slice:'-4:' == '.bmp' %}
                     <img src="{{ att.file.url }}" alt="{{ att.filename }}">
                     {% else %}
-                    <i class="bi bi-file-earmark"></i>
+                    <i class="bi bi-file-earmark" aria-hidden="true"></i>
                     {% endif %}
                     {% endwith %}
                 </div>
@@ -295,11 +299,11 @@
                 </div>
                 <div class="cd-attachment-actions">
                     <a class="btn btn-sm btn-outline-primary" href="{{ att.file.url }}" target="_blank" rel="noopener">
-                        <i class="bi bi-box-arrow-up-right"></i> Open
+                        <i class="bi bi-box-arrow-up-right" aria-hidden="true"></i> Open
                     </a>
-                    <button type="button" class="btn btn-sm btn-outline-danger" data-role="attachment-delete" title="Delete attachment" aria-label="Delete attachment">
-                        <i class="bi bi-trash"></i>
-                    </button>
+                    {% if can_change and perms.circuits_profiling.delete_circuitattachment %}<button type="button" class="btn btn-sm btn-outline-danger" data-role="attachment-delete" title="Delete attachment" aria-label="Delete attachment">
+                        <i class="bi bi-trash" aria-hidden="true"></i>
+                    </button>{% endif %}
                 </div>
             </div>
             {% empty %}
@@ -310,9 +314,9 @@
         {% if attachment_page_obj.has_other_pages %}
         <div class="custom-pagination mt-3">
             {% if attachment_page_obj.has_previous %}
-                <a href="?tab=attachments&page={{ attachment_page_obj.previous_page_number }}" class="page-btn"><i class="bi bi-chevron-left"></i></a>
+                <a href="?tab=attachments&page={{ attachment_page_obj.previous_page_number }}" class="page-btn"><i class="bi bi-chevron-left" aria-hidden="true"></i></a>
             {% else %}
-                <span class="page-btn disabled"><i class="bi bi-chevron-left"></i></span>
+                <span class="page-btn disabled"><i class="bi bi-chevron-left" aria-hidden="true"></i></span>
             {% endif %}
 
             {% for page_num in attachment_page_range %}
@@ -326,9 +330,9 @@
             {% endfor %}
 
             {% if attachment_page_obj.has_next %}
-                <a href="?tab=attachments&page={{ attachment_page_obj.next_page_number }}" class="page-btn"><i class="bi bi-chevron-right"></i></a>
+                <a href="?tab=attachments&page={{ attachment_page_obj.next_page_number }}" class="page-btn"><i class="bi bi-chevron-right" aria-hidden="true"></i></a>
             {% else %}
-                <span class="page-btn disabled"><i class="bi bi-chevron-right"></i></span>
+                <span class="page-btn disabled"><i class="bi bi-chevron-right" aria-hidden="true"></i></span>
             {% endif %}
         </div>
         {% endif %}
@@ -337,10 +341,10 @@
     {% elif tab == 'tickets' %}
     <section class="cd-card">
         <div class="cd-card-head">
-            <h5><i class="bi bi-ticket-detailed"></i> Tickets</h5>
-            <a href="{% url 'circuits_profiling:circuit_ticket_create' circuit_type circuit.pk %}" class="btn btn-sm btn-primary">
-                <i class="bi bi-plus-circle me-1"></i> Add Ticket
-            </a>
+            <h5><i class="bi bi-ticket-detailed" aria-hidden="true"></i> Tickets</h5>
+            {% if perms.circuits_profiling.add_circuitticket %}<a href="{% url 'circuits_profiling:circuit_ticket_create' circuit_type circuit.pk %}" class="btn btn-sm btn-primary">
+                <i class="bi bi-plus-circle me-1" aria-hidden="true"></i> Add Ticket
+            </a>{% endif %}
         </div>
 
         <div class="cd-ticket-list" id="ticketList">
@@ -348,29 +352,29 @@
             <div class="cd-ticket-row">
                 <div class="cd-ticket-main">
                     <div class="cd-ticket-title">
-                        <a href="{% url 'circuits_profiling:circuit_ticket_update' circuit_type circuit.pk ticket.pk %}">
+                        <a href="{% url 'circuits_profiling:circuit_ticket_detail' circuit_type circuit.pk ticket.pk %}">
                             {{ ticket.ticket_number }}
                         </a>
                         <span class="badge {% if ticket.status == 'open' %}bg-success{% else %}bg-secondary{% endif %}">{{ ticket.get_status_display }}</span>
                     </div>
                     <div class="cd-ticket-desc">{{ ticket.description|truncatechars:120 }}</div>
                     <div class="cd-ticket-meta">
-                        <i class="bi bi-person"></i> {{ ticket.created_by.username|default:'Unknown' }}
+                        <i class="bi bi-person" aria-hidden="true"></i> {{ ticket.created_by.username|default:'Unknown' }}
                         <span class="mx-1">·</span>
                         {{ ticket.created_at|date:'M d, Y H:i' }}
                         {% if ticket.downtime_start %}
                         <span class="mx-1">·</span>
-                        <i class="bi bi-clock"></i> {{ ticket.downtime_start|date:'M d, Y H:i' }} - {{ ticket.downtime_end|date:'M d, Y H:i'|default:'?' }}
+                        <i class="bi bi-clock" aria-hidden="true"></i> {{ ticket.downtime_start|date:'M d, Y H:i' }} - {{ ticket.downtime_end|date:'M d, Y H:i'|default:'?' }}
                         {% endif %}
                         {% if ticket.attachments.exists %}
                         <span class="mx-1">·</span>
-                        <i class="bi bi-paperclip"></i> {{ ticket.attachments.count }}
+                        <i class="bi bi-paperclip" aria-hidden="true"></i> {{ ticket.attachments.count }}
                         {% endif %}
                     </div>
                 </div>
-                <a href="{% url 'circuits_profiling:circuit_ticket_update' circuit_type circuit.pk ticket.pk %}" class="btn btn-sm btn-outline-primary">
-                    <i class="bi bi-pencil"></i>
-                </a>
+                {% if perms.circuits_profiling.change_circuitticket %}<a href="{% url 'circuits_profiling:circuit_ticket_update' circuit_type circuit.pk ticket.pk %}" class="btn btn-sm btn-outline-primary" aria-label="Edit ticket">
+                    <i class="bi bi-pencil" aria-hidden="true"></i>
+                </a>{% endif %}
             </div>
             {% empty %}
             <p class="cd-empty">No tickets yet.</p>
@@ -380,9 +384,9 @@
         {% if ticket_page_obj.has_other_pages %}
         <div class="custom-pagination mt-3">
             {% if ticket_page_obj.has_previous %}
-                <a href="?tab=tickets&page={{ ticket_page_obj.previous_page_number }}" class="page-btn"><i class="bi bi-chevron-left"></i></a>
+                <a href="?tab=tickets&page={{ ticket_page_obj.previous_page_number }}" class="page-btn"><i class="bi bi-chevron-left" aria-hidden="true"></i></a>
             {% else %}
-                <span class="page-btn disabled"><i class="bi bi-chevron-left"></i></span>
+                <span class="page-btn disabled"><i class="bi bi-chevron-left" aria-hidden="true"></i></span>
             {% endif %}
 
             {% for page_num in ticket_page_range %}
@@ -396,9 +400,9 @@
             {% endfor %}
 
             {% if ticket_page_obj.has_next %}
-                <a href="?tab=tickets&page={{ ticket_page_obj.next_page_number }}" class="page-btn"><i class="bi bi-chevron-right"></i></a>
+                <a href="?tab=tickets&page={{ ticket_page_obj.next_page_number }}" class="page-btn"><i class="bi bi-chevron-right" aria-hidden="true"></i></a>
             {% else %}
-                <span class="page-btn disabled"><i class="bi bi-chevron-right"></i></span>
+                <span class="page-btn disabled"><i class="bi bi-chevron-right" aria-hidden="true"></i></span>
             {% endif %}
         </div>
         {% endif %}

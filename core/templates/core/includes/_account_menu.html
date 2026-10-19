@@ -13,7 +13,7 @@
             <div><strong>{{ request.user.get_full_name|default:request.user.username }}</strong><small>{{ request.user.email|default:request.user.username }}</small></div>
         </li>
         <li><hr class="dropdown-divider"></li>
-        <li><a href="{% url 'settings' %}" class="dropdown-item"><i class="bi bi-gear" aria-hidden="true"></i>Settings</a></li>
+        <li><a href="{% url 'settings' %}?return_to={{ settings_return.url|urlencode }}" class="dropdown-item"><i class="bi bi-gear" aria-hidden="true"></i>Settings</a></li>
         <li><hr class="dropdown-divider"></li>
         <li><form method="post" action="{% url 'logout' %}">
             {% csrf_token %}

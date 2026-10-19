@@ -1,5 +1,16 @@
 # Changelog
 
+## Module access and return navigation — 20 October 2026
+
+- Added validated account-settings return destinations that preserve module pages, filters and months across settings sections and password saves. Form sources return to their module home.
+- Added a visible Operations Portal caption to the logo and a portal grid icon in the collapsed sidebar.
+- Added shared module read gates, selector visibility, action-specific CRUD checks and owning-module checks for direct upload URLs.
+- Added an idempotent `setup_module_roles` command for Viewer, Editor and Manager groups. Existing groups and memberships are preserved; role assignment is performed in Django admin.
+- Added read-only circuit ticket details and permission-aware controls throughout Circuits, Inventory and Schedule.
+- Fixed Circuit Remarks editing, form-wide error display, excess-attachment validation, unsafe search-label rendering, temporary ticket-number collisions and repeated ticket parent lookups.
+- Scoped Circuit CSS to preserve the shared shell, contained wide tables, wrapped long values and improved mobile/tablet controls.
+- Documented access setup, rollout order, detailed rules and the Circuit review in the included guides.
+
 ## Account and Requests touch-ups — 20 October 2026
 
 - Moved Settings into one shared user menu, available from the portal and every module. Account settings provides Appearance and Password sections, plus permission-checked Users and access tables.

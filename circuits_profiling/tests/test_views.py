@@ -23,6 +23,7 @@ class CircuitViewPackageTests(TestCase):
         self.override.enable()
         self.addCleanup(self.override.disable)
         self.user = get_user_model().objects.create_user(username="circuit-engineer")
+        self.user.user_permissions.add(*Permission.objects.filter(content_type__app_label="circuits_profiling").exclude(codename__startswith="delete_"))
         self.web = Client()
         self.web.force_login(self.user)
         self.corporate = CorporateCircuit.objects.create(
@@ -91,6 +92,7 @@ class CircuitViewPackageTests(TestCase):
         attachment = CircuitAttachment.objects.get()
         download = self.web.get(attachment.file.url)
         self.assertEqual(b"".join(download.streaming_content), b"attachment-test")
+        self.user.user_permissions.add(Permission.objects.get(codename="delete_circuitattachment"))
         response = self.web.post(
             self.url("circuit_attachment_delete", "corporate", attachment.pk)
         )

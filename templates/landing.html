@@ -17,44 +17,24 @@
         <p>Choose a module to continue</p>
     </div>
 
-    <div class="selector-cards">
-        <a href="{% url 'dashboard' %}" class="selector-card" data-module="records">
-            <div class="selector-icon">
-                <i class="bi bi-clipboard-check"></i>
-            </div>
-            <div class="selector-title">{{ portal_name }}</div>
-            <p class="selector-desc">Manage client requests, activations, and reports</p>
-            <span class="selector-entry">Open records <i class="bi bi-arrow-up-right" aria-hidden="true"></i></span>
+    <!-- Module Access: Only assigned modules are listed; their URLs also enforce access. -->
+    <div class="selector-cards" data-module-count="{{ visible_modules|length }}">
+        {% for module in visible_modules %}
+        <a href="{{ module.url }}" class="selector-card" data-module="{{ module.key }}">
+            <div class="selector-icon"><i class="bi {{ module.icon }}" aria-hidden="true"></i></div>
+            {% if module.view_only %}<span class="selector-access-label">View only</span>{% endif %}
+            <div class="selector-title">{{ module.label }}</div>
+            <p class="selector-desc">{{ module.description }}</p>
+            <span class="selector-entry">{{ module.entry }} <i class="bi bi-arrow-up-right" aria-hidden="true"></i></span>
         </a>
-
-        <a href="{% url 'technical_schedule:schedule' %}" class="selector-card" data-module="schedule">
-            <div class="selector-icon">
-                <i class="bi bi-calendar3-week"></i>
-            </div>
-            <div class="selector-title">Technical Engineer Schedule</div>
-            <p class="selector-desc">View monthly shifts, rest days, and leave</p>
-            <span class="selector-entry">Open schedule <i class="bi bi-arrow-up-right" aria-hidden="true"></i></span>
-        </a>
-
-
-        <a href="{% url 'inventory:dashboard' %}" class="selector-card" data-module="inventory">
-            <div class="selector-icon">
-                <i class="bi bi-box-seam"></i>
-            </div>
-            <div class="selector-title">Technical Inventory</div>
-             <p class="selector-desc">Track stockroom releases, returns, equipment stock, and collections</p>
-            <span class="selector-entry">Open inventory <i class="bi bi-arrow-up-right" aria-hidden="true"></i></span>
-        </a>
-
-        <a href="{% url 'circuits_profiling:mainpage' %}" class="selector-card" data-module="circuits">
-            <div class="selector-icon">
-                <i class="bi bi-hdd-network"></i>
-            </div>
-            <div class="selector-title">Circuit Profiling</div>
-            <p class="selector-desc">Track corporate circuits, locations, and attachments</p>
-            <span class="selector-entry">Open circuits <i class="bi bi-arrow-up-right" aria-hidden="true"></i></span>
-        </a>
-
+        {% empty %}
+        <div class="selector-empty" role="status">
+            <i class="bi bi-shield-lock fs-2" aria-hidden="true"></i>
+            <h2>No modules assigned</h2>
+            <p>Your account is active. Ask your administrator to assign a module role.</p>
+            <a href="{% url 'settings' %}" class="btn btn-outline-secondary btn-sm">Open account settings</a>
+        </div>
+        {% endfor %}
     </div>
     <p class="selector-footer">WeaveTech Networks, Inc. <span aria-hidden="true">·</span> {{ portal_name }}</p>
 </main>

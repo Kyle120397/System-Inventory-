@@ -15,7 +15,7 @@ from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
-from core.permissions import can_edit_schedule as _can_edit
+from core.permissions import can_edit_schedule as _can_edit, require_model_permission
 from core.utils import csv_safe
 
 from .models import ShiftAssignment, ShiftType, StaffMember, Team
@@ -151,6 +151,8 @@ def _schedule_context(request):
         "unavailable_count": unavailable_count,
         "unassigned_count": max(len(staff_members) - len(selected_assignments), 0),
         "can_edit": can_edit,
+        "can_edit_staff": request.user.has_perm("technical_schedule.change_staffmember"),
+        "can_add_staff": request.user.has_perms(("technical_schedule.add_staffmember", "technical_schedule.change_staffmember")),
         "edit_mode": can_edit and request.GET.get("edit") == "1",
         "today_month": today.strftime("%Y-%m"),
         "today_iso": today.isoformat(),
@@ -227,6 +229,10 @@ def save_schedule(request):
         changes.append((member_id, assignment_date, shift_id))
 
     # Validate editable team headings.
+    if any(teams[pk].name != name for pk, name in team_name_updates.items()):
+        require_model_permission(request, "change", Team)
+    if any(members[pk].name != name for pk, name in member_name_updates.items()):
+        require_model_permission(request, "change", StaffMember)
     if any(not name for name in team_name_updates.values()):
         messages.error(request, "Team headings cannot be blank.")
         return redirect(
@@ -319,6 +325,8 @@ def save_schedule(request):
 def add_staff_row(request):
     if not _can_edit(request.user):
         raise PermissionDenied
+    require_model_permission(request, "add", StaffMember)
+    require_model_permission(request, "change", StaffMember)
 
     month_start = _month_from_value(request.POST.get("month"))
     team = get_object_or_404(Team, pk=request.POST.get("team"))
@@ -359,6 +367,7 @@ def add_staff_row(request):
 def remove_staff_row(request, member_id):
     if not _can_edit(request.user):
         raise PermissionDenied
+    require_model_permission(request, "change", StaffMember)
 
     month_start = _month_from_value(request.POST.get("month"))
 
@@ -388,6 +397,7 @@ def remove_staff_row(request, member_id):
 def move_staff_row(request, member_id, direction):
     if not _can_edit(request.user):
         raise PermissionDenied
+    require_model_permission(request, "change", StaffMember)
 
     month_start = _month_from_value(request.POST.get("month"))
     member = get_object_or_404(

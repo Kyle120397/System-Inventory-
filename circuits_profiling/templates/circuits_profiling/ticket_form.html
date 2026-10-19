@@ -6,7 +6,7 @@
 {% block content %}
 <div class="edit-header mb-4">
     <h2 class="mb-1">
-        <i class="bi {% if is_edit %}bi-ticket-detailed{% else %}bi-plus-square{% endif %} me-2"></i>
+        <i class="bi {% if is_edit %}bi-ticket-detailed{% else %}bi-plus-square{% endif %} me-2" aria-hidden="true"></i>
         {% if is_edit %}Edit Ticket {{ ticket.ticket_number }}{% else %}Add Ticket{% endif %}
     </h2>
     <p class="mb-0">
@@ -96,7 +96,7 @@
                     <small class="text-muted">Date and time (HH:MM)</small>
                 </div>
 
-                <div class="col-12 mt-4">
+{% if perms.circuits_profiling.add_circuitticketattachment %}                <div class="col-12 mt-4">
                     <label class="form-label text-muted small uppercase">Attachments</label>
                     <input type="file" name="ticket_attachments" class="form-control" multiple>
                     <small class="text-muted d-block mt-1">Select one or more files. No size/count limit.</small>
@@ -114,6 +114,7 @@
                     <div id="screenshotPreviewList" class="d-flex flex-wrap gap-2 mt-2"></div>
                 </div>
 
+{% endif %}
                 {% if is_edit and ticket.attachments.exists %}
                 <div class="col-12 mt-4">
                     <label class="form-label text-muted small uppercase">Existing Attachments</label>
@@ -123,12 +124,12 @@
                              data-attachment-id="{{ att.pk }}"
                              data-delete-url="{% url 'circuits_profiling:circuit_ticket_attachment_delete' circuit_type circuit.pk ticket.pk att.pk %}">
                             <a href="{{ att.file.url }}" target="_blank" rel="noopener">
-                                <i class="bi bi-paperclip"></i> {{ att.filename }}
+                                <i class="bi bi-paperclip" aria-hidden="true"></i> {{ att.filename }}
                                 {% if att.is_screenshot %}<span class="badge bg-info text-dark ms-1">screenshot</span>{% endif %}
                             </a>
-                            <button type="button" class="btn btn-sm btn-outline-danger delete-ticket-attachment">
-                                <i class="bi bi-trash"></i>
-                            </button>
+                            {% if perms.circuits_profiling.delete_circuitticketattachment %}<button type="button" class="btn btn-sm btn-outline-danger delete-ticket-attachment">
+                                <i class="bi bi-trash" aria-hidden="true"></i>
+                            </button>{% endif %}
                         </div>
                         {% endfor %}
                     </div>
@@ -153,29 +154,29 @@
 
             <div class="d-flex gap-2 mt-4">
                 <button type="submit" class="btn btn-primary">
-                    <i class="bi bi-check-circle me-1"></i>
+                    <i class="bi bi-check-circle me-1" aria-hidden="true"></i>
                     {% if is_edit %}Save Changes{% else %}Create Ticket{% endif %}
                 </button>
 
                 {% if is_edit %}
                     {% if ticket.status == 'open' %}
                     <button type="submit" name="ticket_action" value="close" class="btn btn-outline-secondary">
-                        <i class="bi bi-check2-all me-1"></i> Close Ticket
+                        <i class="bi bi-check2-all me-1" aria-hidden="true"></i> Close Ticket
                     </button>
                     {% else %}
                     <button type="submit" name="ticket_action" value="reopen" class="btn btn-outline-warning">
-                        <i class="bi bi-arrow-counterclockwise me-1"></i> Re-open Ticket
+                        <i class="bi bi-arrow-counterclockwise me-1" aria-hidden="true"></i> Re-open Ticket
                     </button>
                     {% endif %}
                 {% endif %}
 
                 {% if circuit %}
                 <a href="{% url 'circuits_profiling:circuit_detail' circuit_type circuit.pk %}?tab=tickets" class="btn btn-outline-secondary">
-                    <i class="bi bi-x-circle me-1"></i> Cancel
+                    <i class="bi bi-x-circle me-1" aria-hidden="true"></i> Cancel
                 </a>
                 {% else %}
                 <a href="{% url 'circuits_profiling:ticket_list' %}" class="btn btn-outline-secondary">
-                    <i class="bi bi-x-circle me-1"></i> Cancel
+                    <i class="bi bi-x-circle me-1" aria-hidden="true"></i> Cancel
                 </a>
                 {% endif %}
             </div>

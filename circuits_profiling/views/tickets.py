@@ -4,16 +4,19 @@ from datetime import datetime
 from urllib.parse import urlencode
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.db import transaction
 from django.contrib.contenttypes.models import ContentType
 from django.core.paginator import Paginator
 from django.db.models import Q
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
+from django.views.decorators.http import require_GET
+from core.permissions import require_model_permission
 from ..forms import CircuitTicketForm
-from ..models import CircuitTicket, CorporateCircuit, TransportCircuit
+from ..models import CircuitTicket, CircuitTicketAttachment, CorporateCircuit, TransportCircuit
 from .attachments import _save_ticket_attachments
-from .shared import _get_registry_or_404, CIRCUIT_REGISTRY, DEFAULT_TYPE, ITEMS_PER_PAGE
+from .shared import _get_registry_or_404, _save_numbered_ticket, CIRCUIT_REGISTRY, DEFAULT_TYPE, ITEMS_PER_PAGE
 
 
 def _parse_downtime_datetime(request, prefix):
@@ -32,11 +35,17 @@ def _parse_downtime_datetime(request, prefix):
     return timezone.make_aware(naive, timezone.get_current_timezone())
 
 
+@transaction.atomic
 def _ticket_create_or_update(request, circuit_type, circuit, ticket=None):
     registry = _get_registry_or_404(circuit_type)
     is_edit = ticket is not None
+    require_model_permission(request, "change" if is_edit else "add", CircuitTicket)
 
     if request.method == "POST":
+        if request.FILES.getlist("ticket_attachments"):
+            require_model_permission(request, "add", CircuitTicketAttachment)
+        if request.POST.get("ticket_action", "").strip().lower() in {"close", "reopen"}:
+            require_model_permission(request, "change", CircuitTicket)
         form = CircuitTicketForm(request.POST, instance=ticket)
 
         downtime_start = None
@@ -58,12 +67,7 @@ def _ticket_create_or_update(request, circuit_type, circuit, ticket=None):
             ticket.downtime_end = downtime_end
             if not is_edit:
                 ticket.created_by = request.user
-            ticket.save()
-
-            # Assign ticket number on creation using the primary key
-            if not ticket.ticket_number:
-                ticket.ticket_number = f"TICK-{ticket.pk:06d}"
-                ticket.save(update_fields=["ticket_number"])
+            _save_numbered_ticket(ticket)
 
             _save_ticket_attachments(ticket, request)
 
@@ -132,6 +136,22 @@ def circuit_ticket_update(request, circuit_type, pk, ticket_id):
 
 
 @login_required
+@require_GET
+def circuit_ticket_detail(request, circuit_type, pk, ticket_id):
+    """Read-only ticket details remain available to module Viewers."""
+    registry = _get_registry_or_404(circuit_type)
+    circuit = get_object_or_404(registry["model"], pk=pk)
+    ticket = get_object_or_404(
+        CircuitTicket.objects.select_related("created_by", "closed_by").prefetch_related("attachments"),
+        pk=ticket_id, content_type=ContentType.objects.get_for_model(circuit), object_id=circuit.pk,
+    )
+    return render(request, "circuits_profiling/ticket_detail.html", {
+        "ticket": ticket, "circuit": circuit, "circuit_type": circuit_type,
+        "label": registry["label"],
+    })
+
+
+@login_required
 def ticket_list(request):
     """Standalone ticket list/search page."""
     search = request.GET.get("search", "").strip()
@@ -143,7 +163,7 @@ def ticket_list(request):
     tickets = (
         CircuitTicket.objects.all()
         .select_related("created_by", "closed_by", "content_type")
-        .prefetch_related("attachments")
+        .prefetch_related("attachments", "content_object")
     )
 
     if status_filter in ("open", "closed"):
@@ -198,16 +218,20 @@ def ticket_list(request):
 
 
 @login_required
+@transaction.atomic
 def ticket_create(request):
     """Create a ticket from the ticket list by choosing a circuit in the form."""
     is_edit = False
+    require_model_permission(request, "add", CircuitTicket)
 
     if request.method == "POST":
+        if request.FILES.getlist("ticket_attachments"):
+            require_model_permission(request, "add", CircuitTicketAttachment)
         circuit_type = request.POST.get("circuit_type", "").strip()
         circuit_id = request.POST.get("circuit_id", "").strip()
         registry = _get_registry_or_404(circuit_type) if circuit_type else None
         circuit = None
-        if registry and circuit_id:
+        if registry and len(circuit_id) <= 19 and circuit_id.isdecimal() and 0 < int(circuit_id) <= 2**63 - 1:
             circuit = get_object_or_404(registry["model"], pk=circuit_id)
 
         form = CircuitTicketForm(request.POST)
@@ -232,11 +256,7 @@ def ticket_create(request):
             ticket.downtime_start = downtime_start
             ticket.downtime_end = downtime_end
             ticket.created_by = request.user
-            ticket.save()
-
-            if not ticket.ticket_number:
-                ticket.ticket_number = f"TICK-{ticket.pk:06d}"
-                ticket.save(update_fields=["ticket_number"])
+            _save_numbered_ticket(ticket)
 
             _save_ticket_attachments(ticket, request)
             messages.success(request, f"Ticket {ticket.ticket_number} created.")

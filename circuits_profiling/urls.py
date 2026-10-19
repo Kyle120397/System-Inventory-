@@ -13,6 +13,7 @@ urlpatterns = [
     path("<str:circuit_type>/<int:pk>/related/<int:link_id>/delete/", views.circuit_related_link_delete, name="circuit_related_link_delete"),
     path("<str:circuit_type>/<int:pk>/tickets/add/", views.circuit_ticket_create, name="circuit_ticket_create"),
     path("<str:circuit_type>/<int:pk>/tickets/<int:ticket_id>/", views.circuit_ticket_update, name="circuit_ticket_update"),
+    path("<str:circuit_type>/<int:pk>/tickets/<int:ticket_id>/view/", views.circuit_ticket_detail, name="circuit_ticket_detail"),
     path("<str:circuit_type>/<int:pk>/tickets/<int:ticket_id>/attachments/<int:attachment_id>/delete/", views.circuit_ticket_attachment_delete, name="circuit_ticket_attachment_delete"),
     path("<str:circuit_type>/<int:pk>/edit/", views.circuit_update, name="circuit_update"),
     path("<str:circuit_type>/<int:pk>/delete/", views.circuit_delete, name="circuit_delete"),

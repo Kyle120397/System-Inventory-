@@ -9,7 +9,7 @@
 
 {% block content %}
 <div class="edit-header mb-4">
-    <h2 class="mb-1"><i class="bi {{ icon }} me-2"></i>{{ title }}</h2>
+    <h2 class="mb-1"><i class="bi {{ icon }} me-2" aria-hidden="true"></i>{{ title }}</h2>
     <p class="mb-0">Enter the details for the {{ label|lower }} circuit below.</p>
 </div>
 
@@ -17,6 +17,7 @@
     <div class="card-body">
         <form method="POST" enctype="multipart/form-data">
             {% csrf_token %}
+            {% if form.non_field_errors %}<div class="alert alert-danger" role="alert">{{ form.non_field_errors }}</div>{% endif %}
 
             <div class="row g-3">
                 {% for field in form %}
@@ -32,9 +33,9 @@
                             <label class="form-label text-muted small uppercase">{{ field.label }}</label>
                             <div class="input-group">
                                 {{ field }}
-                                <button type="button" class="btn btn-outline-secondary" id="generateCircuitIdBtn">
-                                    <i class="bi bi-shuffle me-1"></i> Generate
-                                </button>
+                                {% if perms.circuits_profiling.add_corporatecircuit %}<button type="button" class="btn btn-outline-secondary" id="generateCircuitIdBtn">
+                                    <i class="bi bi-shuffle me-1" aria-hidden="true"></i> Generate
+                                </button>{% endif %}
                             </div>
                             <small class="text-muted">Auto-generated IDs start with {{ '0221' }} and are up to 12 digits.</small>
                             {% if field.help_text %}<small class="text-muted d-block">{{ field.help_text }}</small>{% endif %}
@@ -62,25 +63,25 @@
                         <div class="form-label text-muted small">Existing attachments</div>
                         {% for att in attachments %}
                         <div class="form-check">
-                            <input class="form-check-input" type="checkbox"
+                            {% if perms.circuits_profiling.delete_circuitattachment %}<input class="form-check-input" type="checkbox"
                                    name="delete_attachments" value="{{ att.pk }}"
-                                   id="del_att_{{ att.pk }}">
+                                   id="del_att_{{ att.pk }}">{% endif %}
                             <label class="form-check-label" for="del_att_{{ att.pk }}">
                                 <a href="{{ att.file.url }}" target="_blank" rel="noopener">
-                                    <i class="bi bi-paperclip"></i> {{ att.filename }}
+                                    <i class="bi bi-paperclip" aria-hidden="true"></i> {{ att.filename }}
                                 </a>
-                                <small class="text-muted">— check to delete on save</small>
+                                {% if perms.circuits_profiling.delete_circuitattachment %}<small class="text-muted">— check to delete on save</small>{% endif %}
                             </label>
                         </div>
                         {% endfor %}
                     </div>
                     {% endif %}
 
-                    <input type="file" name="attachments" class="form-control" multiple>
+                    {% if perms.circuits_profiling.add_circuitattachment %}<input type="file" name="attachments" class="form-control" multiple>{% endif %}
                     <small class="text-muted d-block mt-1">Select one or more files to attach.</small>
                 </div>
 
-                {% include "circuits_profiling/includes/related_link_widget.html" %}
+                {% if perms.circuits_profiling.add_circuitrelatedlink or perms.circuits_profiling.delete_circuitrelatedlink %}{% include "circuits_profiling/includes/related_link_widget.html" %}{% endif %}
 
                 <div class="col-12 mt-4">
                     <label class="form-label text-muted small uppercase">Location Search</label>
@@ -107,10 +108,10 @@
 
             <div class="d-flex gap-2 mt-4">
                 <button type="submit" class="btn btn-primary">
-                    <i class="bi bi-check-circle me-1"></i> Save {{ label }} Circuit
+                    <i class="bi bi-check-circle me-1" aria-hidden="true"></i> Save {{ label }} Circuit
                 </button>
                 <a href="{% url 'circuits_profiling:mainpage' %}?type={{ circuit_type }}" class="btn btn-outline-secondary">
-                    <i class="bi bi-x-circle me-1"></i> Cancel
+                    <i class="bi bi-x-circle me-1" aria-hidden="true"></i> Cancel
                 </a>
             </div>
         </form>
@@ -131,7 +132,7 @@
 
     btn.addEventListener("click", async function () {
         btn.disabled = true;
-        btn.innerHTML = '<i class="bi bi-arrow-repeat spin"></i> Generating...';
+        btn.innerHTML = '<i class="bi bi-arrow-repeat spin" aria-hidden="true"></i> Generating...';
         try {
             var response = await fetch("{% url 'circuits_profiling:corporate_circuit_id_generate' %}", {
                 method: "POST",
@@ -150,7 +151,7 @@
             alert(err.message);
         } finally {
             btn.disabled = false;
-            btn.innerHTML = '<i class="bi bi-shuffle me-1"></i> Generate';
+            btn.innerHTML = '<i class="bi bi-shuffle me-1" aria-hidden="true"></i> Generate';
         }
     });
 })();

@@ -5,6 +5,7 @@ from django.contrib.contenttypes.models import ContentType
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404
 from django.views.decorators.http import require_POST
+from core.permissions import require_model_permission
 from ..models import CircuitAttachment, CircuitTicket, CircuitTicketAttachment
 from .shared import _get_registry_or_404, MAX_ATTACHMENTS
 
@@ -12,6 +13,8 @@ from .shared import _get_registry_or_404, MAX_ATTACHMENTS
 def _save_ticket_attachments(ticket, request):
     """Save uploaded files and pasted screenshots for a ticket."""
     files = request.FILES.getlist("ticket_attachments")
+    if files:
+        require_model_permission(request, "add", CircuitTicketAttachment)
     for f in files:
         att = CircuitTicketAttachment(ticket=ticket, file=f)
         if f.name.startswith("screenshot_"):
@@ -23,6 +26,8 @@ def _save_ticket_attachments(ticket, request):
 @require_POST
 def circuit_attachment_upload(request, circuit_type, pk):
     registry = _get_registry_or_404(circuit_type)
+    require_model_permission(request, "change", registry["model"])
+    require_model_permission(request, "add", CircuitAttachment)
     circuit = get_object_or_404(registry["model"], pk=pk)
     content_type = ContentType.objects.get_for_model(registry["model"])
 
@@ -60,6 +65,8 @@ def circuit_attachment_upload(request, circuit_type, pk):
 @require_POST
 def circuit_attachment_delete(request, circuit_type, pk, attachment_id):
     registry = _get_registry_or_404(circuit_type)
+    require_model_permission(request, "change", registry["model"])
+    require_model_permission(request, "delete", CircuitAttachment)
     circuit = get_object_or_404(registry["model"], pk=pk)
     content_type = ContentType.objects.get_for_model(registry["model"])
 
@@ -80,6 +87,8 @@ def circuit_ticket_attachment_delete(
     request, circuit_type, pk, ticket_id, attachment_id
 ):
     registry = _get_registry_or_404(circuit_type)
+    require_model_permission(request, "change", CircuitTicket)
+    require_model_permission(request, "delete", CircuitTicketAttachment)
     circuit = get_object_or_404(registry["model"], pk=pk)
     content_type = ContentType.objects.get_for_model(registry["model"])
     ticket = get_object_or_404(

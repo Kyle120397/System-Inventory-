@@ -52,7 +52,7 @@
     display: grid;
     place-items: center;
     font-size: 1.6rem;
-    color: #fff;
+    color: var(--accent-contrast, #fff);
     background: var(--bs-primary);
     border-radius: 14px;
     box-shadow: 0 6px 16px rgba(var(--bs-primary-rgb), 0.35);
@@ -598,7 +598,7 @@
 }
 
 .cd-tab.active {
-    color: #fff;
+    color: var(--accent-contrast, #fff);
     background: var(--bs-primary);
     box-shadow: 0 4px 12px rgba(var(--bs-primary-rgb), 0.3);
 }
@@ -854,3 +854,13 @@
     margin-top: 0.15rem;
 }
 
+
+/* Narrow Workspaces: Long client names, IDs and filenames stay within their cards. */
+.cd-hero h2, .cd-eyebrow, .cd-ticket-title, .cd-attachment-name { overflow-wrap: anywhere; }
+.cd-hero-text { flex-basis: min(100%, 260px); }
+.cd-tabs { flex-wrap: wrap; }
+@media (max-width: 640px) {
+    .cd-hero { padding: 18px 16px; }
+    .cd-field { padding-left: 14px; padding-right: 14px; }
+    .cd-hero-icon { width: 42px; height: 42px; flex-basis: 42px; }
+}

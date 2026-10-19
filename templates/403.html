@@ -1,0 +1,12 @@
+{% extends 'core/base_app.html' %}
+{% block title %}Access unavailable | {{ portal_name }}{% endblock %}
+{% block module_label %}Account access{% endblock %}
+{% block sidebar_title %}Account access{% endblock %}
+{% block content %}
+<div class="workspace-heading">
+    <p class="workspace-eyebrow">Account permissions</p>
+    <h2>Access unavailable</h2>
+    <p class="text-muted">Your account does not have permission for this page or action. Ask your administrator to review your module role.</p>
+    <a href="{% url 'landing_page' %}" class="btn btn-primary mt-3">Open Operations Portal</a>
+</div>
+{% endblock %}
