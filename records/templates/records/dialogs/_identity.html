@@ -1,0 +1,9 @@
+<div class="records-identity">
+    <span class="records-account">{{ request_record.account_number }}</span>
+    <strong>{{ request_record.client_name }}</strong>
+    <div class="records-identity-meta">
+        <span>{{ request_record.get_request_type_display }}</span><span aria-hidden="true">·</span>
+        <span>{{ request_record.request_date|date:"M j, Y" }}</span>
+        <span class="badge {% if request_record.status == 'completed' %}bg-success{% else %}bg-warning text-dark{% endif %}">{{ request_record.get_status_display }}</span>
+    </div>
+</div>

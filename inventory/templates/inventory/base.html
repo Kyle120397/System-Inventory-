@@ -1,5 +1,7 @@
 {% extends "core/base_app.html" %}
 {% load static %}
+{% block app_module %}inventory{% endblock %}
+{% block module_label %}Technical Inventory{% endblock %}
 {% block title %}Technical Inventory{% endblock %}
 {% block sidebar_title %}Technical Inventory{% endblock %}
 {% block sidebar_nav %}<a href="{% url 'inventory:dashboard' %}"
@@ -32,11 +34,6 @@
                 <span class="sidebar-label">Reports</span>
             </a>
 
-            <div class="sidebar-divider"></div>
-
-            <a href="{% url 'dashboard' %}" class="sidebar-link" title="Back to Records">
-                <i class="bi bi-arrow-left-circle sidebar-icon"></i>
-                <span class="sidebar-label">Back to Records</span>
-            </a>{% endblock %}
+{% endblock %}
 {% block module_css %}<link rel="stylesheet" href="{% static 'inventory/css/inventory.css' %}">{% endblock %}
 {% block module_js %}{% endblock %}

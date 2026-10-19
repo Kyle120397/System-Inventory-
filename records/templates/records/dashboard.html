@@ -1,4 +1,6 @@
 {% extends "records/base.html" %} {% block title %} Dashboard | {{ portal_name }} {% endblock %} {% block content %}
+<div class="records-workspace" data-records-workspace>
+{% include 'records/includes/notice.html' %}
 
 <!-- =========================================
      DASHBOARD HEADER
@@ -214,7 +216,7 @@
 
 
                         <td>
-                            {{ item.client_name }}
+                            <a href="{% url 'request_detail' item.pk %}?return_to={{ request.get_full_path|urlencode }}" class="records-client-link" data-records-dialog data-record-id="{{ item.pk }}">{{ item.client_name }}</a>
                         </td>
 
 
@@ -275,7 +277,7 @@
 
                         <td>
 
-                            {{ item.processed_by|default:item.created_by|default:"-" }}
+                            {{ item.processed_by|default:"-" }}
 
                         </td>
 
@@ -320,5 +322,6 @@
 </div>
 
 
+</div>
 {% endblock %}
 ```

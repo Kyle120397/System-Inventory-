@@ -20,59 +20,58 @@
     </script>
     <link rel="stylesheet" href="{% static 'core/vendor/bootstrap/bootstrap.min.css' %}">
     <link rel="stylesheet" href="{% static 'core/vendor/bootstrap-icons/bootstrap-icons.min.css' %}">
+    <link rel="stylesheet" href="{% static 'core/css/brand.css' %}">
     <link rel="stylesheet" href="{% static 'core/css/layout.css' %}">
     <link rel="stylesheet" href="{% static 'core/css/components.css' %}">
     <link rel="stylesheet" href="{% static 'core/css/themes/standard-light.css' %}">
     <link rel="stylesheet" href="{% static 'core/css/themes/modern-light.css' %}">
     <link rel="stylesheet" href="{% static 'core/css/themes/dark.css' %}">
     <link rel="stylesheet" href="{% static 'core/css/themes/cyber.css' %}">
-    <link rel="stylesheet" href="{% static 'core/css/print.css' %}">
     {% block module_css %}{% endblock %}
     {% block extra_css %}{% endblock %}
+    <link rel="stylesheet" href="{% static 'core/css/workspace.css' %}">
+    <link rel="stylesheet" href="{% static 'core/css/account.css' %}">
+    <link rel="stylesheet" href="{% static 'core/css/print.css' %}">
 </head>
-<body>
+<body class="brand-background" data-module="{% block app_module %}portal{% endblock %}">
+<div class="brand-orbits" aria-hidden="true"></div>
 {% block body %}
 <div class="d-flex app-shell">
     <!-- Shared Sidebar -->
     <aside class="sidebar d-flex flex-column" id="sidebar">
-        <div class="sidebar-header d-flex align-items-center justify-content-between p-3">
-            <span class="sidebar-title text-white fw-bold">{% block sidebar_title %}{{ portal_name }}{% endblock %}</span>
+        <div class="sidebar-header d-flex align-items-center justify-content-between">
+            <a href="{% url 'landing_page' %}" class="sidebar-brand" title="Operations Portal" aria-label="WeaveTech Operations Portal">
+                <img class="sidebar-wordmark" src="{% static 'core/img/weavetech_logo.png' %}" alt="WeaveTech Networks, Inc.">
+                <i class="bi bi-broadcast-pin sidebar-brand-symbol" aria-hidden="true"></i>
+            </a>
             <button type="button" class="btn btn-sm btn-outline-light sidebar-toggle"
                     id="sidebarToggle" title="Collapse sidebar" aria-label="Collapse or expand sidebar">
                 <i class="bi bi-list" aria-hidden="true"></i>
             </button>
         </div>
+        <div class="sidebar-module"><span class="sidebar-module-dot" aria-hidden="true"></span><span class="sidebar-title">{% block sidebar_title %}{{ portal_name }}{% endblock %}</span></div>
         <nav class="sidebar-nav" aria-label="Main navigation">
             {% block sidebar_nav %}{% endblock %}
-            <a href="{% url 'landing_page' %}" class="sidebar-link" title="Operations Portal">
-                <i class="bi bi-grid-1x2 sidebar-icon" aria-hidden="true"></i>
-                <span class="sidebar-label">Operations Portal</span>
-            </a>
         </nav>
-        <!-- Shared User and Logout -->
-        <div class="user-info p-3">
-            <div class="user-details">
-                <small class="sidebar-user-muted">Logged in as</small>
-                <div class="sidebar-user-name mb-2">{{ request.user.username }}</div>
-            </div>
-            <form method="post" action="{% url 'logout' %}">
-                {% csrf_token %}
-                <button type="submit" class="btn btn-outline-light btn-sm w-100 logout-button"
-                        title="Logout" aria-label="Logout">
-                    <i class="bi bi-box-arrow-right sidebar-icon" aria-hidden="true"></i>
-                    <span class="sidebar-label">Logout</span>
-                </button>
-            </form>
+        <!-- Account Menu: Personal settings and logout across every module. -->
+        <div class="sidebar-account">
+            {% include 'core/includes/_account_menu.html' with placement='sidebar' %}
         </div>
     </aside>
     <main class="content {% block content_class %}{% endblock %}">
+        <!-- Module Context: The brand logo is the single portal shortcut. -->
+        <div class="workspace-context no-print" aria-label="Module location">
+            <span class="workspace-context-current">{% block module_label %}Workspace{% endblock %}</span>
+        </div>
         {% block content %}{% endblock %}
     </main>
 </div>
 {% endblock %}
 <script src="{% static 'core/vendor/bootstrap/bootstrap.bundle.min.js' %}"></script>
+<script src="{% static 'core/js/account.js' %}"></script>
 <script src="{% static 'core/js/theme.js' %}"></script>
 <script src="{% static 'core/js/sidebar.js' %}"></script>
+<script src="{% static 'core/js/workspace.js' %}"></script>
 {% block module_js %}{% endblock %}
 {% block extra_js %}{% endblock %}
 </body>

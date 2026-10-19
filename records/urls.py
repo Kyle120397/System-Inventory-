@@ -12,6 +12,10 @@ urlpatterns = [
     ),
 
     # Requests
+    path("requests/new/", views.request_new, name="request_new"),
+    path("requests/<int:pk>/", views.request_detail, name="request_detail"),
+    path("requests/<int:pk>/complete/confirm/", views.request_complete_confirm,
+         name="request_complete_confirm"),
     path(
         "requests/",
         views.request_list,
@@ -81,7 +85,7 @@ urlpatterns = [
     path(
         "settings/",
         views.settings_page,
-        name="settings"
+        name="legacy_settings"
     ),
     path(
         "requests/<int:pk>/complete/",

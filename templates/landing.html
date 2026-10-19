@@ -4,61 +4,59 @@
 {% block module_css %}<link rel="stylesheet" href="{% static 'core/css/landing.css' %}">{% endblock %}
 {% block body %}
 
-<!-- User info + logout -->
-<div class="selector-user-bar">
-    <span class="text-muted small">
-        <i class="bi bi-person-circle me-1"></i>
-        {{ request.user.username }}
-    </span>
-    <form method="POST" action="{% url 'logout' %}" class="d-inline">
-        {% csrf_token %}
-        <button type="submit" class="btn btn-sm btn-outline-secondary">
-            <i class="bi bi-box-arrow-right me-1"></i>Logout
-        </button>
-    </form>
+<!-- Account Menu: Shared settings and sign-out. -->
+<div class="selector-user-bar no-print">
+    {% include 'core/includes/_account_menu.html' with placement='portal' %}
 </div>
 
 <main class="selector-page">
     <div class="selector-header">
+        <div class="selector-brand"><img src="{% static 'core/img/weavetech_logo.png' %}" alt="WeaveTech Networks, Inc."></div>
+        <p class="selector-eyebrow">WeaveTech · Internal operations</p>
         <h1>Operations Portal</h1>
         <p>Choose a module to continue</p>
     </div>
 
     <div class="selector-cards">
-        <a href="{% url 'dashboard' %}" class="selector-card">
+        <a href="{% url 'dashboard' %}" class="selector-card" data-module="records">
             <div class="selector-icon">
                 <i class="bi bi-clipboard-check"></i>
             </div>
             <div class="selector-title">{{ portal_name }}</div>
             <p class="selector-desc">Manage client requests, activations, and reports</p>
+            <span class="selector-entry">Open records <i class="bi bi-arrow-up-right" aria-hidden="true"></i></span>
         </a>
 
-        <a href="{% url 'technical_schedule:schedule' %}" class="selector-card">
+        <a href="{% url 'technical_schedule:schedule' %}" class="selector-card" data-module="schedule">
             <div class="selector-icon">
                 <i class="bi bi-calendar3-week"></i>
             </div>
             <div class="selector-title">Technical Engineer Schedule</div>
-            <p class="selector-desc">View monthly shifts, rest days and Leave</p>
+            <p class="selector-desc">View monthly shifts, rest days, and leave</p>
+            <span class="selector-entry">Open schedule <i class="bi bi-arrow-up-right" aria-hidden="true"></i></span>
         </a>
 
 
-        <a href="{% url 'inventory:dashboard' %}" class="selector-card">
+        <a href="{% url 'inventory:dashboard' %}" class="selector-card" data-module="inventory">
             <div class="selector-icon">
                 <i class="bi bi-box-seam"></i>
             </div>
             <div class="selector-title">Technical Inventory</div>
              <p class="selector-desc">Track stockroom releases, returns, equipment stock, and collections</p>
+            <span class="selector-entry">Open inventory <i class="bi bi-arrow-up-right" aria-hidden="true"></i></span>
         </a>
 
-        <a href="{% url 'circuits_profiling:mainpage' %}" class="selector-card">
+        <a href="{% url 'circuits_profiling:mainpage' %}" class="selector-card" data-module="circuits">
             <div class="selector-icon">
                 <i class="bi bi-hdd-network"></i>
             </div>
             <div class="selector-title">Circuit Profiling</div>
             <p class="selector-desc">Track corporate circuits, locations, and attachments</p>
+            <span class="selector-entry">Open circuits <i class="bi bi-arrow-up-right" aria-hidden="true"></i></span>
         </a>
 
     </div>
+    <p class="selector-footer">WeaveTech Networks, Inc. <span aria-hidden="true">·</span> {{ portal_name }}</p>
 </main>
 
 {% endblock %}

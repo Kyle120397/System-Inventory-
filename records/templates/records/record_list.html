@@ -1,16 +1,22 @@
 {% extends "records/base.html" %}
 {% block title %}{{ page_title }} | {{ portal_name }}{% endblock %}
 {% block content %}
+<div class="records-workspace" data-records-workspace>
 <!-- List Header and Export Actions -->
-<div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
-    <div><h2>{{ page_title }}</h2><p class="text-muted mb-0">{{ page_description }}</p></div>
+<div class="records-page-header">
+    <div><div class="records-eyebrow">Client records</div><h2 tabindex="-1" data-records-heading>{{ page_title }}</h2><p class="text-muted mb-0">{{ page_description }}</p></div>
     <div class="no-print d-flex align-items-center gap-2 flex-wrap">
-        <a href="{% url export_route %}?start_date={{ selected_start_date|default:''|urlencode }}&end_date={{ selected_end_date|default:''|urlencode }}&local={{ selected_local|urlencode }}&search={{ selected_search|urlencode }}"
-           class="btn btn-outline-success"><i class="bi bi-filetype-csv me-1"></i>Export for Google Sheets</a>
-        <a href="?{% if list_query %}{{ list_query }}&{% endif %}all=1" target="_blank" rel="noopener"
-           class="btn btn-outline-secondary" title="Print all records matching the current filters">Print / PDF</a>
+        {% if perms.records.add_requestrecord %}<a href="{% url 'request_new' %}?request_type={{ new_request_type|urlencode }}&return_to={{ request.get_full_path|urlencode }}" class="btn btn-primary" data-records-dialog data-records-new><i class="bi bi-plus-lg me-1" aria-hidden="true"></i>New request</a>{% endif %}
+        <div class="dropdown">
+            <button class="btn btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false"><i class="bi bi-three-dots me-1" aria-hidden="true"></i>More</button>
+            <ul class="dropdown-menu dropdown-menu-end">
+                <li><a href="{% url export_route %}?start_date={{ selected_start_date|default:''|urlencode }}&end_date={{ selected_end_date|default:''|urlencode }}&local={{ selected_local|urlencode }}&search={{ selected_search|urlencode }}" class="dropdown-item"><i class="bi bi-filetype-csv me-2" aria-hidden="true"></i>Export for Google Sheets</a></li>
+                <li><a href="?{% if list_query %}{{ list_query }}&{% endif %}all=1" target="_blank" rel="noopener" class="dropdown-item" title="Print all records matching the current filters"><i class="bi bi-printer me-2" aria-hidden="true"></i>Print / PDF</a></li>
+            </ul>
+        </div>
     </div>
 </div>
+{% include 'records/includes/notice.html' %}
 <div class="card shadow-sm"><div class="card-body">
     <!-- Search, Date, and Local Filters -->
     <form method="get" class="row g-3 mb-4 no-print">
@@ -59,21 +65,24 @@
             <th>{% include 'records/includes/sort_link.html' with sort_key='status' sort_label='Status' %}</th>
             <th>Remarks</th>
             <th>{% include 'records/includes/sort_link.html' with sort_key='processed_by' sort_label='Processed By' %}</th>
-            {% if perms.records.change_requestrecord %}<th class="no-print">Actions</th>{% endif %}
+            <th class="no-print">Actions</th>
         </tr></thead>
         <tbody>
         {% for record in records %}
-        <tr>
-            <td>{{ record.request_date }}</td><td>{{ record.account_number }}</td><td>{{ record.client_name }}</td><td>{{ record.local }}</td>
+        <tr data-record-row="{{ record.pk }}">
+            <td>{{ record.request_date }}</td><td>{{ record.account_number }}</td><td><a href="{% url 'request_detail' record.pk %}?return_to={{ request.get_full_path|urlencode }}" class="records-client-link" data-records-dialog data-record-id="{{ record.pk }}">{{ record.client_name }}</a></td><td>{{ record.local }}</td>
             {% if show_change_type %}<td><span class="badge {% if record.request_type == 'upgrade' %}bg-primary{% else %}bg-info text-dark{% endif %}">{{ record.get_request_type_display }}</span></td>{% endif %}
             <td>
                 {% if record.status == 'completed' %}
                 <span class="badge bg-success">{% if show_change_type %}{% if record.request_type == 'upgrade' %}Upgraded{% else %}Downgraded{% endif %}{% else %}{{ completed_label }}{% endif %}</span>
                 {% else %}<span class="badge bg-warning text-dark">Processing</span>{% endif %}
             </td>
-            <td>{{ record.remarks|default:'-' }}</td>
+            <td><span class="records-table-remarks">{{ record.remarks|default:'-' }}</span></td>
             <td>{{ record.processed_by|default:'-' }}</td>
-            {% if perms.records.change_requestrecord %}<td class="no-print"><a href="{% url 'request_edit' record.pk %}" class="btn btn-sm btn-outline-primary">{% if record.status == 'processing' %}Continue{% else %}Edit{% endif %}</a></td>{% endif %}
+            <td class="no-print"><div class="records-row-actions">
+                <a href="{% url 'request_detail' record.pk %}?return_to={{ request.get_full_path|urlencode }}" class="btn btn-sm btn-outline-secondary" data-records-dialog data-record-id="{{ record.pk }}">View</a>
+                {% if perms.records.change_requestrecord %}<a href="{% url 'request_edit' record.pk %}?return_to={{ request.get_full_path|urlencode }}" class="btn btn-sm btn-outline-primary" data-records-dialog data-record-id="{{ record.pk }}">{% if record.status == 'processing' %}Continue{% else %}Edit{% endif %}</a>{% endif %}
+            </div></td>
         </tr>
         {% empty %}
         <tr><td colspan="{% if show_change_type %}9{% else %}8{% endif %}" class="text-center text-muted py-4">No {{ page_title|lower }} records found.</td></tr>
@@ -83,4 +92,5 @@
 </div></div>
 <!-- List Pagination -->
 {% include 'core/_pagination.html' %}
+</div>
 {% endblock %}

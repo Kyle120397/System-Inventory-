@@ -1,16 +1,25 @@
-"""Request creation, editing, completion, and audit history."""
+"""Request creation, viewing, editing, completion, and audit history."""
 
+from django.contrib import messages
 from django.contrib.auth.decorators import login_required, permission_required
 from django.core.exceptions import PermissionDenied
+from django.db import transaction
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.utils import timezone
-from django.views.decorators.http import require_POST
-from ..forms import RequestForm
+from django.views.decorators.http import require_GET, require_http_methods, require_POST
+
+from ..forms import RequestCompletionForm, RequestForm
 from ..models import Client, RequestActivity, RequestRecord
+from .dialogs import (
+    is_dialog_request,
+    render_dialog,
+    return_location,
+    saved_dialog_response,
+)
 
 
 def _request_change_summary(form):
-    """Return a short audit-friendly summary of fields changed in a RequestForm."""
     labels = {
         "client_entry": "Client / Account",
         "request_type": "Request Type",
@@ -19,8 +28,7 @@ def _request_change_summary(form):
         "status": "Status",
         "remarks": "Remarks",
     }
-    changed = [labels.get(name, name) for name in form.changed_data]
-    return ", ".join(changed)
+    return ", ".join(labels.get(name, name) for name in form.changed_data)
 
 
 def _record_request_activity(request_record, user, action, details=""):
@@ -32,209 +40,217 @@ def _record_request_activity(request_record, user, action, details=""):
     )
 
 
+def _request_client(form):
+    account_number, client_name = form.cleaned_data["client_entry"]
+    # Existing Client identity never changes through a historical request edit.
+    client, _created = Client.objects.get_or_create(
+        account_number=account_number,
+        defaults={"client_name": client_name, "local": form.cleaned_data["local"]},
+    )
+    return client, account_number, client_name
+
+
+def _create_request(form, user):
+    with transaction.atomic():
+        client, account_number, client_name = _request_client(form)
+        record = form.save(commit=False)
+        record.client = client
+        record.account_number = account_number
+        record.client_name = client_name
+        record.created_by = user
+        record.last_updated_by = user
+        if record.status == RequestRecord.Status.COMPLETED:
+            record.processed_by = user
+            record.processed_at = timezone.now()
+        record.save()
+        _record_request_activity(
+            record, user, RequestActivity.Action.CREATED, "Request created."
+        )
+        if record.status == RequestRecord.Status.COMPLETED:
+            _record_request_activity(
+                record,
+                user,
+                RequestActivity.Action.COMPLETED,
+                "Request was created as Completed.",
+            )
+    return record
+
+
+def _created_response(request, form):
+    _create_request(form, request.user)
+    if is_dialog_request(request):
+        repeat_form = None
+        if request.POST.get("save_action") == "another":
+            # Keep the repetitive choices; the next account and remarks start blank.
+            repeat_form = RequestForm(
+                initial={
+                    name: form.cleaned_data[name]
+                    for name in ("request_type", "request_date", "local", "status")
+                }
+            )
+        return saved_dialog_response(request, "Request saved.", repeat_form)
+    messages.success(request, "Request saved.")
+    return redirect(return_location(request))
+
+
 @login_required
 @permission_required("records.view_requestrecord", raise_exception=True)
+@require_http_methods(["GET", "POST"])
 def request_list(request):
-
-    # Handle new request
+    # Inline Entry: Keep repeated choices in this browser session.
+    defaults = request.session.get("records_request_entry_defaults", {})
+    form = RequestForm(
+        request.POST if request.method == "POST" else None,
+        initial=defaults,
+        auto_id="request_entry_%s",
+    )
     if request.method == "POST":
-        # View-only users cannot create requests
         if not request.user.has_perm("records.add_requestrecord"):
             raise PermissionDenied
-
-        form = RequestForm(request.POST)
-
         if form.is_valid():
-            account_number, client_name = form.cleaned_data["client_entry"]
+            if request.POST.get("inline_entry") == "1":
+                _create_request(form, request.user)
+                request.session["records_request_entry_defaults"] = {
+                    "request_type": form.cleaned_data["request_type"],
+                    "request_date": form.cleaned_data["request_date"].isoformat(),
+                    "local": form.cleaned_data["local"].pk,
+                    "status": form.cleaned_data["status"],
+                }
+                messages.success(request, "Request saved. Ready for the next client.")
+                return redirect(reverse("request_list") + "?entry=ready#request-entry")
+            # Retain the previous POST contract for bookmarked forms/integrations.
+            return _created_response(request, form)
+        if is_dialog_request(request):
+            return render_dialog(request, "form", form=form, creating=True, status=422)
 
-            local = form.cleaned_data["local"]
-            request_type = form.cleaned_data["request_type"]
-            request_date = form.cleaned_data["request_date"]
-
-            client = Client.objects.filter(account_number=account_number).first()
-
-            duplicate = False
-
-            if client:
-                duplicate = RequestRecord.objects.filter(
-                    client=client,
-                    request_type=request_type,
-                    request_date=request_date,
-                ).exists()
-
-            if duplicate:
-                form.add_error(
-                    "client_entry",
-                    "This client already has this request type for the selected date.",
-                )
-
-            else:
-                if client is None:
-                    client = Client.objects.create(
-                        account_number=account_number,
-                        client_name=client_name,
-                        local=local,
-                    )
-
-                # Never rewrite an existing Client from a new request. The
-                # submitted ID/name are stored on RequestRecord as a historical
-                # snapshot, so a typo today cannot rename older records.
-                request_record = form.save(commit=False)
-
-                request_record.client = client
-                request_record.account_number = account_number
-                request_record.client_name = client_name
-                request_record.created_by = request.user
-                request_record.last_updated_by = request.user
-
-                if request_record.status == RequestRecord.Status.COMPLETED:
-                    request_record.processed_by = request.user
-                    request_record.processed_at = timezone.now()
-
-                request_record.save()
-
-                _record_request_activity(
-                    request_record,
-                    request.user,
-                    RequestActivity.Action.CREATED,
-                    "Request created.",
-                )
-
-                if request_record.status == RequestRecord.Status.COMPLETED:
-                    _record_request_activity(
-                        request_record,
-                        request.user,
-                        RequestActivity.Action.COMPLETED,
-                        "Request was created as Completed.",
-                    )
-
-                return redirect("request_list")
-
-    else:
-        form = RequestForm()
-
-    # All unfinished requests stay here even after the day ends
     processing_requests = (
-        RequestRecord.objects.filter(
-            status=RequestRecord.Status.PROCESSING,
-        )
-        .select_related(
-            "client",
-            "local",
-            "created_by",
-            "processed_by",
-        )
+        RequestRecord.objects.filter(status=RequestRecord.Status.PROCESSING)
+        .select_related("client", "local", "created_by", "processed_by")
         .order_by("request_date", "created_at")
     )
+    return render(
+        request,
+        "records/request_list.html",
+        {
+            "entry_form": form,
+            "entry_ready": request.GET.get("entry") == "ready",
+            "processing_requests": processing_requests,
+            "processing_count": processing_requests.count(),
+        },
+    )
 
-    context = {
-        "form": form,
-        "processing_requests": processing_requests,
-        "processing_count": processing_requests.count(),
-    }
 
-    return render(request, "records/request_list.html", context)
+@login_required
+@permission_required(
+    ("records.view_requestrecord", "records.add_requestrecord"), raise_exception=True
+)
+@require_http_methods(["GET", "POST"])
+def request_new(request):
+    if request.method == "POST":
+        form = RequestForm(request.POST)
+        if form.is_valid():
+            return _created_response(request, form)
+    else:
+        initial = {}
+        if request.GET.get("request_type") in RequestRecord.RequestType.values:
+            initial["request_type"] = request.GET["request_type"]
+        form = RequestForm(initial=initial)
+    return render_dialog(
+        request,
+        "form",
+        form=form,
+        creating=True,
+        status=422 if form.is_bound and is_dialog_request(request) else 200,
+    )
+
+
+@login_required
+@permission_required("records.view_requestrecord", raise_exception=True)
+@require_GET
+def request_detail(request, pk):
+    record = get_object_or_404(
+        RequestRecord.objects.select_related(
+            "local", "created_by", "processed_by", "last_updated_by"
+        ),
+        pk=pk,
+    )
+    return render_dialog(request, "detail", record=record)
 
 
 @login_required
 @permission_required("records.change_requestrecord", raise_exception=True)
+@require_http_methods(["GET", "POST"])
 def request_edit(request, pk):
-
-    request_record = get_object_or_404(RequestRecord, pk=pk)
-
-    # Capture the persisted completion state before ModelForm validation mutates
-    # the in-memory instance. This prevents an ordinary edit from stealing
-    # processed_by attribution.
-    previous_status = request_record.status
-    previous_processed_by = request_record.processed_by
-    previous_processed_at = request_record.processed_at
-
-    if request.method == "POST":
-        form = RequestForm(request.POST, instance=request_record)
-
-        if form.is_valid():
-            account_number, client_name = form.cleaned_data["client_entry"]
-
-            local = form.cleaned_data["local"]
-
-            client = Client.objects.filter(account_number=account_number).first()
-
-            if client is None:
-                client = Client.objects.create(
-                    account_number=account_number,
-                    client_name=client_name,
-                    local=local,
-                )
-
-            request_record = form.save(commit=False)
-            request_record.client = client
-            request_record.account_number = account_number
-            request_record.client_name = client_name
-            request_record.last_updated_by = request.user
-
+    with transaction.atomic():
+        records = RequestRecord.objects.all()
+        if request.method == "POST":
+            records = records.select_for_update()
+        record = get_object_or_404(records, pk=pk)
+        previous_status = record.status
+        previous_processed_by = record.processed_by
+        previous_processed_at = record.processed_at
+        form = RequestForm(
+            request.POST if request.method == "POST" else None, instance=record
+        )
+        if request.method == "POST" and form.is_valid():
+            client, account_number, client_name = _request_client(form)
+            record = form.save(commit=False)
+            record.client = client
+            record.account_number = account_number
+            record.client_name = client_name
+            record.last_updated_by = request.user
             changed_summary = _request_change_summary(form)
-            new_status = request_record.status
-
             if (
                 previous_status != RequestRecord.Status.COMPLETED
-                and new_status == RequestRecord.Status.COMPLETED
+                and record.status == RequestRecord.Status.COMPLETED
             ):
-                # Only the Processing -> Completed transition assigns the
-                # processor. Later remarks edits preserve this attribution.
-                request_record.processed_by = request.user
-                request_record.processed_at = timezone.now()
-                audit_action = RequestActivity.Action.COMPLETED
-                audit_details = "Marked request as Completed."
-
+                record.processed_by = request.user
+                record.processed_at = timezone.now()
+                action, details = (
+                    RequestActivity.Action.COMPLETED,
+                    "Marked request as Completed.",
+                )
             elif (
                 previous_status == RequestRecord.Status.COMPLETED
-                and new_status == RequestRecord.Status.PROCESSING
+                and record.status == RequestRecord.Status.PROCESSING
             ):
-                # The current request is no longer completed. Historical
-                # completion attribution remains available in RequestActivity.
-                request_record.processed_by = None
-                request_record.processed_at = None
-                audit_action = RequestActivity.Action.REOPENED
-                audit_details = "Reopened request to Processing."
-
+                record.processed_by = None
+                record.processed_at = None
+                action, details = (
+                    RequestActivity.Action.REOPENED,
+                    "Reopened request to Processing.",
+                )
             else:
-                # Status did not transition. Keep the original completion
-                # attribution exactly as it was.
-                request_record.processed_by = previous_processed_by
-                request_record.processed_at = previous_processed_at
-                audit_action = RequestActivity.Action.UPDATED
-                audit_details = "Request updated."
-
+                record.processed_by = previous_processed_by
+                record.processed_at = previous_processed_at
+                action, details = RequestActivity.Action.UPDATED, "Request updated."
             if changed_summary:
-                audit_details += f" Changed: {changed_summary}."
-
-            request_record.save()
-
-            _record_request_activity(
-                request_record,
-                request.user,
-                audit_action,
-                audit_details,
-            )
-
-            return redirect("request_list")
-
-    else:
-        form = RequestForm(instance=request_record)
-
-    activities = request_record.activities.select_related("user").order_by(
-        "-created_at", "-id"
-    )[:50]
-
-    return render(
+                details += f" Changed: {changed_summary}."
+            record.save()
+            _record_request_activity(record, request.user, action, details)
+            if is_dialog_request(request):
+                return saved_dialog_response(request, "Request updated.")
+            messages.success(request, "Request updated.")
+            return redirect(return_location(request))
+        if request.method == "POST":
+            record.refresh_from_db()
+    return render_dialog(
         request,
-        "records/request_form.html",
-        {
-            "form": form,
-            "editing": True,
-            "request_record": request_record,
-            "activities": activities,
-        },
+        "form",
+        record=record,
+        form=form,
+        creating=False,
+        status=422 if form.is_bound and is_dialog_request(request) else 200,
+    )
+
+
+@login_required
+@permission_required("records.change_requestrecord", raise_exception=True)
+@require_GET
+def request_complete_confirm(request, pk):
+    record = get_object_or_404(RequestRecord.objects.select_related("local"), pk=pk)
+    return render_dialog(
+        request, "complete", record=record, form=RequestCompletionForm()
     )
 
 
@@ -242,22 +258,39 @@ def request_edit(request, pk):
 @require_POST
 @permission_required("records.change_requestrecord", raise_exception=True)
 def request_complete(request, pk):
-    request_record = get_object_or_404(RequestRecord, pk=pk)
-
-    # Idempotent completion: clicking Complete again on an already-completed
-    # record must never replace the original processor.
-    if request_record.status != RequestRecord.Status.COMPLETED:
-        request_record.status = RequestRecord.Status.COMPLETED
-        request_record.processed_by = request.user
-        request_record.processed_at = timezone.now()
-        request_record.last_updated_by = request.user
-        request_record.save()
-
-        _record_request_activity(
-            request_record,
-            request.user,
-            RequestActivity.Action.COMPLETED,
-            "Completed from the Outstanding Processing queue.",
-        )
-
-    return redirect("request_list")
+    with transaction.atomic():
+        record = get_object_or_404(RequestRecord.objects.select_for_update(), pk=pk)
+        # A repeated submission never changes the processor or adds a note twice.
+        if record.status == RequestRecord.Status.COMPLETED:
+            message = "This request is already completed."
+        else:
+            form = RequestCompletionForm(request.POST)
+            if not form.is_valid():
+                return render_dialog(
+                    request,
+                    "complete",
+                    record=record,
+                    form=form,
+                    status=422 if is_dialog_request(request) else 200,
+                )
+            note = form.cleaned_data["completion_note"]
+            if note:
+                record.remarks = "\n".join(
+                    part for part in (record.remarks, note) if part
+                )
+            record.status = RequestRecord.Status.COMPLETED
+            record.processed_by = request.user
+            record.processed_at = timezone.now()
+            record.last_updated_by = request.user
+            record.save()
+            details = "Completed from the Outstanding Processing queue."
+            if note:
+                details += " Added a completion note to Remarks."
+            _record_request_activity(
+                record, request.user, RequestActivity.Action.COMPLETED, details
+            )
+            message = "Request completed."
+    if is_dialog_request(request):
+        return saved_dialog_response(request, message)
+    messages.success(request, message)
+    return redirect(return_location(request))

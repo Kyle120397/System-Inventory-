@@ -1,0 +1,149 @@
+/* Operations Portal: Existing Card Arrangement, Shared WeaveTech Identity */
+.selector-page {
+    min-height: 100vh;
+    min-height: 100svh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 90px 24px 42px;
+    position: relative;
+    z-index: 1;
+}
+.selector-header { text-align: center; margin-bottom: 32px; }
+.selector-brand { width: 174px; margin: 0 auto 18px; }
+.selector-brand img { display: block; width: 100%; height: auto; }
+html[data-bs-theme="dark"] .selector-brand {
+    width: 190px;
+    padding: 7px 10px;
+    border-radius: 10px;
+    background: #f5f6f9;
+}
+.selector-header .selector-eyebrow {
+    margin: 0 0 9px;
+    font-size: .62rem;
+    font-weight: 750;
+    letter-spacing: .15em;
+    text-transform: uppercase;
+    color: var(--module-accent);
+}
+.selector-header h1 {
+    margin: 0 0 9px;
+    font-size: clamp(1.8rem, 3vw, 2.35rem);
+    font-weight: 750;
+    letter-spacing: -.045em;
+    color: var(--text);
+}
+.selector-header p { margin: 0; color: var(--muted); font-size: .93rem; }
+.selector-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+    gap: 22px;
+    max-width: 1120px;
+    width: 100%;
+}
+.selector-card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 28px 28px 18px;
+    background: var(--card-bg);
+    border: 1px solid var(--card-border);
+    border-radius: 14px;
+    text-decoration: none;
+    color: var(--text);
+    text-align: center;
+    box-shadow: var(--card-shadow);
+    transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease;
+}
+.selector-card::before {
+    content: "";
+    position: absolute;
+    top: 24px;
+    left: -1px;
+    width: 3px;
+    height: 34px;
+    border-radius: 0 3px 3px 0;
+    background: var(--module-accent);
+}
+.selector-card:hover {
+    transform: translateY(-3px);
+    box-shadow: var(--card-hover-shadow);
+    border-color: color-mix(in srgb, var(--module-accent) 50%, var(--card-border));
+    color: var(--text);
+}
+.selector-card:focus-visible {
+    outline: 3px solid var(--module-accent);
+    outline-offset: 4px;
+}
+.selector-icon {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 54px;
+    height: 54px;
+    margin: 0 auto 21px;
+    border: 1px solid color-mix(in srgb, var(--module-accent) 15%, transparent);
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--module-accent) 8%, var(--card-bg));
+    color: var(--module-accent);
+    font-size: 1.5rem;
+}
+.selector-icon::after {
+    content: "";
+    position: absolute;
+    inset: -5px;
+    border: 1px solid color-mix(in srgb, var(--module-accent) 9%, transparent);
+    border-radius: 50%;
+}
+.selector-title {
+    margin-bottom: 9px;
+    font-size: 1.13rem;
+    line-height: 1.35;
+    font-weight: 710;
+    letter-spacing: -.025em;
+}
+.selector-desc { flex: 1; color: var(--muted); font-size: .85rem; line-height: 1.6; margin: 0 0 20px; }
+.selector-entry {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    padding-top: 13px;
+    border-top: 1px solid var(--card-border);
+    color: var(--module-accent);
+    font-size: .74rem;
+    font-weight: 650;
+    text-align: left;
+}
+.selector-footer { margin: 28px 0 0; color: var(--muted); font-size: .7rem; text-align: center; }
+.selector-footer span { padding: 0 5px; }
+.selector-user-bar {
+    position: absolute;
+    top: 22px;
+    right: 24px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    z-index: 2;
+    max-width: calc(100% - 40px);
+}
+.selector-user-bar > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted) !important; }
+.selector-user-bar .bi-person-circle { color: var(--module-accent); }
+.selector-user-bar form { flex: 0 0 auto; }
+.selector-user-bar .btn {
+    border-color: var(--input-border);
+    border-radius: 7px;
+    background: var(--card-bg);
+    color: var(--text);
+    font-size: .76rem;
+}
+.selector-user-bar .btn:hover { border-color: var(--accent); background: var(--surface-raised); }
+@media (max-width: 640px) {
+    .selector-page { padding: 84px 20px 30px; }
+    .selector-user-bar { top: 20px; right: 20px; }
+    .selector-header { margin-bottom: 26px; }
+    .selector-cards { gap: 18px; }
+    .selector-card { padding: 26px 25px 18px; }
+}

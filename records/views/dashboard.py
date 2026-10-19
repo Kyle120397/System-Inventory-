@@ -1,9 +1,9 @@
-"""Daily dashboard and account settings."""
+"""Daily dashboard and the legacy account-settings view name."""
 
 from django.contrib.auth.decorators import login_required, permission_required
-from django.contrib.auth.models import User, Group
 from django.shortcuts import render
 from django.utils import timezone
+from core.views import account_settings as settings_page
 from ..models import RequestRecord
 
 
@@ -66,22 +66,3 @@ def dashboard(request):
     return render(request, "records/dashboard.html", context)
 
 
-@login_required
-@permission_required("records.view_requestrecord", raise_exception=True)
-def settings_page(request):
-
-    users = None
-    groups = None
-
-    if request.user.has_perm("auth.view_user"):
-        users = User.objects.prefetch_related("groups").order_by("username")
-
-    if request.user.has_perm("auth.view_group"):
-        groups = Group.objects.prefetch_related("user_set").order_by("name")
-
-    context = {
-        "users": users,
-        "groups": groups,
-    }
-
-    return render(request, "records/settings.html", context)

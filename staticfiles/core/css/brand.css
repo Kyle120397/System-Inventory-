@@ -1,0 +1,46 @@
+/* Shared WeaveTech Background: Login, Portal, and Application Canvas */
+:root {
+    --brand-navy: #17146a;
+    --brand-blue: #168dd2;
+    --canvas-base: #f4f5f6;
+    --canvas-dot: rgba(20, 30, 45, .08);
+    --canvas-glow-a: rgba(23, 20, 106, .045);
+    --canvas-glow-b: rgba(22, 141, 210, .04);
+    --canvas-orbit: rgba(23, 20, 106, .065);
+}
+
+.brand-background {
+    background-color: var(--canvas-base);
+    background-image:
+        radial-gradient(circle at 22% 18%, var(--canvas-glow-a), transparent 24rem),
+        radial-gradient(circle at 76% 74%, var(--canvas-glow-b), transparent 26rem),
+        radial-gradient(var(--canvas-dot) .65px, transparent .65px);
+    background-size: auto, auto, 5px 5px;
+    background-attachment: fixed;
+}
+
+.brand-orbits {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    overflow: hidden;
+    pointer-events: none;
+}
+
+.brand-orbits::before,
+.brand-orbits::after {
+    content: "";
+    position: absolute;
+    width: min(42vw, 560px);
+    aspect-ratio: 1;
+    border: 1px solid var(--canvas-orbit);
+    border-radius: 50%;
+}
+
+.brand-orbits::before { left: min(-22vw, -210px); top: min(-16vw, -150px); }
+.brand-orbits::after { right: min(-25vw, -240px); bottom: min(-20vw, -190px); }
+
+@media print {
+    .brand-background { background: #fff !important; }
+    .brand-orbits { display: none !important; }
+}

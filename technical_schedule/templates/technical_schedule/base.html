@@ -1,5 +1,7 @@
 {% extends "core/base_app.html" %}
 {% load static %}
+{% block app_module %}schedule{% endblock %}
+{% block module_label %}Technical Schedule{% endblock %}
 {% block title %}Technical Schedule{% endblock %}
 {% block sidebar_title %}Technical Schedule{% endblock %}
 {% block sidebar_nav %}<a href="{% url 'technical_schedule:schedule' %}"

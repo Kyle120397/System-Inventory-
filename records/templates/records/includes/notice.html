@@ -1,0 +1,2 @@
+<div class="records-list-notice no-print" data-records-notice role="status" hidden></div>
+{% if messages %}{% for message in messages %}<div class="alert alert-{{ message.tags|default:'info' }} no-print" role="status">{{ message }}</div>{% endfor %}{% endif %}

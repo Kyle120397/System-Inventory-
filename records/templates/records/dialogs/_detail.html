@@ -1,0 +1,47 @@
+<!-- Request Details and Activity History Tabs -->
+<div class="modal-content records-dialog-card">
+    <div class="modal-header">
+        <div><div class="records-eyebrow">Client requests</div><h2 class="modal-title fs-5" id="recordsDialogTitle">Request details</h2></div>
+        {% include 'records/dialogs/_close_button.html' %}
+    </div>
+    <div class="modal-body">
+        {% include 'records/dialogs/_identity.html' %}
+        <ul class="nav nav-tabs records-detail-tabs" role="tablist" aria-label="Request information">
+            <li class="nav-item" role="presentation"><button class="nav-link active" id="recordsDetailsTab" data-bs-toggle="tab" data-bs-target="#recordsDetailsPanel" type="button" role="tab" aria-controls="recordsDetailsPanel" aria-selected="true">Details</button></li>
+            <li class="nav-item" role="presentation"><button class="nav-link" id="recordsHistoryTab" data-bs-toggle="tab" data-bs-target="#recordsHistoryPanel" type="button" role="tab" aria-controls="recordsHistoryPanel" aria-selected="false"><i class="bi bi-clock-history me-1" aria-hidden="true"></i>History</button></li>
+        </ul>
+        <div class="tab-content pt-4">
+            <div class="tab-pane show active" id="recordsDetailsPanel" role="tabpanel" aria-labelledby="recordsDetailsTab" tabindex="0">
+                <dl class="records-info-grid mb-4">
+                    <div><dt>Local</dt><dd>{{ request_record.local }}</dd></div>
+                    <div><dt>Request date</dt><dd>{{ request_record.request_date|date:"M j, Y" }}</dd></div>
+                </dl>
+                <div class="records-remarks-panel mb-4"><h3 class="records-section-title">Remarks</h3><p class="records-full-remarks mb-0">{{ request_record.remarks|default:'No remarks recorded.' }}</p></div>
+                <h3 class="records-section-title">Accountability</h3>
+                <dl class="records-info-grid mb-0">
+                    <div><dt>Created by</dt><dd>{{ request_record.created_by|default:'-' }}</dd></div>
+                    <div><dt>Created at</dt><dd>{{ request_record.created_at|date:"M j, Y · g:i A" }}</dd></div>
+                    <div><dt>Processed by</dt><dd>{{ request_record.processed_by|default:'-' }}</dd></div>
+                    <div><dt>Processed at</dt><dd>{{ request_record.processed_at|date:"M j, Y · g:i A"|default:'-' }}</dd></div>
+                    <div><dt>Last updated by</dt><dd>{{ request_record.last_updated_by|default:'-' }}</dd></div>
+                    <div><dt>Last updated at</dt><dd>{{ request_record.updated_at|date:"M j, Y · g:i A" }}</dd></div>
+                </dl>
+            </div>
+            <div class="tab-pane" id="recordsHistoryPanel" role="tabpanel" aria-labelledby="recordsHistoryTab" tabindex="0">
+                <p class="records-field-help mb-3">Latest 50 recorded activities, newest first.</p>
+                <ol class="records-activity-list">
+                    {% for activity in activities %}
+                    <li><div class="records-activity-heading"><strong>{{ activity.get_action_display }}</strong><time datetime="{{ activity.created_at|date:'c' }}">{{ activity.created_at|date:"M j, Y · g:i A" }}</time></div><div class="records-activity-user">{{ activity.user|default:'System' }}</div><p>{{ activity.details|default:'-' }}</p></li>
+                    {% empty %}<li class="records-empty-history">No activity history recorded yet. Older activity before history tracking began is unavailable.</li>{% endfor %}
+                </ol>
+            </div>
+        </div>
+    </div>
+    <div class="modal-footer">
+        {% if is_dialog %}<button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Close</button>{% else %}<a class="btn btn-outline-secondary" href="{{ return_to }}">Back to list</a>{% endif %}
+        {% if perms.records.change_requestrecord %}
+        <a href="{% url 'request_edit' request_record.pk %}?return_to={{ return_to|urlencode }}" class="btn btn-outline-primary" data-records-dialog data-record-id="{{ request_record.pk }}"><i class="bi bi-pencil-square me-1" aria-hidden="true"></i>Edit request</a>
+        {% if request_record.status == 'processing' %}<a href="{% url 'request_complete_confirm' request_record.pk %}?return_to={{ return_to|urlencode }}" class="btn btn-success" data-records-dialog data-record-id="{{ request_record.pk }}"><i class="bi bi-check2-circle me-1" aria-hidden="true"></i>Complete</a>{% endif %}
+        {% endif %}
+    </div>
+</div>

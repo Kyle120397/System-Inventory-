@@ -1,0 +1,28 @@
+<section class="card shadow-sm mb-4 no-print records-entry-card" id="request-entry" data-request-entry>
+    <div class="card-body">
+        <div class="records-entry-heading"><i class="bi bi-pencil-square" aria-hidden="true"></i><div><h5 class="mb-1">New request</h5><p class="text-muted small mb-0">Paste the client ID and name from Viber.</p></div></div>
+        <form method="post" action="{% url 'request_list' %}#request-entry" data-request-entry-form{% if entry_ready %} data-entry-ready{% endif %}>
+            {% csrf_token %}
+            <input type="hidden" name="inline_entry" value="1">
+            {% if entry_form.errors %}
+            <div class="records-error-summary mb-3" tabindex="-1" role="alert" data-entry-errors>
+                <strong>Check the highlighted fields.</strong>
+                {{ entry_form.non_field_errors }}
+                <ul class="mb-0">{% for field in entry_form %}{% for error in field.errors %}<li><a href="#{{ field.id_for_label }}">{{ field.label }}: {{ error }}</a></li>{% endfor %}{% endfor %}</ul>
+            </div>
+            {% endif %}
+            <div class="row g-3">
+                {% include 'records/dialogs/_field.html' with field=entry_form.client_entry field_class='col-12 col-xl-7' %}
+                {% include 'records/dialogs/_field.html' with field=entry_form.request_type field_class='col-12 col-xl-5' %}
+                {% include 'records/dialogs/_field.html' with field=entry_form.request_date field_class='col-sm-4' %}
+                {% include 'records/dialogs/_field.html' with field=entry_form.local field_class='col-sm-4' %}
+                {% include 'records/dialogs/_field.html' with field=entry_form.status field_class='col-sm-4' %}
+                {% include 'records/dialogs/_field.html' with field=entry_form.remarks field_class='col-12' %}
+            </div>
+            <div class="records-entry-footer">
+                <small class="text-muted">Save keeps your choices and clears the client and remarks. <span class="records-entry-shortcut">Ctrl + Enter to save.</span></small>
+                <button type="submit" class="btn btn-primary"><i class="bi bi-check2 me-1" aria-hidden="true"></i>Save request</button>
+            </div>
+        </form>
+    </div>
+</section>

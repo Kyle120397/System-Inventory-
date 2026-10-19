@@ -322,11 +322,11 @@ class SecurityAndFilterStabilityTests(TestCase):
         self.local = Local.objects.create(name="SECURITY TEST LOCAL")
         self.web = WebClient()
 
-    def test_dashboard_and_settings_require_request_view_permission(self):
+    def test_dashboard_requires_records_access_but_personal_settings_does_not(self):
         self.web.force_login(self.no_permission_user)
 
         self.assertEqual(self.web.get(reverse("dashboard")).status_code, 403)
-        self.assertEqual(self.web.get(reverse("settings")).status_code, 403)
+        self.assertEqual(self.web.get(reverse("settings")).status_code, 200)
 
     def test_invalid_date_and_local_filters_do_not_raise_server_errors(self):
         self.web.force_login(self.admin)
@@ -988,3 +988,86 @@ class RequestDialogWorkflowTests(TestCase):
         self.assertEqual(self.record.account_number, "88002")
         self.assertEqual(self.record.client_name, "HISTORICAL CLIENT NAME")
         self.assertNotEqual(self.record.client_id, self.client_record.pk)
+
+
+class InlineRequestEntryTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        from django.contrib.auth.models import Permission
+
+        cls.local = Local.objects.create(name="INLINE LOCAL")
+        cls.editor = get_user_model().objects.create_superuser(
+            username="inline-editor", password="test-password"
+        )
+        cls.viewer = get_user_model().objects.create_user(username="inline-viewer")
+        cls.viewer.user_permissions.add(Permission.objects.get(codename="view_requestrecord"))
+
+    def setUp(self):
+        self.web = WebClient()
+        self.web.force_login(self.editor)
+
+    def data(self, **changes):
+        data = {
+            "inline_entry": "1", "client_entry": "99128 - VIBER CLIENT",
+            "request_type": "reconnection", "request_date": "2026-10-19",
+            "local": self.local.pk, "status": "processing", "remarks": "Pasted from Viber",
+        }
+        data.update(changes)
+        return data
+
+    def test_requests_form_is_inline_with_distinct_field_ids(self):
+        response = self.web.get(reverse("request_list"))
+        self.assertContains(response, 'data-request-entry-form')
+        self.assertContains(response, 'id="request_entry_client_entry"')
+        self.assertNotContains(response, 'data-records-new')
+        self.assertContains(response, 'data-processing-count')
+        self.assertEqual(response.context["entry_form"]["status"].value(), "processing")
+
+    def test_one_save_keeps_choices_and_prepares_empty_next_client(self):
+        response = self.web.post(reverse("request_list"), self.data(), follow=True)
+        self.assertEqual(response.redirect_chain, [("/records/requests/?entry=ready#request-entry", 302)])
+        record = RequestRecord.objects.get()
+        self.assertEqual(record.account_number, "99128")
+        self.assertEqual(record.client_name, "VIBER CLIENT")
+        self.assertEqual(record.created_by, self.editor)
+        self.assertEqual(record.activities.get().action, "created")
+        form = response.context["entry_form"]
+        self.assertFalse(form.is_bound)
+        self.assertFalse(form["client_entry"].value())
+        self.assertFalse(form["remarks"].value())
+        for name in ["request_type", "request_date", "local", "status"]:
+            self.assertEqual(str(form[name].value()), str(self.data()[name]))
+        self.assertContains(response, "Ready for the next client.")
+        self.assertContains(response, "data-entry-ready")
+
+    def test_invalid_submission_keeps_inline_form_and_pasted_values(self):
+        response = self.web.post(reverse("request_list"), self.data(client_entry="Missing separator"))
+        self.assertEqual(response.status_code, 200)
+        self.assertTemplateUsed(response, "records/request_list.html")
+        self.assertIn("client_entry", response.context["entry_form"].errors)
+        self.assertEqual(response.context["entry_form"]["remarks"].value(), "Pasted from Viber")
+        self.assertContains(response, "data-entry-errors")
+        self.assertContains(response, "data-processing-count")
+        self.assertFalse(RequestRecord.objects.exists())
+
+    def test_duplicate_is_rejected_without_creating_another_request(self):
+        self.web.post(reverse("request_list"), self.data())
+        response = self.web.post(reverse("request_list"), self.data())
+        self.assertEqual(RequestRecord.objects.count(), 1)
+        self.assertIn("client_entry", response.context["entry_form"].errors)
+        self.assertContains(response, "already has this request type")
+
+    def test_viewer_cannot_add_even_by_posting_hidden_form_fields(self):
+        self.web.force_login(self.viewer)
+        response = self.web.get(reverse("request_list"))
+        self.assertEqual(response.status_code, 200)
+        self.assertNotContains(response, "data-request-entry-form")
+        response = self.web.post(reverse("request_list"), self.data())
+        self.assertEqual(response.status_code, 403)
+        self.assertFalse(RequestRecord.objects.exists())
+
+    def test_inline_save_requires_csrf(self):
+        web = WebClient(enforce_csrf_checks=True)
+        web.force_login(self.editor)
+        self.assertEqual(web.post(reverse("request_list"), self.data()).status_code, 403)
+        self.assertFalse(RequestRecord.objects.exists())

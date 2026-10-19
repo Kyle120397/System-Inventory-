@@ -1,5 +1,15 @@
 # Changelog
 
+## Account and Requests touch-ups — 20 October 2026
+
+- Moved Settings into one shared user menu, available from the portal and every module. Account settings provides Appearance and Password sections, plus permission-checked Users and access tables.
+- Added current-password validation and Django's configured password checks for self-service password changes. The signed-in session continues after a successful change.
+- Added `/settings/`; retained `/records/settings/` as a working compatibility route. Theme preferences remain in the existing account preference table.
+- Removed duplicate portal/back-to-records navigation links. The brand logo opens the portal, and module navigation stays flat.
+- Restored the Requests entry form above its queue. A single Save prepares the next client while retaining repeated choices; Ctrl + Enter also saves.
+- Kept category-list dialogs and queue actions, including unsaved inline draft preservation during a dialog save.
+- Added account and inline-entry regression coverage. Browser inspection/copy/paste remains available; permissions and form validation are enforced by Django.
+
 ## Shared platform restructure — 18 October 2026
 
 - Added `core` for authentication, system selection, theme persistence views, protected media, the common shell, pagination, shared styling, and local vendor assets.

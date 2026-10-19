@@ -1,5 +1,23 @@
 # Validation report
 
+## Account and Requests touch-ups — 20 October 2026
+
+Validated the updated source using isolated SQLite databases and disposable browser preview data. The production PostgreSQL database and Windows service were not accessed.
+
+| Check | Result |
+| --- | --- |
+| Django application suite | 90 tests passed; system check reported no issues. |
+| Browser layout/theme/viewports | 64 checks passed across four themes and desktop/mobile. |
+| Account menu | Portal and module menus remained within the viewport, clickable outside the sidebar, and keyboard accessible. |
+| Personal settings | Appearance saved across modules; current-password validation and successful password changes worked while retaining the current session. |
+| Inline Requests | Creation, validation, retained choices, cleared next-client fields, Ctrl + Enter, and field focus passed. |
+| Queue dialogs | Existing actions worked; an unfinished inline form survived a queued edit and refresh. |
+| Access checks | Tests covered forged target-user IDs, denied Records creation, CSRF, permission-checked user/group tables and existing endpoint protections. |
+| Browser errors | No JavaScript errors or failed page/static-asset requests. |
+| Production-style static collection | 173 source assets collected; new/updated assets had valid hashed manifest entries. |
+
+## Original restructure verification
+
 Validated on 18 October 2026, Manila time, using the supplied source snapshot and synthetic data. The live Windows application, its database, and its service were not changed.
 
 | Check | Result |

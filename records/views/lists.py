@@ -93,6 +93,7 @@ def _record_list(request, category):
         "show_change_type": show_change_type,
         "list_route": category + "_list",
         "export_route": category + "_export",
+        "new_request_type": config["types"][0],
         "locals": Local.objects.order_by("name"),
         "selected_start_date": start_date,
         "selected_end_date": end_date,

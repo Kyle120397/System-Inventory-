@@ -1,0 +1,34 @@
+<!-- New and Edit Request: Shared Fields and Save Actions -->
+<form method="post" action="{% if creating %}{% url 'request_new' %}{% else %}{% url 'request_edit' request_record.pk %}{% endif %}"
+      class="modal-content records-dialog-card" data-records-form data-records-form-kind="{% if creating %}new{% else %}edit{% endif %}">
+    {% csrf_token %}
+    <input type="hidden" name="return_to" value="{{ return_to }}">
+    <div class="modal-header">
+        <div><div class="records-eyebrow">Client requests</div><h2 class="modal-title fs-5" id="recordsDialogTitle">{% if creating %}New request{% else %}Edit request{% endif %}</h2></div>
+        {% include 'records/dialogs/_close_button.html' %}
+    </div>
+    <div class="modal-body">
+        {% include 'records/dialogs/_discard.html' %}
+        <div class="alert alert-danger" data-records-form-error role="alert" hidden></div>
+        {% if saved_notice %}<div class="records-success-notice mb-3" role="status"><i class="bi bi-check-circle me-2" aria-hidden="true"></i>{{ saved_notice }} Ready for the next account.</div>{% endif %}
+        {% if form.errors %}<div class="records-error-summary" role="alert" tabindex="-1" data-records-error-summary><strong>Please check the highlighted fields.</strong>{{ form.non_field_errors }}</div>{% endif %}
+        {% if not creating %}
+        {% include 'records/dialogs/_identity.html' %}
+        <a href="{% url 'request_detail' request_record.pk %}?return_to={{ return_to|urlencode }}" class="records-history-link" data-records-dialog data-record-id="{{ request_record.pk }}"><i class="bi bi-clock-history me-1" aria-hidden="true"></i>View details and history</a>
+        {% endif %}
+        <div class="row g-3">
+            {% include 'records/dialogs/_field.html' with field=form.client_entry field_class='col-12' %}
+            {% include 'records/dialogs/_field.html' with field=form.request_type field_class='col-sm-6' %}
+            {% include 'records/dialogs/_field.html' with field=form.request_date field_class='col-sm-6' %}
+            {% include 'records/dialogs/_field.html' with field=form.local field_class='col-sm-6' %}
+            {% include 'records/dialogs/_field.html' with field=form.status field_class='col-sm-6' %}
+            {% include 'records/dialogs/_field.html' with field=form.remarks field_class='col-12' %}
+        </div>
+        <p class="records-field-help mt-3 mb-0">{% if creating %}Paste the client as <strong>ID - Account Name</strong>.{% else %}Changes apply to this request. Completion credit stays with the recorded processor unless the status changes.{% endif %}</p>
+    </div>
+    <div class="modal-footer records-form-footer">
+        {% if is_dialog %}<button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>{% else %}<a class="btn btn-outline-secondary" href="{{ return_to }}">Cancel</a>{% endif %}
+        <button type="submit" class="btn btn-primary records-primary-submit" name="save_action" value="close"><i class="bi bi-check2 me-1" aria-hidden="true"></i>{% if creating %}Save request{% else %}Save changes{% endif %}</button>
+        {% if creating and is_dialog %}<button type="submit" class="btn btn-outline-primary" name="save_action" value="another">Save and add another</button>{% endif %}
+    </div>
+</form>

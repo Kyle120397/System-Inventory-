@@ -1,0 +1,23 @@
+<!-- User Menu: Shared by the portal and every module. -->
+<div class="account-dropdown {% if placement == 'sidebar' %}dropup{% else %}dropdown{% endif %}">
+    <button type="button" class="account-trigger" id="accountMenuToggle"
+            data-bs-toggle="dropdown" aria-expanded="false"
+            aria-label="User menu for {{ request.user.username }}" title="Open user menu">
+        <span class="account-avatar" aria-hidden="true">{{ request.user.username|slice:':1'|upper }}</span>
+        <span class="account-summary"><strong>{{ request.user.get_full_name|default:request.user.username }}</strong><small>My account</small></span>
+        <i class="bi bi-chevron-expand account-chevron" aria-hidden="true"></i>
+    </button>
+    <ul class="dropdown-menu account-menu{% if placement != 'sidebar' %} dropdown-menu-end{% endif %}" aria-labelledby="accountMenuToggle">
+        <li class="account-menu-profile">
+            <span class="account-avatar" aria-hidden="true">{{ request.user.username|slice:':1'|upper }}</span>
+            <div><strong>{{ request.user.get_full_name|default:request.user.username }}</strong><small>{{ request.user.email|default:request.user.username }}</small></div>
+        </li>
+        <li><hr class="dropdown-divider"></li>
+        <li><a href="{% url 'settings' %}" class="dropdown-item"><i class="bi bi-gear" aria-hidden="true"></i>Settings</a></li>
+        <li><hr class="dropdown-divider"></li>
+        <li><form method="post" action="{% url 'logout' %}">
+            {% csrf_token %}
+            <button type="submit" class="dropdown-item"><i class="bi bi-box-arrow-right" aria-hidden="true"></i>Log out</button>
+        </form></li>
+    </ul>
+</div>

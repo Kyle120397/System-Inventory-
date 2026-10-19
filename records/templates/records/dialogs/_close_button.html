@@ -1,0 +1,5 @@
+{% if is_dialog %}
+<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+{% else %}
+<a class="btn btn-sm btn-outline-secondary" href="{{ return_to }}">Back to list</a>
+{% endif %}

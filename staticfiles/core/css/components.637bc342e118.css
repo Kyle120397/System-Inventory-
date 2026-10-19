@@ -1,0 +1,269 @@
+/* One set of component rules for all themes. Colors come from theme variables. */
+.content { color: var(--text); }
+.content h1, .content h2, .content h3, .content h4,
+.content h5, .content h6, .content .theme-text { color: var(--text) !important; }
+.content .text-muted, .content .theme-muted { color: var(--muted) !important; }
+.content .form-label, .content label { color: var(--text); }
+
+.content .card {
+    background: var(--card-bg) !important;
+    color: var(--text);
+    border: 1px solid var(--card-border) !important;
+    border-radius: 12px;
+    box-shadow: var(--card-shadow) !important;
+}
+.content .card .card-header {
+    background: var(--surface-raised);
+    border-color: var(--card-border);
+    color: var(--text);
+}
+/* Preserve semantics of Total / Completed / Processing card colors. */
+.content .card.bg-light { background: var(--summary-neutral) !important; }
+.content .card.bg-success-subtle { background: var(--summary-success) !important; }
+.content .card.bg-warning-subtle { background: var(--summary-warning) !important; }
+.content .card.bg-info-subtle { background: var(--summary-info) !important; }
+.content .card.border-warning { border-color: var(--warning-border) !important; }
+.content .card small.text-muted { color: var(--muted) !important; }
+
+/* Bootstrap tables are driven by its CSS variables (including cell backgrounds). */
+.content .table {
+    --bs-table-color: var(--text);
+    --bs-table-bg: var(--table-row-bg);
+    --bs-table-border-color: var(--table-border);
+    --bs-table-hover-color: var(--text);
+    --bs-table-hover-bg: var(--table-hover);
+    color: var(--text);
+}
+.content .table thead th {
+    background: var(--table-heading-bg) !important;
+    color: var(--table-heading-text) !important;
+    border-color: var(--table-border);
+}
+.content .table thead th a,
+.content .table thead th a.text-dark {
+    color: var(--table-heading-text) !important;
+}
+.content .table thead th a:hover { color: var(--accent) !important; }
+.content .table tbody td { color: var(--text); }
+
+.content .form-control, .content .form-select,
+.content .edit-card input, .content .edit-card select,
+.content .edit-card textarea {
+    background: var(--input-bg);
+    color: var(--text);
+    border: 1px solid var(--input-border);
+    border-radius: 8px;
+    color-scheme: var(--input-color-scheme, light);
+}
+.content .form-control:focus, .content .form-select:focus,
+.content .edit-card input:focus, .content .edit-card select:focus,
+.content .edit-card textarea:focus {
+    background: var(--input-bg);
+    color: var(--text);
+    border-color: var(--accent);
+    box-shadow: 0 0 0 0.2rem var(--focus-glow);
+}
+.content .form-control::placeholder,
+.content .edit-card input::placeholder { color: var(--placeholder); opacity: 1; }
+.content .form-select option, .content .edit-card select option {
+    background: var(--input-bg);
+    color: var(--text);
+}
+.content .btn-primary, .content .btn-cyber-primary {
+    --bs-btn-color: var(--accent-contrast, #fff);
+    --bs-btn-bg: var(--accent);
+    --bs-btn-border-color: var(--accent);
+    --bs-btn-hover-color: var(--accent-contrast, #fff);
+    --bs-btn-hover-bg: var(--accent-hover);
+    --bs-btn-hover-border-color: var(--accent-hover);
+    color: var(--accent-contrast, #fff);
+    background: var(--accent);
+    border: 1px solid var(--accent);
+}
+.content .btn-primary:hover, .content .btn-cyber-primary:hover {
+    color: var(--accent-contrast, #fff);
+    background: var(--accent-hover);
+    border-color: var(--accent-hover);
+}
+.content .btn-outline-secondary, .content .btn-cyber-secondary {
+    color: var(--muted);
+    border: 1px solid var(--input-border);
+    background: transparent;
+}
+.content .btn-outline-secondary:hover, .content .btn-cyber-secondary:hover {
+    color: var(--text);
+    background: var(--table-hover);
+    border-color: var(--accent);
+}
+.content .btn-outline-primary {
+    color: var(--accent);
+    border-color: var(--accent);
+}
+.content .btn-outline-primary:hover {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--accent-contrast, #fff);
+}
+.content .badge.bg-success { background: var(--badge-success-bg) !important; color: var(--badge-success-text) !important; }
+.content .badge.bg-warning { background: var(--badge-warning-bg) !important; color: var(--badge-warning-text) !important; }
+.content .badge.bg-info { background: var(--badge-info-bg) !important; color: var(--badge-info-text) !important; }
+.content .badge.bg-primary { background: var(--accent) !important; color: var(--accent-contrast, #fff) !important; }
+.content .badge.bg-secondary { background: var(--badge-secondary-bg) !important; color: var(--badge-secondary-text) !important; }
+
+/* Dashboard: shared structure, themed colors. */
+.content .dashboard-header, .content .edit-header {
+    padding: 22px 25px;
+    margin-bottom: 20px;
+    border-left: 3px solid var(--accent);
+    background: var(--header-bg);
+    border-radius: 8px;
+}
+.content .dashboard-header h2, .content .edit-header h2 { font-weight: 650; }
+.content .dashboard-header p, .content .edit-header p { color: var(--muted) !important; }
+.content .dashboard-card-link {
+    display: block;
+    height: 100%;
+    text-decoration: none;
+    color: inherit;
+}
+.content .dashboard-card-link .card { transition: transform .2s ease, box-shadow .2s ease; }
+.content .dashboard-card-link:hover .card,
+.content .dashboard-card-link:focus-visible .card {
+    transform: translateY(-3px);
+    box-shadow: var(--card-hover-shadow) !important;
+    border-color: var(--accent) !important;
+}
+.content .dashboard-card-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+/* Request Edit custom markup, formerly hard-coded in the template. */
+.content .edit-card { max-width: 850px; }
+.content .edit-card-header {
+    padding: 18px 25px;
+    border-bottom: 1px solid var(--card-border);
+    font-weight: 600;
+    color: var(--text);
+}
+.content .edit-card-header i { color: var(--accent); margin-right: 8px; }
+.content .edit-card .card-body { padding: 30px; }
+.content .edit-card form p { margin-bottom: 20px; }
+.content .edit-card label {
+    display: block;
+    color: var(--muted);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: .06em;
+    margin-bottom: 7px;
+}
+.content .edit-card input, .content .edit-card select,
+.content .edit-card textarea { width: 100%; padding: 11px 13px; }
+.content .edit-card textarea { min-height: 120px; resize: vertical; }
+.content .edit-card .helptext { display: block; color: var(--muted); font-size: 11px; }
+.content .edit-card .errorlist { list-style: none; padding: 0; color: #e25366; }
+@media (max-width: 768px) {
+    .content .dashboard-header, .content .edit-header { padding: 18px; }
+    .content .edit-card { max-width: 100%; }
+    .content .edit-card .card-body { padding: 20px; }
+}
+
+
+/* =========================================
+   SETTINGS — APPEARANCE PICKER (ALL THEMES)
+   Scoped to the Settings component, not global buttons.
+========================================= */
+.content .theme-option {
+    width: 100%; height: 100%;
+    display: flex; flex-direction: column; gap: 10px;
+    padding: 12px; border-radius: 12px;
+    border: 1px solid var(--card-border);
+    background: var(--surface-raised);
+    color: var(--text); text-align: left;
+    cursor: pointer; transition: border-color .18s ease, box-shadow .18s ease, transform .18s ease;
+}
+.content .theme-option:hover {
+    border-color: var(--accent);
+    transform: translateY(-2px);
+}
+.content .theme-option:focus-visible {
+    outline: 3px solid var(--accent);
+    outline-offset: 3px;
+}
+.content .theme-option.is-selected {
+    border: 2px solid var(--accent);
+    padding: 11px;
+    box-shadow: 0 0 0 2px var(--focus-glow);
+}
+.content .theme-option-info strong,
+.content .theme-option-info small { display: block; }
+.content .theme-option-info small { color: var(--muted); margin-top: 2px; }
+.content .theme-selected-label {
+    display: none; color: var(--accent);
+    font-size: .8rem; font-weight: 700;
+}
+.content .theme-option.is-selected .theme-selected-label { display: block; }
+
+/* Miniature visual previews independent of the currently selected theme. */
+.content .theme-preview {
+    --preview-background: #f5f6f8;
+    --preview-sidebar: #25252c;
+    --preview-surface: #fff;
+    --preview-line: #d8e0eb;
+    --preview-accent: #3b3594;
+    display: flex; height: 92px; width: 100%;
+    overflow: hidden; border: 1px solid var(--card-border);
+    border-radius: 8px; background: var(--preview-background);
+}
+.content .theme-preview[data-preview="modern-light"] {
+    --preview-background: #edf4ff; --preview-sidebar: #15345b;
+    --preview-surface: #fff; --preview-line: #cbdcec; --preview-accent: #146cbb;
+}
+.content .theme-preview[data-preview="dark"] {
+    --preview-background: #171a20; --preview-sidebar: #101216;
+    --preview-surface: #282d35; --preview-line: #47515e; --preview-accent: #9ab8f5;
+}
+.content .theme-preview[data-preview="cyber"] {
+    --preview-background: #031a32; --preview-sidebar: #020b1c;
+    --preview-surface: #0a2b47; --preview-line: #23688c; --preview-accent: #43b5f5;
+    background-image: linear-gradient(rgba(0,174,255,.08) 1px, transparent 1px),
+                      linear-gradient(90deg,rgba(0,174,255,.08) 1px,transparent 1px);
+    background-size: 14px 14px;
+}
+.content .theme-preview-sidebar { flex: 0 0 23%; background: var(--preview-sidebar); }
+.content .theme-preview-body {
+    flex: 1; min-width: 0; padding: 10px;
+    display: flex; flex-direction: column; gap: 6px;
+}
+.content .theme-preview-top { width: 63%; height: 8px; background: var(--preview-accent); border-radius: 4px; }
+.content .theme-preview-card { width: 100%; height: 23px; background: var(--preview-surface); border-radius: 4px; }
+.content .theme-preview-lines {
+    width: 78%; height: 5px; background: var(--preview-line); border-radius: 4px;
+    box-shadow: 0 10px var(--preview-line);
+}
+@media (prefers-reduced-motion: reduce) {
+    .content .theme-option { transition: none; }
+}
+
+
+/* =========================================
+   RECORD LIST PAGINATION
+========================================= */
+.content .record-pagination .page-link {
+    background: var(--surface-raised);
+    color: var(--text);
+    border-color: var(--card-border);
+}
+.content .record-pagination .page-link:hover {
+    background: var(--table-hover);
+    color: var(--accent);
+    border-color: var(--accent);
+}
+.content .record-pagination .page-item.active .page-link {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--accent-contrast, #fff);
+}
+.content .record-pagination .page-item.disabled .page-link {
+    background: var(--card-bg);
+    color: var(--muted);
+    border-color: var(--card-border);
+    opacity: .65;
+}

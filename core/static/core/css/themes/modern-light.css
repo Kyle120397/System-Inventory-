@@ -10,6 +10,10 @@ html[data-theme="modern-light"] {
     --card-shadow: 0 6px 22px rgba(27, 78, 125, .08);
     --card-hover-shadow: 0 12px 32px rgba(27, 78, 125, .17);
     --accent: #146cbb; --accent-hover: #105899;
+    --accent-rgb: 20, 108, 187; --accent-contrast: #fff;
+    --canvas-base: #f2f6fb; --canvas-dot: rgba(24, 62, 108, .075);
+    --canvas-glow-a: rgba(23, 20, 106, .06); --canvas-glow-b: rgba(22, 141, 210, .075);
+    --canvas-orbit: rgba(23, 70, 120, .075); --dialog-bg: #fff;
     --header-bg: linear-gradient(90deg, #e4f2ff, #f7fbff);
     --table-row-bg: #fff; --table-heading-bg: #e8f1fb;
     --table-heading-text: #284e71; --table-border: #dce8f2;

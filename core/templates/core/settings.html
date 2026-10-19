@@ -1,0 +1,48 @@
+{% extends 'core/base_app.html' %}
+{% block title %}Account settings | {{ portal_name }}{% endblock %}
+{% block app_module %}account{% endblock %}
+{% block module_label %}My account{% endblock %}
+{% block sidebar_title %}Account settings{% endblock %}
+{% block sidebar_nav %}
+    <!-- Account Sections: Flat navigation, separate from module features. -->
+    <a class="sidebar-link{% if section == 'appearance' %} active{% endif %}" href="{% url 'settings' %}" title="Appearance"{% if section == 'appearance' %} aria-current="page"{% endif %}><i class="bi bi-palette sidebar-icon" aria-hidden="true"></i><span class="sidebar-label">Appearance</span></a>
+    <a class="sidebar-link{% if section == 'password' %} active{% endif %}" href="{% url 'settings' %}?section=password" title="Password"{% if section == 'password' %} aria-current="page"{% endif %}><i class="bi bi-key sidebar-icon" aria-hidden="true"></i><span class="sidebar-label">Password</span></a>
+    {% if can_view_access %}<a class="sidebar-link{% if section == 'access' %} active{% endif %}" href="{% url 'settings' %}?section=access" title="Users and access"{% if section == 'access' %} aria-current="page"{% endif %}><i class="bi bi-people sidebar-icon" aria-hidden="true"></i><span class="sidebar-label">Users and access</span></a>{% endif %}
+{% endblock %}
+{% block content %}
+<div class="account-settings">
+    <div class="workspace-heading settings-intro">
+        <p class="workspace-eyebrow">Personal settings</p>
+        <h2>Settings</h2>
+        <p class="text-muted">Manage your account and appearance across all modules.</p>
+    </div>
+    {% for message in messages %}<div class="alert alert-success" role="status">{{ message }}</div>{% endfor %}
+
+    {% if section == 'appearance' %}
+        <!-- Appearance Settings: Reuse the existing account-backed themes. -->
+        {% include 'core/includes/_appearance.html' %}
+    {% elif section == 'password' %}
+        <!-- Password Settings: Current password is required for every change. -->
+        <section class="card settings-card" aria-labelledby="passwordHeading">
+            <h3 id="passwordHeading">Update password</h3>
+            <p class="text-muted small mb-4">Choose a strong password for your account.</p>
+            <form method="post" action="{% url 'settings' %}?section=password" class="account-password-form">
+                {% csrf_token %}
+                {% if password_form.errors %}<div class="alert alert-danger" role="alert">Your password was not changed. Check the fields below.{{ password_form.non_field_errors }}</div>{% endif %}
+                {% for field in password_form %}
+                <div class="mb-4">
+                    <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                    {{ field }}
+                    {% if field.errors %}<div class="account-form-error" id="{{ field.auto_id }}_error">{% for error in field.errors %}<div>{{ error }}</div>{% endfor %}</div>{% endif %}
+                    {% if field.help_text %}<div class="form-text" id="{{ field.auto_id }}_helptext">{{ field.help_text|safe }}</div>{% endif %}
+                </div>
+                {% endfor %}
+                <button class="btn btn-primary" type="submit">Save password</button>
+            </form>
+        </section>
+    {% elif section == 'access' %}
+        <!-- Access Overview: Each table still requires its own auth permission. -->
+        {% include 'core/includes/_access_overview.html' %}
+    {% endif %}
+</div>
+{% endblock %}

@@ -67,7 +67,10 @@ class SharedPlatformTests(TestCase):
             with self.subTest(route=name):
                 response = self.web.get(reverse(name))
                 self.assertContains(response, 'data-theme-current="cyber"')
-                self.assertNotContains(response, "records/css/")
+                if name == "dashboard":
+                    self.assertContains(response, "records/css/requests.css")
+                else:
+                    self.assertNotContains(response, "records/css/")
                 self.assertNotContains(response, "cdn.jsdelivr.net")
                 self.assertContains(response, "core/vendor/bootstrap/bootstrap.min.css")
         preference.refresh_from_db()
@@ -142,3 +145,119 @@ class ProtectedMediaTests(TestCase):
         self.assertTrue(response["Content-Disposition"].startswith("attachment;"))
         list(response.streaming_content)
         self.assertEqual(self.web.post("/media/test.png").status_code, 405)
+
+
+class AccountSettingsTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        User = get_user_model()
+        cls.user = User.objects.create_user(
+            username="account-owner", email="owner@example.com", password="Existing-River-67!"
+        )
+        cls.other = User.objects.create_user(
+            username="other-account", password="Other-Cloud-29!"
+        )
+        cls.admin = User.objects.create_superuser(
+            username="account-admin", password="Admin-River-67!"
+        )
+
+    def setUp(self):
+        self.web = Client()
+        self.web.force_login(self.user)
+
+    def test_settings_requires_login_and_is_available_without_records_access(self):
+        response = Client().get(reverse("settings"))
+        self.assertRedirects(response, "/login/?next=/settings/")
+        for route in [reverse("settings"), reverse("legacy_settings"), "/settings/?section=password"]:
+            with self.subTest(route=route):
+                response = self.web.get(route)
+                self.assertEqual(response.status_code, 200)
+                self.assertNotContains(response, "records/css/")
+                self.assertNotContains(response, "Users and access")
+                self.assertNotContains(response, self.other.username)
+                self.assertIn("no-store", response["Cache-Control"])
+        self.assertContains(self.web.get("/settings/?section=password"), "Current password")
+
+    def test_account_menu_is_shared_and_module_back_links_are_removed(self):
+        self.web.force_login(self.admin)
+        for name in ["landing_page", "dashboard", "technical_schedule:schedule", "inventory:dashboard", "circuits_profiling:mainpage"]:
+            with self.subTest(name=name):
+                response = self.web.get(reverse(name))
+                self.assertContains(response, 'id="accountMenuToggle"', count=1)
+                self.assertContains(response, 'href="/settings/" class="dropdown-item"', count=1)
+                self.assertNotContains(response, '<span class="sidebar-label">Settings</span>')
+                self.assertNotContains(response, '<span class="sidebar-label">Operations Portal</span>')
+                self.assertNotContains(response, 'Back to Records')
+                if name != "landing_page":
+                    self.assertContains(response, 'class="sidebar-brand"')
+
+    def test_access_overview_checks_each_auth_permission(self):
+        from django.contrib.auth.models import Permission
+
+        self.assertEqual(self.web.get("/settings/?section=access").status_code, 403)
+        self.user.user_permissions.add(Permission.objects.get(
+            content_type__app_label="auth", codename="view_user"
+        ))
+        response = self.web.get("/settings/?section=access")
+        self.assertContains(response, "Current Users")
+        self.assertContains(response, self.other.username)
+        self.assertNotContains(response, "Groups / Roles")
+        self.user.user_permissions.add(Permission.objects.get(
+            content_type__app_label="auth", codename="view_group"
+        ))
+        self.assertContains(self.web.get("/settings/?section=access"), "Groups / Roles")
+
+    def test_password_change_updates_only_current_user_and_keeps_current_session(self):
+        another_session = Client()
+        another_session.force_login(self.user)
+        response = self.web.post("/settings/?section=password", {
+            "old_password": "Existing-River-67!",
+            "new_password1": "Fresh-Forest-62!",
+            "new_password2": "Fresh-Forest-62!",
+            "user": self.other.pk,
+        })
+        self.assertRedirects(response, "/settings/?section=password")
+        self.user.refresh_from_db()
+        self.other.refresh_from_db()
+        self.assertTrue(self.user.check_password("Fresh-Forest-62!"))
+        self.assertFalse(self.user.check_password("Existing-River-67!"))
+        self.assertTrue(self.other.check_password("Other-Cloud-29!"))
+        self.assertEqual(self.web.get(reverse("settings")).status_code, 200)
+        self.assertEqual(another_session.get(reverse("settings")).status_code, 302)
+
+    def test_invalid_password_changes_keep_original_password(self):
+        cases = [
+            ("wrong-current", "Fresh-Forest-62!", "Fresh-Forest-62!", "old_password"),
+            ("Existing-River-67!", "Fresh-Forest-62!", "Does-not-match-82!", "new_password2"),
+            ("Existing-River-67!", "tiny", "tiny", "new_password2"),
+            ("Existing-River-67!", "123456789", "123456789", "new_password2"),
+        ]
+        for current, new, confirmation, field in cases:
+            with self.subTest(field=field, password_length=len(new)):
+                response = self.web.post("/settings/?section=password", {
+                    "old_password": current, "new_password1": new,
+                    "new_password2": confirmation,
+                })
+                self.assertEqual(response.status_code, 200)
+                self.assertIn(field, response.context["password_form"].errors)
+                self.assertNotContains(response, 'value="' + new + '"')
+                self.user.refresh_from_db()
+                self.assertTrue(self.user.check_password("Existing-River-67!"))
+
+    def test_password_change_requires_csrf(self):
+        web = Client(enforce_csrf_checks=True)
+        web.force_login(self.user)
+        response = web.post("/settings/?section=password", {
+            "old_password": "Existing-River-67!",
+            "new_password1": "Fresh-Forest-62!", "new_password2": "Fresh-Forest-62!",
+        })
+        self.assertEqual(response.status_code, 403)
+        self.user.refresh_from_db()
+        self.assertTrue(self.user.check_password("Existing-River-67!"))
+
+    def test_theme_change_ignores_forged_user_id(self):
+        UserPreference.objects.create(user=self.other, theme="cyber")
+        response = self.web.post(reverse("save_theme"), {"theme": "dark", "user": self.other.pk})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(UserPreference.objects.get(user=self.user).theme, "dark")
+        self.assertEqual(UserPreference.objects.get(user=self.other).theme, "cyber")

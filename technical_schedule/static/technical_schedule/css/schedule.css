@@ -741,7 +741,7 @@
 .schedule-weekdays input:checked + label {
     border-color: var(--accent);
     background: var(--accent);
-    color: #fff;
+    color: var(--accent-contrast, #fff);
 }
 
 .schedule-weekdays input:focus-visible + label {

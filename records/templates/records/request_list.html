@@ -1,279 +1,45 @@
 {% extends "records/base.html" %}
-
-{% block title %}
-Requests | {{ portal_name }}
-{% endblock %}
-
+{% load static %}
+{% block title %}Requests | {{ portal_name }}{% endblock %}
 {% block content %}
-
-<div class="mb-4">
-    <h2>Requests</h2>
-    <p class="text-muted">
-        Record and process client requests
-    </p>
-</div>
-
-{% if perms.records.add_requestrecord %}
-<!-- New Request -->
-<div class="card shadow-sm mb-4">
-    <div class="card-body">
-
-        <h5 class="mb-3">New Request</h5>
-
-        <form method="POST">
-            {% csrf_token %}
-
-            <div class="row g-3">
-
-                <!-- Client -->
-                <div class="col-md-12">
-                    <label class="form-label">
-                        {{ form.client_entry.label }}
-                    </label>
-
-                    {{ form.client_entry }}
-
-                    {% for error in form.client_entry.errors %}
-                    <div class="text-danger small mt-1">
-                        {{ error }}
-                    </div>
-                    {% endfor %}
-                </div>
-
-
-                <!-- Request Type -->
-                <div class="col-md-3">
-                    <label class="form-label">
-                        Request Type
-                    </label>
-                    {{ form.request_type }}
-                </div>
-
-
-                <!-- Date -->
-                <div class="col-md-3">
-                    <label class="form-label">
-                        Date
-                    </label>
-                    {{ form.request_date }}
-                </div>
-
-
-                <!-- Local -->
-                <div class="col-md-3">
-                    <label class="form-label">
-                        Local
-                    </label>
-                    {{ form.local }}
-                </div>
-
-
-                <!-- Status -->
-                <div class="col-md-3">
-                    <label class="form-label">
-                        Status
-                    </label>
-                    {{ form.status }}
-                </div>
-
-
-                <!-- Remarks -->
-                <div class="col-md-9">
-                    <label class="form-label">
-                        Remarks
-                    </label>
-                    {{ form.remarks }}
-                </div>
-
-
-                <!-- Save -->
-                <div class="col-md-3 d-flex align-items-end">
-
-                    {% if perms.records.add_requestrecord %}
-                    <button type="submit" class="btn btn-primary w-100">
-                        Save Request
-                    </button>
+<div class="records-workspace" data-records-workspace>
+    <!-- Requests Header -->
+    <div class="records-page-header no-print">
+        <div><div class="records-eyebrow">Client requests</div><h2 tabindex="-1" data-records-heading>Requests</h2><p class="text-muted mb-0">Record and process client requests</p></div>
+    </div>
+    {% include 'records/includes/notice.html' %}
+    <!-- Inline Request Entry: Paste from Viber without opening a dialog. -->
+    {% if perms.records.add_requestrecord %}
+        {% include 'records/includes/_request_entry.html' %}
+    {% endif %}
+    <!-- Outstanding Processing Queue -->
+    <div class="card shadow-sm"><div class="card-body">
+        <div class="d-flex justify-content-between align-items-center gap-3 mb-3">
+            <div><h5 class="mb-1">Outstanding Processing</h5><small class="text-muted">Requests waiting for completion, including earlier dates</small></div>
+            <span class="badge bg-warning text-dark fs-6" data-processing-count>{{ processing_count }}</span>
+        </div>
+        <div class="table-responsive"><table class="table table-hover align-middle records-table">
+            <thead><tr><th>Date</th><th>Account</th><th>Client</th><th>Request</th><th>Local</th><th>Remarks</th><th>Created By</th><th class="no-print">Actions</th></tr></thead>
+            <tbody>
+            {% for item in processing_requests %}
+            <tr data-record-row="{{ item.pk }}">
+                <td class="text-nowrap">{{ item.request_date }}</td><td>{{ item.account_number }}</td>
+                <td><a href="{% url 'request_detail' item.pk %}?return_to={{ request.get_full_path|urlencode }}" class="records-client-link" data-records-dialog data-record-id="{{ item.pk }}">{{ item.client_name }}</a></td>
+                <td>{{ item.get_request_type_display }}</td><td>{{ item.local }}</td>
+                <td><span class="records-table-remarks">{{ item.remarks|default:'-' }}</span></td><td>{{ item.created_by|default:'-' }}</td>
+                <td class="no-print"><div class="records-row-actions">
+                    <button type="button" class="btn btn-sm btn-outline-secondary" data-copy-client="{{ item.account_number }} - {{ item.client_name }}" title="Copy account ID and client name">Copy</button>
+                    <a href="{% url 'request_detail' item.pk %}?return_to={{ request.get_full_path|urlencode }}" class="btn btn-sm btn-outline-secondary" data-records-dialog data-record-id="{{ item.pk }}">View</a>
+                    {% if perms.records.change_requestrecord %}
+                    <a href="{% url 'request_edit' item.pk %}?return_to={{ request.get_full_path|urlencode }}" class="btn btn-sm btn-outline-primary" data-records-dialog data-record-id="{{ item.pk }}">Edit</a>
+                    <a href="{% url 'request_complete_confirm' item.pk %}?return_to={{ request.get_full_path|urlencode }}" class="btn btn-sm btn-success" data-records-dialog data-record-id="{{ item.pk }}">Complete</a>
                     {% endif %}
-
-                </div>
-
-            </div>
-
-        </form>
-
-    </div>
+                </div></td>
+            </tr>
+            {% empty %}<tr><td colspan="8" class="text-center text-muted py-5"><i class="bi bi-check2-circle d-block fs-3 mb-2" aria-hidden="true"></i>No outstanding processing requests.</td></tr>{% endfor %}
+            </tbody>
+        </table></div>
+    </div></div>
 </div>
-{% endif %}
-
-<!-- Processing Queue -->
-<div class="card shadow-sm">
-
-    <div class="card-body">
-
-        <div class="d-flex justify-content-between align-items-center mb-3">
-
-            <div>
-                <h5 class="mb-0">
-                    Outstanding Processing
-                </h5>
-
-                <small class="text-muted">
-                    Request still waiting for completion
-                </small>
-            </div>
-
-            <span class="badge bg-warning text-dark fs-6">
-                {{ processing_count }}
-            </span>
-
-        </div>
-
-
-        <div class="table-responsive">
-
-            <table class="table table-hover align-middle">
-
-                <thead>
-                    <tr>
-                        <th>Date</th>
-                        <th>Account</th>
-                        <th>Client</th>
-                        <th>Request</th>
-                        <th>Local</th>
-                        <th>Remarks</th>
-                        <th>Created By</th>
-                        <th>Actions</th>
-                    </tr>
-                </thead>
-
-                <tbody>
-
-                    {% for item in processing_requests %}
-
-                    <tr>
-
-                        <td>
-                            {{ item.request_date }}
-                        </td>
-
-                        <td>
-                            {{ item.account_number }}
-                        </td>
-
-                        <td>
-                            {{ item.client_name }}
-                        </td>
-
-                        <td>
-                            {{ item.get_request_type_display }}
-                        </td>
-
-                        <td>
-                            {{ item.local }}
-                        </td>
-
-                        <td>
-                            {{ item.remarks|default:"-" }}
-                        </td>
-
-                        <td>
-                            {{ item.created_by|default:"-" }}
-                        </td>
-
-                        <td class="text-nowrap">
-
-                            <button
-                                type="button"
-                                class="btn btn-sm btn-outline-secondary"
-                                data-copy-text="{{ item.account_number }} - {{ item.client_name }}"
-                                onclick="copyClient(this)"
-                                title="Copy account ID and client name"
-                            >
-                                Copy
-                            </button>
-
-                            {% if perms.records.change_requestrecord %}
-                            <a href="{% url 'request_edit' item.id %}" class="btn btn-sm btn-outline-primary">
-                                Edit
-                            </a>
-                            <!-- Complete Button -->
-                            <form method="POST" action="{% url 'request_complete' item.id %}"
-                                style="display: inline-block;">
-                                {% csrf_token %}
-                                <button type="submit" class="btn btn-sm btn-success">
-                                    Complete
-                                </button>
-                            </form>
-                            {% endif %}
-
-                        </td>
-
-                    </tr>
-
-                    {% empty %}
-
-                    <tr>
-                        <td colspan="8" class="text-center text-muted py-4">
-                            No outstanding processing requests.
-                        </td>
-                    </tr>
-
-                    {% endfor %}
-
-
-
-                </tbody>
-
-            </table>
-
-        </div>
-
-    </div>
-</div>
-
-<script>
-    // On internal HTTP hosts, navigator.clipboard can be unavailable.
-    // Fallback to a temporary textarea inside the user's click event.
-    async function copyClient(button) {
-        const text = button.dataset.copyText;
-        const originalLabel = button.textContent.trim();
-
-        try {
-            if (navigator.clipboard && window.isSecureContext) {
-                await navigator.clipboard.writeText(text);
-            } else {
-                const textarea = document.createElement("textarea");
-                textarea.value = text;
-                textarea.setAttribute("readonly", "");
-                textarea.style.position = "fixed";
-                textarea.style.left = "-9999px";
-                textarea.style.top = "0";
-                document.body.appendChild(textarea);
-                textarea.focus();
-                textarea.select();
-                let copied = false;
-                try {
-                    copied = document.execCommand("copy");
-                } finally {
-                    textarea.remove();
-                }
-                if (!copied) {
-                    throw new Error("Browser refused clipboard copy");
-                }
-            }
-            button.textContent = "Copied!";
-            button.classList.add("btn-success");
-            button.classList.remove("btn-outline-secondary");
-            window.setTimeout(() => {
-                button.textContent = originalLabel;
-                button.classList.remove("btn-success");
-                button.classList.add("btn-outline-secondary");
-            }, 1600);
-        } catch (error) {
-            // User can still Ctrl+C the selected text if the browser blocks copying.
-            window.prompt("Copy this account (Ctrl+C, then Enter):", text);
-        }
-    }
-</script>
-
 {% endblock %}
+{% block extra_js %}<script src="{% static 'records/js/request_entry.js' %}"></script>{% endblock %}

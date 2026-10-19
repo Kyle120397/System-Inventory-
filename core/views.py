@@ -4,14 +4,22 @@ import mimetypes
 from pathlib import Path
 
 from django.conf import settings
+from django.contrib import messages
+from django.contrib.auth import get_user_model, update_session_auth_hash
 from django.contrib.auth import views as auth_views
 from django.contrib.auth.decorators import login_required
-from django.core.exceptions import SuspiciousFileOperation
+from django.contrib.auth.models import Group
+from django.core.exceptions import PermissionDenied, SuspiciousFileOperation
 from django.core.files.storage import default_storage  # <-- Import this
 from django.http import FileResponse, Http404, JsonResponse
-from django.shortcuts import render
+from django.shortcuts import redirect, render
+from django.urls import reverse
 from django.utils._os import safe_join
-from django.views.decorators.http import require_POST, require_safe
+from django.views.decorators.cache import never_cache
+from django.views.decorators.debug import sensitive_post_parameters
+from django.views.decorators.http import require_http_methods, require_POST, require_safe
+
+from .forms import AccountPasswordChangeForm
 
 
 login_view = auth_views.LoginView.as_view(template_name="core/login.html")
@@ -21,6 +29,48 @@ logout_view = auth_views.LogoutView.as_view()
 @login_required
 def landing_page(request):
     return render(request, "landing.html")
+
+
+@login_required
+@sensitive_post_parameters("old_password", "new_password1", "new_password2")
+@never_cache
+@require_http_methods(["GET", "POST"])
+def account_settings(request):
+    """Personal settings belong to the signed-in user, independent of module access."""
+    can_view_users = request.user.has_perm("auth.view_user")
+    can_view_groups = request.user.has_perm("auth.view_group")
+    section = request.GET.get("section", "appearance")
+    if section not in {"appearance", "password", "access"}:
+        section = "appearance"
+    if section == "access" and not (can_view_users or can_view_groups):
+        raise PermissionDenied
+
+    # Django checks the current password and configured password validators.
+    # The form always edits request.user, never a user ID from the browser.
+    password_form = AccountPasswordChangeForm(
+        request.user, request.POST if request.method == "POST" else None
+    )
+    if request.method == "POST":
+        section = "password"
+        if password_form.is_valid():
+            user = password_form.save()
+            update_session_auth_hash(request, user)
+            messages.success(request, "Your password has been updated.")
+            return redirect(reverse("settings") + "?section=password")
+
+    users = groups = None
+    if section == "access":
+        if can_view_users:
+            users = get_user_model().objects.prefetch_related("groups").order_by("username")
+        if can_view_groups:
+            groups = Group.objects.prefetch_related("user_set").order_by("name")
+    return render(request, "core/settings.html", {
+        "section": section,
+        "password_form": password_form,
+        "users": users,
+        "groups": groups,
+        "can_view_access": can_view_users or can_view_groups,
+    })
 
 
 @login_required

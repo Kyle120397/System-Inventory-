@@ -1,5 +1,7 @@
 {% extends "core/base_app.html" %}
 {% load static %}
+{% block app_module %}circuits{% endblock %}
+{% block module_label %}Circuit Profiling{% endblock %}
 {% block title %}Circuit Profiling{% endblock %}
 {% block sidebar_title %}Circuit Profiling{% endblock %}
 {% block sidebar_nav %}<!-- Link 1: All Circuits -->
@@ -46,16 +48,6 @@
                 <span class="sidebar-label">Tickets</span>
             </a>
 
-            <!-- Link back to the records app -->
-            <a
-                href="{% url 'dashboard' %}"
-                class="sidebar-link"
-                title="Back to Activation Records"
-            >
-                <i class="bi bi-arrow-left-circle sidebar-icon"></i>
-                <span class="sidebar-label">Back to Records</span>
-            </a>
-
-            <!-- Link to Operations Portal -->{% endblock %}
+{% endblock %}
 {% block module_css %}<link rel="stylesheet" href="{% static 'circuits_profiling/css/circuit_profiling.css' %}">{% endblock %}
 {% block module_js %}{% endblock %}
