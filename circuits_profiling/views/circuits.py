@@ -11,6 +11,7 @@ from django.forms.models import model_to_dict
 from django.http import Http404, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
+from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 from ..models import (
     LOCAL_CHOICES,
@@ -48,6 +49,9 @@ def mainpage(request):
 
     query = request.GET.get("search", "").strip()
     selected_local = request.GET.get("local", "").strip()
+    selected_status = request.GET.get("status", "").strip()
+    if selected_status not in dict(STATUS_CHOICES):
+        selected_status = ""
 
     circuits = registry["model"].objects.all()
 
@@ -59,6 +63,9 @@ def mainpage(request):
     if selected_local:
         circuits = circuits.filter(local=selected_local)
 
+    if selected_status:
+        circuits = circuits.filter(status=selected_status)
+
     circuits = circuits.order_by("-activation_date", "-pk")
 
     paginator = Paginator(circuits, ITEMS_PER_PAGE)
@@ -68,7 +75,12 @@ def mainpage(request):
     )
 
     base_query = urlencode(
-        {"type": current_type, "search": query, "local": selected_local}
+        {
+            "type": current_type,
+            "search": query,
+            "local": selected_local,
+            "status": selected_status,
+        }
     )
 
     ticket_counts = _ticket_counts_for_circuits(page_obj.object_list, registry["model"])
@@ -84,7 +96,9 @@ def mainpage(request):
             "base_query": base_query,
             "search_query": query,
             "selected_local": selected_local,
+            "selected_status": selected_status,
             "locals": LOCAL_CHOICES,
+            "status_choices": STATUS_CHOICES,
             "current_type": current_type,
             "ticket_counts": ticket_counts,
             "can_delete": request.user.has_perm(
@@ -432,6 +446,36 @@ def circuit_delete(request, circuit_type, pk):
         "circuits_profiling/circuit_confirm_delete.html",
         {"circuit": circuit, "circuit_type": circuit_type},
     )
+
+
+@login_required
+@require_POST
+def circuit_toggle_status(request, circuit_type, pk):
+    """Set a circuit active/inactive from the main list, then return to the same page."""
+    registry = _get_registry_or_404(circuit_type)
+    circuit = get_object_or_404(registry["model"], pk=pk)
+
+    new_status = request.POST.get("status", "")
+    if new_status not in dict(STATUS_CHOICES):
+        messages.error(request, "Invalid status.")
+    elif circuit.status != new_status:
+        circuit.status = new_status
+        circuit.save(update_fields=["status"])
+        messages.success(
+            request,
+            f"{circuit.company_name} ({circuit.circuit_id}) is now "
+            f"{circuit.get_status_display().lower()}.",
+        )
+
+    # Go back to the exact list page (filters + page number) the user came from
+    next_url = request.POST.get("next", "")
+    if not url_has_allowed_host_and_scheme(
+        next_url,
+        allowed_hosts={request.get_host()},
+        require_https=request.is_secure(),
+    ):
+        next_url = _mainpage_url(circuit_type)
+    return redirect(next_url)
 
 
 @login_required

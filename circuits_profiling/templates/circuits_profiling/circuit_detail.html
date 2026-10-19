@@ -32,11 +32,14 @@
             <p class="cd-sub">Activated <span data-bind="activation_date">{{ circuit.activation_date|date:"M d, Y" }}</span></p>
         </div>
         <div class="cd-hero-actions">
+            {% comment %}
+            Delete is disabled for now. To bring it back, restore this block:
             {% if can_delete %}
             <a href="{% url 'circuits_profiling:circuit_delete' circuit_type circuit.pk %}" class="btn btn-outline-danger btn-sm">
                 <i class="bi bi-trash"></i> Delete
             </a>
             {% endif %}
+            {% endcomment %}
         </div>
     </header>
 
@@ -272,8 +275,7 @@
         <aside class="cd-col">
             <section class="cd-card cd-related-card">
                 <div class="cd-card-head">
-                    <h5><i class="bi bi-link-45deg"></i> Related Circuits</h5>
-                    <span class="cd-card-hint">{{ opposite_label }} only</span>
+                    <h5><i class="bi bi-link-45deg"></i> Related {{opposite_label}} Circuit/s</h5>
                 </div>
 
                 <div class="cd-list" id="relatedLinkList">

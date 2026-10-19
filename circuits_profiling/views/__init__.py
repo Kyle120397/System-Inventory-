@@ -9,6 +9,7 @@ from .circuits import (
     related_circuit_search,
     circuit_related_link_delete,
     circuit_delete,
+    circuit_toggle_status,
     corporate_circuit_id_generate,
     circuit_tickets_json,
 )
@@ -29,6 +30,7 @@ __all__ = [
     "related_circuit_search",
     "circuit_related_link_delete",
     "circuit_delete",
+    "circuit_toggle_status",
     "corporate_circuit_id_generate",
     "circuit_attachment_upload",
     "circuit_attachment_delete",

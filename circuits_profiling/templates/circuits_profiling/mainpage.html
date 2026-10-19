@@ -51,11 +51,22 @@
                 <input type="text" name="search" class="form-control" placeholder="Search by Company Name or Circuit ID..." value="{{ search_query }}">
             </div>
 
-            <div class="col-md-3">
+            <div class="col-md-2">
                 <select name="local" class="form-select">
                     <option value="">All Locals</option>
                     {% for value, label in locals %}
                         <option value="{{ value }}" {% if selected_local == value %}selected{% endif %}>
+                            {{ label }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="col-md-2">
+                <select name="status" class="form-select">
+                    <option value="">All Statuses</option>
+                    {% for value, label in status_choices %}
+                        <option value="{{ value }}" {% if selected_status == value %}selected{% endif %}>
                             {{ label }}
                         </option>
                     {% endfor %}
@@ -120,7 +131,21 @@
                         <td class="text-end">
                             <a href="{% url 'circuits_profiling:circuit_detail' current_type circuit.pk %}" class="btn btn-sm btn-primary"><i class="bi bi-eye"></i> View</a>
                             <a href="{% url 'circuits_profiling:circuit_update' current_type circuit.pk %}" class="btn btn-sm btn-outline-primary">Edit</a>
+                            {% comment %}
+                            Delete is disabled for now. To bring it back, restore this line:
                             <a href="{% url 'circuits_profiling:circuit_delete' current_type circuit.pk %}" class="btn btn-sm btn-outline-danger">Delete</a>
+                            {% endcomment %}
+                            <form method="POST" action="{% url 'circuits_profiling:circuit_toggle_status' current_type circuit.pk %}" class="d-inline">
+                                {% csrf_token %}
+                                <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                                {% if circuit.status == 'active' %}
+                                    <input type="hidden" name="status" value="inactive">
+                                    <button type="submit" class="btn btn-sm btn-outline-secondary"><i class="bi bi-pause-circle"></i> Inactive</button>
+                                {% else %}
+                                    <input type="hidden" name="status" value="active">
+                                    <button type="submit" class="btn btn-sm btn-outline-success"><i class="bi bi-play-circle"></i> Active</button>
+                                {% endif %}
+                            </form>
                         </td>
                     </tr>
                     {% empty %}
@@ -137,7 +162,7 @@
         {% if page_obj.has_other_pages %}
         <div class="custom-pagination">
             {% if page_obj.has_previous %}
-                <a href="?type={{ current_type }}&search={{ search_query }}&local={{ selected_local }}&page={{ page_obj.previous_page_number }}" class="page-btn">
+                <a href="?{{ base_query }}&page={{ page_obj.previous_page_number }}" class="page-btn">
                     <i class="bi bi-chevron-left"></i>
                 </a>
             {% else %}
@@ -150,12 +175,12 @@
                 {% elif page_num == '…' %}
                     <span class="page-btn disabled">…</span>
                 {% else %}
-                    <a href="?type={{ current_type }}&search={{ search_query }}&local={{ selected_local }}&page={{ page_num }}" class="page-btn">{{ page_num }}</a>
+                    <a href="?{{ base_query }}&page={{ page_num }}" class="page-btn">{{ page_num }}</a>
                 {% endif %}
             {% endfor %}
 
             {% if page_obj.has_next %}
-                <a href="?type={{ current_type }}&search={{ search_query }}&local={{ selected_local }}&page={{ page_obj.next_page_number }}" class="page-btn">
+                <a href="?{{ base_query }}&page={{ page_obj.next_page_number }}" class="page-btn">
                     <i class="bi bi-chevron-right"></i>
                 </a>
             {% else %}
