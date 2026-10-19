@@ -111,7 +111,6 @@ def _related_links_for_circuit(circuit):
     if not links:
         return []
 
-    # Figure out which side is the "other" circuit, without loading GFKs
     other_ids = {corporate_ct: set(), transport_ct: set()}
     for link in links:
         if (link.source_content_type_id == content_type.pk
@@ -122,7 +121,6 @@ def _related_links_for_circuit(circuit):
         if other_ct_id in (corporate_ct.pk, transport_ct.pk):
             other_ids[ContentType.objects.get_for_id(other_ct_id)].add(other_obj_id)
 
-    # Bulk-fetch each side in a single query per type
     fetched = {}
     if other_ids[corporate_ct]:
         for obj in CorporateCircuit.objects.filter(pk__in=other_ids[corporate_ct]):
@@ -171,13 +169,15 @@ def _mainpage_url(circuit_type):
         f"{reverse('circuits_profiling:mainpage')}?{urlencode({'type': circuit_type})}"
     )
 
-
 def _ticket_paginator_for_circuit(circuit, page_number):
-    """Return a paginated queryset of tickets for a circuit."""
     content_type = ContentType.objects.get_for_model(circuit)
-    tickets = CircuitTicket.objects.filter(
-        content_type=content_type, object_id=circuit.pk
-    ).select_related("created_by", "closed_by")
+    tickets = (
+        CircuitTicket.objects.filter(
+            content_type=content_type, object_id=circuit.pk
+        )
+        .select_related("created_by", "closed_by")
+        .prefetch_related("attachments")         
+    )
     paginator = Paginator(tickets, TICKETS_PER_PAGE)
     return paginator.get_page(page_number)
 
