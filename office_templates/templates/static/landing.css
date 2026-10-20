@@ -1,0 +1,110 @@
+/* Base Dark Theme */
+body {
+    background-color: #1a202c;
+    color: #e2e8f0;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    margin: 0;
+    padding: 20px;
+}
+
+.dashboard-container {
+    max-width: 1000px;
+    margin: 0 auto;
+}
+
+/* Header */
+.header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 30px;
+    padding-bottom: 15px;
+    border-bottom: 1px solid #2d3748;
+}
+.header h1 { margin: 0; font-size: 1.8rem; color: #fff; }
+
+/* Cards */
+.card {
+    background-color: #2d3748;
+    border-radius: 8px;
+    padding: 24px;
+    margin-bottom: 24px;
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.3);
+    border: 1px solid #4a5568;
+}
+.card h2, .card h3 { margin-top: 0; color: #fff; }
+
+/* Form Elements */
+.form-control {
+    width: 100%;
+    padding: 10px 15px;
+    background-color: #1a202c;
+    border: 1px solid #4a5568;
+    border-radius: 6px;
+    color: #fff;
+    margin-bottom: 15px;
+    box-sizing: border-box;
+}
+.form-control:focus { outline: none; border-color: #4299e1; }
+
+/* Drop Zone */
+.drop-zone {
+    border: 2px dashed #4a5568;
+    border-radius: 8px;
+    padding: 40px 20px;
+    text-align: center;
+    position: relative;
+    cursor: pointer;
+    background-color: #1a202c;
+    transition: all 0.2s;
+    margin-bottom: 15px;
+}
+.drop-zone:hover, .drop-zone.dragover {
+    border-color: #4299e1;
+    background-color: #2a4365;
+}
+.file-input {
+    position: absolute; inset: 0; opacity: 0; cursor: pointer;
+}
+.file-name { margin-top: 10px; font-weight: bold; color: #63b3ed; }
+
+/* Buttons */
+.btn {
+    padding: 10px 20px;
+    border: none;
+    border-radius: 6px;
+    font-weight: 600;
+    cursor: pointer;
+    text-decoration: none;
+    display: inline-block;
+    transition: background 0.2s;
+    text-align: center;
+}
+.btn-primary {
+    background-color: #3182ce; color: white;
+}
+.btn-primary:hover { background-color: #2b6cb0; }
+.btn-sm { padding: 6px 12px; font-size: 0.85rem; border-radius: 4px; }
+.btn-download { background-color: #4a5568; color: white; margin-right: 5px; }
+.btn-download:hover { background-color: #718096; }
+.btn-danger { background-color: #e53e3e; color: white; }
+.btn-danger:hover { background-color: #c53030; }
+
+/* Tables */
+.table-custom { width: 100%; border-collapse: collapse; margin-top: 15px; }
+.table-custom th, .table-custom td {
+    padding: 12px; text-align: left; border-bottom: 1px solid #4a5568;
+}
+.table-custom th { background-color: #1a202c; color: #a0aec0; font-size: 0.85rem; text-transform: uppercase; }
+
+/* Badges */
+.badge { padding: 4px 8px; border-radius: 4px; font-size: 11px; font-weight: bold; color: white; }
+.badge-excel { background-color: #38a169; }
+.badge-word { background-color: #3182ce; }
+.badge-pdf { background-color: #e53e3e; }
+.badge-other { background-color: #718096; }
+
+/* Alerts */
+.alert { padding: 15px; margin-bottom: 20px; border-radius: 6px; font-weight: bold; }
+.alert-success { background-color: #22543d; color: #c6f6d5; border: 1px solid #2f855a; }
+.alert-error { background-color: #742a2a; color: #fed7d7; border: 1px solid #9b2c2c; }
