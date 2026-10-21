@@ -8,4 +8,5 @@ urlpatterns = [
     path("circuits/", include("circuits_profiling.urls")),
     path("schedule/", include("technical_schedule.urls")),
     path("inventory/", include("inventory.urls")),
+    path("templates/", include("office_templates.urls")), 
 ]

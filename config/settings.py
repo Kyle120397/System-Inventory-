@@ -57,6 +57,7 @@ INSTALLED_APPS = [
     "technical_schedule",
     "inventory",
     "dbfiles",
+    "office_templates",
 ]
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",

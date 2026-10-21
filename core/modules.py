@@ -36,6 +36,16 @@ MODULES = {
         "read": ("corporatecircuit", "transportcircuit", "circuitticket", "circuitattachment", "circuitticketattachment", "circuitrelatedlink"),
         "write": ("corporatecircuit", "transportcircuit", "circuitticket", "circuitattachment", "circuitticketattachment", "circuitrelatedlink"),
     },
+    "office_templates": {
+        "app": "office_templates", 
+        "label": "Office Templates", 
+        "route": "office_templates:template_list", 
+        "icon": "bi-file-earmark-text", 
+        "entry": "Open templates", 
+        "description": "Manage and distribute standard Excel, Word, and PDF templates",
+        "read": ("officetemplate",), 
+        "write": ("officetemplate",),
+    },
 }
 
 
@@ -80,7 +90,7 @@ def module_cards(user, portal_name):
 
 def standard_roles():
     """CRUD groups use existing model permissions; audit-edit rights are excluded."""
-    names = {"records": "Records", "schedule": "Schedule", "inventory": "Inventory", "circuits": "Circuits"}
+    names = {"records": "Records", "schedule": "Schedule", "inventory": "Inventory", "circuits": "Circuits", "office_templates": "Office Templates"}
     for key, module in MODULES.items():
         read = set(module_permissions(key))
         for level, actions in (("Viewer", ()), ("Editor", ("add", "change")), ("Manager", ("add", "change", "delete"))):

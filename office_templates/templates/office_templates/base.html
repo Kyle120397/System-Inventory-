@@ -1,31 +1,31 @@
+{% extends "core/base_app.html" %}
 {% load static %}
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{% block title %}Office Templates{% endblock %}</title>
-    <link rel="stylesheet" href="{% static 'office_templates/css/landing.css' %}">
-</head>
-<body>
-    <div class="dashboard-container">
-        <div class="header">
-            <h1>{% block header %}Office Templates Module{% endblock %}</h1>
-            <div>
-                <a href="{% url 'office_templates:landing' %}" class="btn btn-sm btn-download">Home</a>
+
+{% block title %}Office Templates | {{ portal_name }}{% endblock %}
+{% block sidebar_title %}Office Templates{% endblock %}
+
+{% block sidebar_nav %}
+    <a href="{% url 'office_templates:template_list' %}" 
+       class="sidebar-link {% if request.resolver_match.url_name == 'template_list' %}active{% endif %}">
+        <i class="bi bi-folder sidebar-icon" aria-hidden="true"></i>
+        <span class="sidebar-label">All Templates</span>
+    </a>
+    <a href="{% url 'office_templates:template_create' %}" 
+       class="sidebar-link {% if request.resolver_match.url_name == 'template_create' %}active{% endif %}">
+        <i class="bi bi-cloud-upload sidebar-icon" aria-hidden="true"></i>
+        <span class="sidebar-label">Upload Template</span>
+    </a>
+{% endblock %}
+
+{% block content %}
+    {% if messages %}
+        {% for message in messages %}
+            <div class="alert alert-{% if message.tags == 'error' %}danger{% else %}success{% endif %} alert-dismissible fade show">
+                {{ message }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
             </div>
-        </div>
+        {% endfor %}
+    {% endif %}
 
-        {% if messages %}
-            {% for message in messages %}
-                <div class="alert alert-{% if message.tags == 'error' %}error{% else %}success{% endif %}">
-                    {{ message }}
-                </div>
-            {% endfor %}
-        {% endif %}
-
-        {% block content %}{% endblock %}
-    </div>
-    {% block extra_js %}{% endblock %}
-</body>
-</html>
+    {% block template_content %}{% endblock %}
+{% endblock %}

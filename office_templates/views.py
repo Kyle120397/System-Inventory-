@@ -2,16 +2,20 @@ import os
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib import messages
 from django.http import FileResponse
+from django.contrib.auth.decorators import login_required
 from .forms import OfficeTemplateForm
 from .models import OfficeTemplate
 
+@login_required
 def landing(request):
     return render(request, 'office_templates/landing.html')
 
+@login_required
 def template_list(request):
     templates = OfficeTemplate.objects.all()
     return render(request, 'office_templates/template_list.html', {'templates': templates})
 
+@login_required
 def template_create(request):
     if request.method == 'POST':
         form = OfficeTemplateForm(request.POST, request.FILES)
@@ -24,10 +28,12 @@ def template_create(request):
 
     return render(request, 'office_templates/template_form.html', {'form': form})
 
+@login_required
 def download_template(request, pk):
     obj = get_object_or_404(OfficeTemplate, pk=pk)
     return FileResponse(obj.file.open('rb'), as_attachment=True, filename=os.path.basename(obj.file.name))
 
+@login_required
 def delete_template(request, pk):
     obj = get_object_or_404(OfficeTemplate, pk=pk)
     if request.method == 'POST':
