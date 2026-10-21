@@ -1,0 +1,39 @@
+import os
+from django.shortcuts import render, redirect, get_object_or_404
+from django.contrib import messages
+from django.http import FileResponse
+from .forms import OfficeTemplateForm
+from .models import OfficeTemplate
+
+def landing(request):
+    return render(request, 'office_templates/landing.html')
+
+def template_list(request):
+    templates = OfficeTemplate.objects.all()
+    return render(request, 'office_templates/template_list.html', {'templates': templates})
+
+def template_create(request):
+    if request.method == 'POST':
+        form = OfficeTemplateForm(request.POST, request.FILES)
+        if form.is_valid():
+            instance = form.save()
+            messages.success(request, f"File '{instance.title or instance.file.name}' uploaded successfully!")
+            return redirect('office_templates:template_list')
+    else:
+        form = OfficeTemplateForm()
+
+    return render(request, 'office_templates/template_form.html', {'form': form})
+
+def download_template(request, pk):
+    obj = get_object_or_404(OfficeTemplate, pk=pk)
+    return FileResponse(obj.file.open('rb'), as_attachment=True, filename=os.path.basename(obj.file.name))
+
+def delete_template(request, pk):
+    obj = get_object_or_404(OfficeTemplate, pk=pk)
+    if request.method == 'POST':
+        obj.file.delete(save=False)
+        obj.delete()
+        messages.success(request, "Template deleted successfully.")
+        return redirect('office_templates:template_list')
+    
+    return render(request, 'office_templates/template_confirm_delete.html', {'object': obj})

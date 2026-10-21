@@ -1,0 +1,12 @@
+{% extends "office_templates/base.html" %}
+
+{% block content %}
+<div class="card" style="text-align: center; padding: 50px;">
+    <h2 style="font-size: 2rem; margin-bottom: 20px;">📁 Office Templates Module</h2>
+    <p style="color: #a0aec0; margin-bottom: 30px;">Manage and distribute standard Excel, Word, and PDF templates across the LAN network.</p>
+    
+    <a href="{% url 'office_templates:template_list' %}" class="btn btn-primary" style="padding: 15px 40px; font-size: 1.1rem;">
+        Enter Templates Dashboard →
+    </a>
+</div>
+{% endblock %}

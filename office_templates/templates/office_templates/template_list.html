@@ -1,0 +1,42 @@
+{% extends "office_templates/base.html" %}
+
+{% block header %}Uploaded Templates{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+        <h3 style="margin: 0;">📂 Available Templates</h3>
+        <a href="{% url 'office_templates:template_create' %}" class="btn btn-primary">+ Upload New</a>
+    </div>
+
+    {% if templates %}
+        <table class="table-custom">
+            <thead>
+                <tr>
+                    <th>Title</th>
+                    <th>Type</th>
+                    <th>Size</th>
+                    <th>Date Uploaded</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for t in templates %}
+                <tr>
+                    <td>{{ t.title|default:"—" }}</td>
+                    <td><span class="badge badge-{{ t.file_type }}">{{ t.file_type|upper }}</span></td>
+                    <td>{{ t.size|filesizeformat }}</td>
+                    <td>{{ t.uploaded_at|date:"Y-m-d H:i" }}</td>
+                    <td>
+                        <a href="{% url 'office_templates:download_template' t.pk %}" class="btn btn-sm btn-download">⬇ Download</a>
+                        <a href="{% url 'office_templates:delete_template' t.pk %}" class="btn btn-sm btn-danger">🗑 Delete</a>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    {% else %}
+        <p style="text-align: center; color: #a0aec0;">No templates uploaded yet.</p>
+    {% endif %}
+</div>
+{% endblock %}

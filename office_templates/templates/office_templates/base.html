@@ -1,0 +1,31 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Office Templates{% endblock %}</title>
+    <link rel="stylesheet" href="{% static 'office_templates/css/landing.css' %}">
+</head>
+<body>
+    <div class="dashboard-container">
+        <div class="header">
+            <h1>{% block header %}Office Templates Module{% endblock %}</h1>
+            <div>
+                <a href="{% url 'office_templates:landing' %}" class="btn btn-sm btn-download">Home</a>
+            </div>
+        </div>
+
+        {% if messages %}
+            {% for message in messages %}
+                <div class="alert alert-{% if message.tags == 'error' %}error{% else %}success{% endif %}">
+                    {{ message }}
+                </div>
+            {% endfor %}
+        {% endif %}
+
+        {% block content %}{% endblock %}
+    </div>
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

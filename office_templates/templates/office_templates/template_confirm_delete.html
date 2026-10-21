@@ -1,0 +1,15 @@
+{% extends "office_templates/base.html" %}
+
+{% block content %}
+<div class="card" style="max-width: 500px; margin: 0 auto; text-align: center;">
+    <h3 style="color: #fc8181;">⚠️ Confirm Deletion</h3>
+    <p>Are you sure you want to delete the template <strong>"{{ object.title|default:object.file.name }}"</strong>?</p>
+    <p style="color: #a0aec0; font-size: 0.9rem; margin-bottom: 20px;">This action cannot be undone.</p>
+    
+    <form method="post">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-danger" style="padding: 10px 30px;">Yes, Delete</button>
+        <a href="{% url 'office_templates:template_list' %}" class="btn btn-download" style="padding: 10px 30px;">Cancel</a>
+    </form>
+</div>
+{% endblock %}

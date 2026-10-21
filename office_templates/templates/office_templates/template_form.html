@@ -1,0 +1,62 @@
+{% extends "office_templates/base.html" %}
+
+{% block header %}Upload Template{% endblock %}
+
+{% block content %}
+<div class="card" style="max-width: 600px; margin: 0 auto;">
+    <h3>📤 Upload New File</h3>
+    <form method="post" enctype="multipart/form-data">
+        {% csrf_token %}
+        
+        <label>File Title (Optional)</label>
+        {{ form.title }}
+        
+        <div class="drop-zone" id="dropZone">
+            <span>Drag & drop your file here or click to browse</span>
+            {{ form.file }}
+            <div id="fileName" class="file-name"></div>
+        </div>
+
+        {% if form.file.errors %}
+            <div style="color: #fc8181; margin-bottom: 15px;">{{ form.file.errors }}</div>
+        {% endif %}
+
+        <div style="display: flex; gap: 10px; margin-top: 20px;">
+            <button type="submit" class="btn btn-primary" style="flex: 1;">Upload File</button>
+            <a href="{% url 'office_templates:template_list' %}" class="btn btn-download" style="flex: 1;">Cancel</a>
+        </div>
+    </form>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    const dropZone = document.getElementById('dropZone');
+    const fileInput = dropZone.querySelector('input[type="file"]');
+    const fileName = document.getElementById('fileName');
+
+    dropZone.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        dropZone.classList.add('dragover');
+    });
+
+    dropZone.addEventListener('dragleave', () => {
+        dropZone.classList.remove('dragover');
+    });
+
+    dropZone.addEventListener('drop', (e) => {
+        e.preventDefault();
+        dropZone.classList.remove('dragover');
+        if (e.dataTransfer.files.length) {
+            fileInput.files = e.dataTransfer.files;
+            fileName.textContent = '📎 ' + e.dataTransfer.files[0].name;
+        }
+    });
+
+    fileInput.addEventListener('change', () => {
+        if (fileInput.files.length) {
+            fileName.textContent = '📎 ' + fileInput.files[0].name;
+        }
+    });
+</script>
+{% endblock %}
