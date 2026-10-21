@@ -38,3 +38,10 @@
     [data-module="circuits"] .ticket-attachment-item { gap: 10px; align-items: flex-start !important; }
     [data-module="circuits"] .ticket-attachment-item a { min-width: 0; overflow-wrap: anywhere; }
 }
+
+.custom-map-pin {
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    overflow: visible !important;
+}
