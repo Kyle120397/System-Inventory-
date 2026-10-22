@@ -40,8 +40,8 @@
 }
 
 .custom-map-pin {
-    display: flex;
-    align-items: flex-end;
-    justify-content: center;
+    display: flex !important;
+    align-items: flex-end !important;
+    justify-content: center !important;
     overflow: visible !important;
 }
