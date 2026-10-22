@@ -3,6 +3,8 @@ from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib import messages
 from django.http import FileResponse
 from django.contrib.auth.decorators import login_required
+from django.views.decorators.http import require_http_methods, require_safe
+from core.permissions import require_model_permission
 from .forms import OfficeTemplateForm
 from .models import OfficeTemplate
 
@@ -16,7 +18,9 @@ def template_list(request):
     return render(request, 'office_templates/template_list.html', {'templates': templates})
 
 @login_required
+@require_http_methods(["GET", "POST"])
 def template_create(request):
+    require_model_permission(request, "add", OfficeTemplate)
     if request.method == 'POST':
         form = OfficeTemplateForm(request.POST, request.FILES)
         if form.is_valid():
@@ -29,12 +33,15 @@ def template_create(request):
     return render(request, 'office_templates/template_form.html', {'form': form})
 
 @login_required
+@require_safe
 def download_template(request, pk):
     obj = get_object_or_404(OfficeTemplate, pk=pk)
     return FileResponse(obj.file.open('rb'), as_attachment=True, filename=os.path.basename(obj.file.name))
 
 @login_required
+@require_http_methods(["GET", "POST"])
 def delete_template(request, pk):
+    require_model_permission(request, "delete", OfficeTemplate)
     obj = get_object_or_404(OfficeTemplate, pk=pk)
     if request.method == 'POST':
         obj.file.delete(save=False)

@@ -2,31 +2,35 @@
 
 {% block header %}Upload Template{% endblock %}
 
-{% block content %}
-<div class="card" style="max-width: 600px; margin: 0 auto;">
-    <h3>📤 Upload New File</h3>
+{% block template_content %}
+<section class="card office-template-form">
+    <h2>Upload template</h2>
     <form method="post" enctype="multipart/form-data">
         {% csrf_token %}
         
-        <label>File Title (Optional)</label>
+        {{ form.non_field_errors }}
+        <label class="form-label" for="{{ form.title.id_for_label }}">File title (optional)</label>
         {{ form.title }}
+        {% if form.title.errors %}<div class="text-danger small mt-1">{{ form.title.errors }}</div>{% endif %}
         
-        <div class="drop-zone" id="dropZone">
-            <span>Drag & drop your file here or click to browse</span>
+        <label class="office-template-drop-zone mt-4" id="dropZone" for="{{ form.file.id_for_label }}">
+            <i class="bi bi-cloud-upload" aria-hidden="true"></i>
+            <span>Choose a file or drop it here</span>
             {{ form.file }}
-            <div id="fileName" class="file-name"></div>
-        </div>
+        </label>
+        <div id="fileName" class="office-template-file-name" role="status"></div>
+        <p class="form-text">Excel, Word or PDF. Maximum 50 MB.</p>
 
         {% if form.file.errors %}
-            <div style="color: #fc8181; margin-bottom: 15px;">{{ form.file.errors }}</div>
+            <div class="text-danger small mb-3" role="alert">{{ form.file.errors }}</div>
         {% endif %}
 
-        <div style="display: flex; gap: 10px; margin-top: 20px;">
-            <button type="submit" class="btn btn-primary" style="flex: 1;">Upload File</button>
-            <a href="{% url 'office_templates:template_list' %}" class="btn btn-download" style="flex: 1;">Cancel</a>
+        <div class="office-template-actions">
+            <button type="submit" class="btn btn-primary">Upload File</button>
+            <a href="{% url 'office_templates:template_list' %}" class="btn btn-outline-secondary">Cancel</a>
         </div>
     </form>
-</div>
+</section>
 {% endblock %}
 
 {% block extra_js %}

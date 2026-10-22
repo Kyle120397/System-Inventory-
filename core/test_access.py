@@ -112,8 +112,8 @@ class ModuleAccessTests(TestCase):
 
     def test_superuser_keeps_all_modules_without_new_groups(self):
         self.web.force_login(self.admin)
-        self.assertContains(self.web.get("/"), 'class="selector-card"', count=4)
-        for route in ("/records/", "/schedule/", "/inventory/", "/circuits/"):
+        self.assertContains(self.web.get("/"), 'class="selector-card"', count=5)
+        for route in ("/records/", "/schedule/", "/inventory/", "/circuits/", "/templates/list/"):
             self.assertEqual(self.web.get(route).status_code, 200)
 
     def test_groups_are_additive_and_staff_flag_does_not_grant_module_access(self):
@@ -132,7 +132,7 @@ class ModuleAccessTests(TestCase):
         group.permissions.add(extra)
         memberships = set(self.viewers["Circuits"].groups.values_list("pk", flat=True))
         call_command("setup_module_roles", legacy=True, stdout=StringIO())
-        self.assertEqual(Group.objects.count(), 12)
+        self.assertEqual(Group.objects.count(), 15)
         self.assertTrue(group.permissions.filter(pk=extra.pk).exists())
         self.assertEqual(set(self.viewers["Circuits"].groups.values_list("pk", flat=True)), memberships)
 

@@ -1,10 +1,8 @@
-<a href="{% url 'office_templates:template_list' %}"
-       class="sidebar-link {% if request.resolver_match.url_name == 'template_list' %}active{% endif %}">
-    <i class="bi bi-folder sidebar-icon" aria-hidden="true"></i>
-    <span class="sidebar-label">All Templates</span>
+<a href="{% url 'office_templates:template_list' %}" class="sidebar-link{% if request.resolver_match.url_name == 'template_list' or request.resolver_match.url_name == 'landing' %} active{% endif %}" title="All Templates">
+    <i class="bi bi-folder sidebar-icon" aria-hidden="true"></i><span class="sidebar-label">All Templates</span>
 </a>
-<a href="{% url 'office_templates:template_create' %}"
-   class="sidebar-link {% if request.resolver_match.url_name == 'template_create' %}active{% endif %}">
-    <i class="bi bi-cloud-upload sidebar-icon" aria-hidden="true"></i>
-    <span class="sidebar-label">Upload Template</span>
+{% if perms.office_templates.add_officetemplate %}
+<a href="{% url 'office_templates:template_create' %}" class="sidebar-link{% if request.resolver_match.url_name == 'template_create' %} active{% endif %}" title="Upload Template">
+    <i class="bi bi-cloud-upload sidebar-icon" aria-hidden="true"></i><span class="sidebar-label">Upload Template</span>
 </a>
+{% endif %}

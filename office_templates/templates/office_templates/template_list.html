@@ -1,42 +1,36 @@
 {% extends "office_templates/base.html" %}
-
-{% block header %}Uploaded Templates{% endblock %}
-
-{% block content %}
-<div class="card">
-    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
-        <h3 style="margin: 0;">📂 Available Templates</h3>
-        <a href="{% url 'office_templates:template_create' %}" class="btn btn-primary">+ Upload New</a>
+{% block template_content %}
+<header class="workspace-heading list-page-heading">
+    <h2>Office Templates</h2>
+    <p class="text-muted">Download the team's standard documents and forms.</p>
+</header>
+<section class="card data-list-card">
+    <div class="card-body">
+        <div class="list-toolbar">
+            <div><h3 class="list-section-title">Available templates</h3><p class="list-section-caption">{{ templates|length }} file{{ templates|length|pluralize }}</p></div>
+            {% if perms.office_templates.add_officetemplate %}<a href="{% url 'office_templates:template_create' %}" class="btn btn-primary"><i class="bi bi-cloud-upload me-1" aria-hidden="true"></i> Upload template</a>{% endif %}
+        </div>
+        {% if templates %}
+        <div class="table-responsive data-table-scroll" tabindex="0" role="region" aria-label="Office templates table">
+            <table class="table data-table office-template-table">
+                <thead><tr><th scope="col">Title</th><th scope="col">Type</th><th scope="col">Size</th><th scope="col">Uploaded</th><th scope="col" class="text-end">Actions</th></tr></thead>
+                <tbody>
+                    {% for t in templates %}
+                    <tr>
+                        <td class="cell-name">{{ t.title|default:t.file.name }}</td>
+                        <td class="cell-status"><span class="badge bg-secondary">{{ t.get_file_type_display }}</span></td>
+                        <td class="cell-date">{{ t.size|filesizeformat }}</td>
+                        <td class="cell-date">{{ t.uploaded_at|date:"M d, Y H:i" }}</td>
+                        <td class="cell-actions text-end"><div class="list-row-actions">
+                            <a href="{% url 'office_templates:download_template' t.pk %}" class="btn list-secondary-action"><i class="bi bi-download" aria-hidden="true"></i> Download</a>
+                            {% if perms.office_templates.delete_officetemplate %}<a href="{% url 'office_templates:delete_template' t.pk %}" class="btn list-icon-button" title="Delete template" aria-label="Delete {{ t.title|default:'template' }}"><i class="bi bi-trash" aria-hidden="true"></i></a>{% endif %}
+                        </div></td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}<p class="text-muted text-center py-4 mb-0">No templates uploaded yet.</p>{% endif %}
     </div>
-
-    {% if templates %}
-        <table class="table-custom">
-            <thead>
-                <tr>
-                    <th>Title</th>
-                    <th>Type</th>
-                    <th>Size</th>
-                    <th>Date Uploaded</th>
-                    <th>Actions</th>
-                </tr>
-            </thead>
-            <tbody>
-                {% for t in templates %}
-                <tr>
-                    <td>{{ t.title|default:"—" }}</td>
-                    <td><span class="badge badge-{{ t.file_type }}">{{ t.file_type|upper }}</span></td>
-                    <td>{{ t.size|filesizeformat }}</td>
-                    <td>{{ t.uploaded_at|date:"Y-m-d H:i" }}</td>
-                    <td>
-                        <a href="{% url 'office_templates:download_template' t.pk %}" class="btn btn-sm btn-download">⬇ Download</a>
-                        <a href="{% url 'office_templates:delete_template' t.pk %}" class="btn btn-sm btn-danger">🗑 Delete</a>
-                    </td>
-                </tr>
-                {% endfor %}
-            </tbody>
-        </table>
-    {% else %}
-        <p style="text-align: center; color: #a0aec0;">No templates uploaded yet.</p>
-    {% endif %}
-</div>
+</section>
 {% endblock %}

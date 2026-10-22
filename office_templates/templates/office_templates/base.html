@@ -2,7 +2,10 @@
 {% load static %}
 
 {% block title %}Office Templates | {{ portal_name }}{% endblock %}
+{% block app_module %}office_templates{% endblock %}
+{% block content_class %}office-templates{% endblock %}
 {% block sidebar_title %}Office Templates{% endblock %}
+{% block module_css %}<link rel="stylesheet" href="{% static 'office_templates/css/templates.css' %}">{% endblock %}
 
 {% block sidebar_nav %}{% include "office_templates/_sidebar_nav.html" %}{% endblock %}
 
@@ -11,7 +14,7 @@
         {% for message in messages %}
             <div class="alert alert-{% if message.tags == 'error' %}danger{% else %}success{% endif %} alert-dismissible fade show">
                 {{ message }}
-                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Dismiss"></button>
             </div>
         {% endfor %}
     {% endif %}

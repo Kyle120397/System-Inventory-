@@ -2,6 +2,7 @@
 
 from django import template
 from django.template.loader import render_to_string
+from django.utils.safestring import mark_safe
 
 register = template.Library()
 
@@ -25,10 +26,8 @@ def render_module_sidebar(context):
     template_name = _MODULE_SIDEBAR_TEMPLATES.get(origin_app)
     if not template_name:
         return {"module_links": "", "module_label": context.get("origin_label") or ""}
-    try:
-        module_links = render_to_string(template_name, context.flatten())
-    except Exception:
-        module_links = ""
+    # Only known local templates are rendered; their variables are autoescaped.
+    module_links = mark_safe(render_to_string(template_name, context.flatten()))
     return {
         "module_links": module_links,
         "module_label": context.get("origin_label") or "",

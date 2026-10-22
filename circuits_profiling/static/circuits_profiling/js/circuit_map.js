@@ -1,37 +1,13 @@
 document.addEventListener("DOMContentLoaded", function () {
     "use strict";
-    
-    if (window.L) {
-        var _pinSvg = '<svg xmlns="http://www.w3.org/2000/svg" width="32" height="42" viewBox="0 0 32 42">' +
-            '<path d="M16 0C7.163 0 0 7.163 0 16c0 12 16 26 16 26s16-14 16-26C32 7.163 24.837 0 16 0z" fill="#dc3545"/>' +
-            '<circle cx="16" cy="16" r="6" fill="#ffffff"/></svg>';
-        var _pinUrl = "data:image/svg+xml;charset=UTF-8," + encodeURIComponent(_pinSvg);
 
-        L.Icon.Default.mergeOptions({
-            iconUrl: _pinUrl,
-            iconRetinaUrl: _pinUrl,
-            shadowUrl: _pinUrl,
-            iconSize: [32, 42],
-            iconAnchor: [16, 42],
-            popupAnchor: [0, -42]
-        });
-
-        L.Marker.prototype.options.icon = L.icon({
-            iconUrl: _pinUrl,
-            iconSize: [32, 42],
-            iconAnchor: [16, 42],
-            popupAnchor: [0, -42]
-        });
-    }
+    const mapEl = document.getElementById("map");
+    if (!mapEl || !window.L) return;
 
     L.TileLayer.prototype.options.referrerPolicy = 'strict-origin-when-cross-origin';
 
     var customIcon = L.icon({
-        iconUrl: "data:image/svg+xml;charset=UTF-8," + encodeURIComponent(
-            '<svg xmlns="http://www.w3.org/2000/svg" width="32" height="42" viewBox="0 0 32 42">' +
-            '<path d="M16 0C7.163 0 0 7.163 0 16c0 12 16 26 16 26s16-14 16-26C32 7.163 24.837 0 16 0z" fill="#dc3545"/>' +
-            '<circle cx="16" cy="16" r="6" fill="#ffffff"/></svg>'
-        ),
+        iconUrl: mapEl.dataset.mapPinUrl,
         iconSize: [32, 42],
         iconAnchor: [16, 42],
         popupAnchor: [0, -42]

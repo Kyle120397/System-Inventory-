@@ -17,7 +17,7 @@ html[data-theme="cyber"] {
     --card-hover-shadow: 0 15px 40px rgba(0, 0, 0, .4), 0 0 22px rgba(0, 153, 255, .23);
     --accent: #43b5f5; --accent-hover: #79cdfa;
     --accent-rgb: 67, 181, 245; --accent-contrast: #051a30;
-    --canvas-base: #041123; --canvas-dot: rgba(84, 171, 229, .14);
+    --canvas-base: #041123; --canvas-dot: rgba(84, 171, 229, .20);
     --canvas-glow-a: rgba(0, 112, 220, .15); --canvas-glow-b: rgba(25, 143, 200, .1);
     --canvas-orbit: rgba(77, 173, 237, .13); --dialog-bg: #07182c;
     --feedback-success: #82f9be;

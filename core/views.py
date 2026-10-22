@@ -2,7 +2,7 @@
 
 import mimetypes
 from pathlib import Path
-from urllib.parse import urlencode
+from urllib.parse import parse_qs, urlencode, urlsplit
 
 from django.conf import settings
 from django.contrib import messages
@@ -14,7 +14,7 @@ from django.core.exceptions import PermissionDenied, SuspiciousFileOperation
 from django.core.files.storage import default_storage  # <-- Import this
 from django.http import FileResponse, Http404, JsonResponse
 from django.shortcuts import redirect, render
-from django.urls import reverse
+from django.urls import resolve, reverse
 from django.utils._os import safe_join
 from django.views.decorators.cache import never_cache
 from django.views.decorators.debug import sensitive_post_parameters
@@ -22,6 +22,8 @@ from django.views.decorators.http import require_http_methods, require_POST, req
 
 from .forms import AccountPasswordChangeForm
 from .navigation import settings_return
+from .modules import MODULES, module_for_view
+from .permissions import can_edit_schedule
 
 
 login_view = auth_views.LoginView.as_view(template_name="core/login.html")
@@ -73,18 +75,10 @@ def account_settings(request):
             from .modules import BUSINESS_ROLE_NAMES
             groups = Group.objects.filter(name__in=BUSINESS_ROLE_NAMES).prefetch_related("user_set").order_by("name")
 
-    # Keep the user inside their current module's sidebar while they visit settings.
-    origin_app = None
-    origin_label = None
-    resolver = getattr(request, "resolver_match", None)
-    if resolver:
-        # Use attributes available on ResolverMatch object
-        origin_app = getattr(resolver, "app_namespace", None) or getattr(resolver, "app_name", None)
-        if not origin_app:
-            path = request.path.lstrip("/").split("/")[0]
-            origin_app = path or None
-    if origin_app:
-        origin_label = origin_app.replace("_", " ").title()
+    # The settings URL resolves to core; derive origin only from the validated return URL.
+    origin_key = module_for_view(resolve(urlsplit(return_target["url"]).path).func)
+    origin_app = MODULES[origin_key]["app"] if origin_key else None
+    month_value = parse_qs(urlsplit(return_target["url"]).query).get("month", [""])[0]
     return render(request, "core/settings.html", {
         "section": section,
         "password_form": password_form,
@@ -93,7 +87,9 @@ def account_settings(request):
         "can_view_access": can_view_users or can_view_groups,
         "settings_return": return_target,
         "origin_app": origin_app,
-        "origin_label": origin_label,
+        "origin_label": return_target["label"],
+        "can_edit": can_edit_schedule(request.user),
+        "month_value": month_value,
     })
 
 
