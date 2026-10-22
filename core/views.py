@@ -72,6 +72,19 @@ def account_settings(request):
         if can_view_groups:
             from .modules import BUSINESS_ROLE_NAMES
             groups = Group.objects.filter(name__in=BUSINESS_ROLE_NAMES).prefetch_related("user_set").order_by("name")
+
+    # Keep the user inside their current module's sidebar while they visit settings.
+    origin_app = None
+    origin_label = None
+    resolver = getattr(request, "resolver_match", None)
+    if resolver:
+        # Use attributes available on ResolverMatch object
+        origin_app = getattr(resolver, "app_namespace", None) or getattr(resolver, "app_name", None)
+        if not origin_app:
+            path = request.path.lstrip("/").split("/")[0]
+            origin_app = path or None
+    if origin_app:
+        origin_label = origin_app.replace("_", " ").title()
     return render(request, "core/settings.html", {
         "section": section,
         "password_form": password_form,
@@ -79,6 +92,8 @@ def account_settings(request):
         "groups": groups,
         "can_view_access": can_view_users or can_view_groups,
         "settings_return": return_target,
+        "origin_app": origin_app,
+        "origin_label": origin_label,
     })
 
 

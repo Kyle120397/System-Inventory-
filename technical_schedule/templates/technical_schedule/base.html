@@ -4,26 +4,7 @@
 {% block module_label %}Technical Schedule{% endblock %}
 {% block title %}Technical Schedule{% endblock %}
 {% block sidebar_title %}Technical Schedule{% endblock %}
-{% block sidebar_nav %}<a href="{% url 'technical_schedule:schedule' %}"
-                class="sidebar-link {% if request.resolver_match.url_name == 'schedule' and request.GET.edit != '1' %}active{% endif %}"
-                title="Monthly Schedule"
-                {% if request.resolver_match.url_name == 'schedule' and request.GET.edit != '1' %}aria-current="page"{% endif %}
-            >
-                <i class="bi bi-calendar3-week sidebar-icon"></i>
-                <span class="sidebar-label">Monthly Schedule</span>
-            </a>
-
-            {% if can_edit %}
-            <a
-                href="{% url 'technical_schedule:schedule' %}?month={{ month_value }}&edit=1"
-                class="sidebar-link {% if request.resolver_match.url_name == 'schedule' and request.GET.edit == '1' %}active{% endif %}"
-                title="Edit Schedule"
-                {% if request.resolver_match.url_name == 'schedule' and request.GET.edit == '1' %}aria-current="page"{% endif %}
-            >
-                <i class="bi bi-pencil-square sidebar-icon"></i>
-                <span class="sidebar-label">Edit Schedule</span>
-            </a>
-            {% endif %}{% endblock %}
+{% block sidebar_nav %}{% include "technical_schedule/_sidebar_nav.html" %}{% endblock %}
 {% block module_css %}<link rel="stylesheet" href="{% static 'technical_schedule/css/schedule.css' %}">{% endblock %}
 {% block module_js %}<script src="{% static 'technical_schedule/js/schedule.js' %}"></script>{% endblock %}
 {% block content_class %}schedule-content{% endblock %}

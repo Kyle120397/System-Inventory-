@@ -4,18 +4,7 @@
 {% block title %}Office Templates | {{ portal_name }}{% endblock %}
 {% block sidebar_title %}Office Templates{% endblock %}
 
-{% block sidebar_nav %}
-    <a href="{% url 'office_templates:template_list' %}" 
-       class="sidebar-link {% if request.resolver_match.url_name == 'template_list' %}active{% endif %}">
-        <i class="bi bi-folder sidebar-icon" aria-hidden="true"></i>
-        <span class="sidebar-label">All Templates</span>
-    </a>
-    <a href="{% url 'office_templates:template_create' %}" 
-       class="sidebar-link {% if request.resolver_match.url_name == 'template_create' %}active{% endif %}">
-        <i class="bi bi-cloud-upload sidebar-icon" aria-hidden="true"></i>
-        <span class="sidebar-label">Upload Template</span>
-    </a>
-{% endblock %}
+{% block sidebar_nav %}{% include "office_templates/_sidebar_nav.html" %}{% endblock %}
 
 {% block content %}
     {% if messages %}

@@ -1,0 +1,20 @@
+<a href="{% url 'technical_schedule:schedule' %}"
+                class="sidebar-link {% if request.resolver_match.url_name == 'schedule' and request.GET.edit != '1' %}active{% endif %}"
+                title="Monthly Schedule"
+                {% if request.resolver_match.url_name == 'schedule' and request.GET.edit != '1' %}aria-current="page"{% endif %}
+            >
+                <i class="bi bi-calendar3-week sidebar-icon"></i>
+                <span class="sidebar-label">Monthly Schedule</span>
+            </a>
+
+            {% if can_edit %}
+            <a
+                href="{% url 'technical_schedule:schedule' %}?month={{ month_value|default:'' }}&edit=1"
+                class="sidebar-link {% if request.resolver_match.url_name == 'schedule' and request.GET.edit == '1' %}active{% endif %}"
+                title="Edit Schedule"
+                {% if request.resolver_match.url_name == 'schedule' and request.GET.edit == '1' %}aria-current="page"{% endif %}
+            >
+                <i class="bi bi-pencil-square sidebar-icon"></i>
+                <span class="sidebar-label">Edit Schedule</span>
+            </a>
+            {% endif %}

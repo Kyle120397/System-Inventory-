@@ -4,77 +4,7 @@
 {% block module_label %}Client Records{% endblock %}
 {% block title %}{{ portal_name }}{% endblock %}
 {% block sidebar_title %}{{ portal_name }}{% endblock %}
-{% block sidebar_nav %}<a
-                href="{% url 'dashboard' %}"
-                class="sidebar-link {% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}"
-                title="Dashboard"
-                {% if request.resolver_match.url_name == 'dashboard' %}aria-current="page"{% endif %}
-            >
-                <i class="bi bi-speedometer2 sidebar-icon" aria-hidden="true"></i>
-                <span class="sidebar-label">Dashboard</span>
-            </a>
-
-            <a
-                href="{% url 'request_list' %}"
-                class="sidebar-link {% if request.resolver_match.url_name == 'request_list' or request.resolver_match.url_name == 'request_edit' %}active{% endif %}"
-                title="Requests"
-                {% if request.resolver_match.url_name == 'request_list' or request.resolver_match.url_name == 'request_edit' %}aria-current="page"{% endif %}
-            >
-                <i class="bi bi-clipboard-check sidebar-icon" aria-hidden="true"></i>
-                <span class="sidebar-label">Requests</span>
-            </a>
-
-            <a
-                href="{% url 'activation_list' %}"
-                class="sidebar-link {% if request.resolver_match.url_name == 'activation_list' %}active{% endif %}"
-                title="Activation"
-                {% if request.resolver_match.url_name == 'activation_list' %}aria-current="page"{% endif %}
-            >
-                <i class="bi bi-lightning-charge sidebar-icon" aria-hidden="true"></i>
-                <span class="sidebar-label">Activation</span>
-            </a>
-
-            <a
-                href="{% url 'reactivation_list' %}"
-                class="sidebar-link {% if request.resolver_match.url_name == 'reactivation_list' %}active{% endif %}"
-                title="Reactivation"
-                {% if request.resolver_match.url_name == 'reactivation_list' %}aria-current="page"{% endif %}
-            >
-                <i class="bi bi-arrow-clockwise sidebar-icon" aria-hidden="true"></i>
-                <span class="sidebar-label">Reactivation</span>
-            </a>
-
-            <a
-                href="{% url 'reconnection_list' %}"
-                class="sidebar-link {% if request.resolver_match.url_name == 'reconnection_list' %}active{% endif %}"
-                title="Reconnection"
-                {% if request.resolver_match.url_name == 'reconnection_list' %}aria-current="page"{% endif %}
-            >
-                <i class="bi bi-arrow-repeat sidebar-icon" aria-hidden="true"></i>
-                <span class="sidebar-label">Reconnection</span>
-            </a>
-
-            <a
-                href="{% url 'change_plan_list' %}"
-                class="sidebar-link {% if request.resolver_match.url_name == 'change_plan_list' %}active{% endif %}"
-                title="Change Plan"
-                {% if request.resolver_match.url_name == 'change_plan_list' %}aria-current="page"{% endif %}
-            >
-                <i class="bi bi-sliders sidebar-icon" aria-hidden="true"></i>
-                <span class="sidebar-label">Change Plan</span>
-            </a>
-
-            <a
-                href="{% url 'disconnection_list' %}"
-                class="sidebar-link {% if request.resolver_match.url_name == 'disconnection_list' %}active{% endif %}"
-                title="Disconnections"
-                {% if request.resolver_match.url_name == 'disconnection_list' %}aria-current="page"{% endif %}
-            >
-                <i class="bi bi-power sidebar-icon" aria-hidden="true"></i>
-                <span class="sidebar-label">Disconnections</span>
-            </a>
-
-{% endblock %}
+{% block sidebar_nav %}{% include "records/_sidebar_nav.html" %}{% endblock %}
 {% block module_css %}<link rel="stylesheet" href="{% static 'records/css/requests.css' %}">{% endblock %}
 {% block module_js %}
 {% include 'records/dialogs/_shell.html' %}

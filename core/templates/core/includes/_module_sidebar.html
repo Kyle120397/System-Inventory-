@@ -1,0 +1,9 @@
+{% if module_links %}
+    <div class="sidebar-module-context">
+        <span class="sidebar-module-dot" aria-hidden="true"></span>
+        <span class="sidebar-title">{{ module_label }}</span>
+    </div>
+    <div class="sidebar-divider" aria-hidden="true"></div>
+    {{ module_links|safe }}
+    <div class="sidebar-divider" aria-hidden="true"></div>
+{% endif %}

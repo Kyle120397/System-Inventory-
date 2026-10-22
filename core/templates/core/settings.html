@@ -1,11 +1,13 @@
 {% extends 'core/base_app.html' %}
 {% load static %}
+{% load module_tags %}
 {% block title %}Account settings | {{ portal_name }}{% endblock %}
 {% block app_module %}account{% endblock %}
 {% block workspace_context %}{% endblock %}
 {% block sidebar_title %}Account settings{% endblock %}
 {% block extra_css %}<link rel="stylesheet" href="{% static 'core/css/settings.css' %}">{% endblock %}
 {% block sidebar_nav %}
+    {% render_module_sidebar %}
     <!-- Account Sections: Flat navigation, separate from module features. -->
     <a class="sidebar-link{% if section == 'appearance' %} active{% endif %}" href="{% url 'settings' %}?return_to={{ settings_return.url|urlencode }}" title="Appearance"{% if section == 'appearance' %} aria-current="page"{% endif %}><i class="bi bi-palette sidebar-icon" aria-hidden="true"></i><span class="sidebar-label">Appearance</span></a>
     <a class="sidebar-link{% if section == 'password' %} active{% endif %}" href="{% url 'settings' %}?section=password&amp;return_to={{ settings_return.url|urlencode }}" title="Password"{% if section == 'password' %} aria-current="page"{% endif %}><i class="bi bi-key sidebar-icon" aria-hidden="true"></i><span class="sidebar-label">Password</span></a>
