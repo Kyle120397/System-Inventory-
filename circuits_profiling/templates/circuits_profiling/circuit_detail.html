@@ -135,7 +135,7 @@
                             <div class="cd-field-value" data-role="display">
                                 {% if circuit.bandwidth %}{{ circuit.bandwidth }}{% else %}<span class="cd-empty">Not set</span>{% endif %}
                             </div>
-                            {% if can_change and circuit_type == 'corporate' %}<button type="button" class="cd-edit-btn" data-role="edit" title="Edit bandwidth" aria-label="Edit bandwidth"><i class="bi bi-pencil" aria-hidden="true"></i></button>{% endif %}
+                            {% if can_change %}<button type="button" class="cd-edit-btn" data-role="edit" title="Edit bandwidth" aria-label="Edit bandwidth"><i class="bi bi-pencil" aria-hidden="true"></i></button>{% endif %}
                         </div>
                     </div>
                 </div>

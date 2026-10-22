@@ -72,6 +72,7 @@ class TransportCircuitForm(forms.ModelForm):
             "status",
             "powermeter_tx",
             "powermeter_rx",
+            "bandwidth",
             "location_link",
             "remarks",
         ]
@@ -92,6 +93,9 @@ class TransportCircuitForm(forms.ModelForm):
             ),
             "powermeter_rx": forms.TextInput(
                 attrs={"class": "form-control", "placeholder": "e.g., -21 dBm"}
+            ),
+            "bandwidth": forms.TextInput(
+                attrs={"class": "form-control", "placeholder": "e.g., 1 Gbps"}
             ),
             "location_link": forms.URLInput(
                 attrs={
