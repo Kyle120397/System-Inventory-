@@ -39,9 +39,18 @@
     [data-module="circuits"] .ticket-attachment-item a { min-width: 0; overflow-wrap: anywhere; }
 }
 
+/* Leaflet div-icon marker — self-contained SVG pin */
 .custom-map-pin {
+    background: transparent !important;
+    border: 0 !important;
     display: flex !important;
     align-items: flex-end !important;
     justify-content: center !important;
     overflow: visible !important;
+}
+
+.custom-map-pin svg {
+    display: block;
+    filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.4));
+    pointer-events: none;   /* clicks go to the marker, not the svg */
 }

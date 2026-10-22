@@ -89,7 +89,7 @@ document.addEventListener("DOMContentLoaded", function () {
                     const saveBtn = this;
                     const errorDiv = editorWrap.querySelector(".cd-error");
                     const newValue = inputEl.value;
-                    
+
                     saveBtn.disabled = true;
                     saveBtn.innerHTML = '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>';
                     errorDiv.style.display = "none";
@@ -117,7 +117,7 @@ document.addEventListener("DOMContentLoaded", function () {
                         // Update DOM
                         field.dataset.value = data.value;
                         display.innerHTML = data.display || (data.value ? data.value : '<span class="cd-empty">Not set</span>');
-                        
+
                         // Update hero header dynamically if name or ID changed
                         if (fieldName === "company_name" || fieldName === "circuit_id") {
                             const heroBind = document.querySelector(`.cd-hero [data-bind="${fieldName}"]`);
@@ -125,7 +125,7 @@ document.addEventListener("DOMContentLoaded", function () {
                         }
 
                         showToast("Field updated successfully.");
-                        
+
                         field.classList.remove("is-editing");
                         editorWrap.remove();
                         display.style.display = "";
@@ -148,7 +148,7 @@ document.addEventListener("DOMContentLoaded", function () {
         document.querySelectorAll('[data-role="related-link-delete"]').forEach(btn => {
             btn.addEventListener("click", async function () {
                 if (!confirm("Are you sure you want to remove this related circuit link?")) return;
-                
+
                 const item = btn.closest(".cd-attachment-item");
                 const linkId = item.dataset.linkId;
                 const url = relatedDeleteUrlTemplate.replace("/0/", `/${linkId}/`);
@@ -164,7 +164,7 @@ document.addEventListener("DOMContentLoaded", function () {
                         credentials: "same-origin"
                     });
                     if (!response.ok) throw new Error("Failed to remove link.");
-                    
+
                     item.remove();
                     showToast("Related circuit removed.");
                 } catch (err) {
@@ -179,11 +179,14 @@ document.addEventListener("DOMContentLoaded", function () {
     const mapEl = document.getElementById("detailMap");
     if (mapEl) {
         // Define Custom Icon
-        var customIcon = L.divIcon({
-            className: 'custom-map-pin',
-            html: '<i class="bi bi-geo-alt-fill" style="color: #dc3545; font-size: 2.5rem; text-shadow: 0 2px 4px rgba(0,0,0,0.4);"></i>',
-            iconSize: [30, 42],
-            iconAnchor: [15, 42],
+        var customIcon = L.icon({
+            iconUrl: "data:image/svg+xml;charset=UTF-8," + encodeURIComponent(
+                '<svg xmlns="http://www.w3.org/2000/svg" width="32" height="42" viewBox="0 0 32 42">' +
+                '<path d="M16 0C7.163 0 0 7.163 0 16c0 12 16 26 16 26s16-14 16-26C32 7.163 24.837 0 16 0z" fill="#dc3545"/>' +
+                '<circle cx="16" cy="16" r="6" fill="#ffffff"/></svg>'
+            ),
+            iconSize: [32, 42],
+            iconAnchor: [16, 42],
             popupAnchor: [0, -42]
         });
 
@@ -202,7 +205,7 @@ document.addEventListener("DOMContentLoaded", function () {
             layers: [osmLayer]
         });
 
-        L.control.layers({"Street Map": osmLayer, "Satellite": satelliteLayer}).addTo(map);
+        L.control.layers({ "Street Map": osmLayer, "Satellite": satelliteLayer }).addTo(map);
 
         var mapDataEl = document.getElementById("map-data");
         var mapData = mapDataEl ? JSON.parse(mapDataEl.textContent) : null;
@@ -235,12 +238,12 @@ document.addEventListener("DOMContentLoaded", function () {
 
         function placeMarker(lat, lng, draggable = false) {
             if (currentMarker) map.removeLayer(currentMarker);
-            currentMarker = L.marker([lat, lng], {icon: customIcon, draggable: draggable}).addTo(map);
+            currentMarker = L.marker([lat, lng], { icon: customIcon, draggable: draggable }).addTo(map);
             updateLocationUI(lat, lng);
             if (mapEmpty) mapEmpty.hidden = true;
-            
+
             if (draggable) {
-                currentMarker.on('dragend', function(e) {
+                currentMarker.on('dragend', function (e) {
                     var pos = e.target.getLatLng();
                     updateLocationUI(pos.lat, pos.lng);
                 });
@@ -256,7 +259,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
         // Edit Mode Logic
         if (canChange && mapEditBtn) {
-            mapEditBtn.addEventListener("click", function() {
+            mapEditBtn.addEventListener("click", function () {
                 mapCard.classList.add("is-editing");
                 mapSearchInput.value = "";
                 if (currentMarker) {
@@ -265,7 +268,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 }
             });
 
-            mapCancelBtn.addEventListener("click", function() {
+            mapCancelBtn.addEventListener("click", function () {
                 mapCard.classList.remove("is-editing");
                 if (originalLatLng) {
                     placeMarker(originalLatLng.lat, originalLatLng.lng, false);
@@ -278,9 +281,9 @@ document.addEventListener("DOMContentLoaded", function () {
                 mapEmpty.hidden = (currentMarker !== null);
             });
 
-            mapSaveBtn.addEventListener("click", async function() {
+            mapSaveBtn.addEventListener("click", async function () {
                 if (!currentMarker) return alert("Please drop a pin on the map first.");
-                
+
                 const pos = currentMarker.getLatLng();
                 mapSaveBtn.disabled = true;
                 mapSaveBtn.innerHTML = '<span class="spinner-border spinner-border-sm"></span>';
@@ -310,20 +313,20 @@ document.addEventListener("DOMContentLoaded", function () {
                 }
             });
 
-            mapPinBtn.addEventListener("click", function() {
+            mapPinBtn.addEventListener("click", function () {
                 mapCard.classList.add("is-editing");
                 map.setView([12.8797, 121.7740], 6);
             });
 
             // Click to pin (only in edit mode)
-            map.on('click', function(e) {
+            map.on('click', function (e) {
                 if (!mapCard.classList.contains("is-editing")) return;
                 placeMarker(e.latlng.lat, e.latlng.lng, true);
             });
 
             // Search logic in Edit Mode
             let searchTimeout;
-            mapSearchInput.addEventListener("input", function() {
+            mapSearchInput.addEventListener("input", function () {
                 clearTimeout(searchTimeout);
                 const query = this.value.trim();
                 if (query.length < 3) {
@@ -358,7 +361,7 @@ document.addEventListener("DOMContentLoaded", function () {
                         });
                 }, 600);
             });
-            
+
             document.addEventListener('click', e => {
                 if (!mapSearchInput.contains(e.target) && !searchResults.contains(e.target)) {
                     searchResults.hidden = true;

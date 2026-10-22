@@ -5,14 +5,16 @@ document.addEventListener("DOMContentLoaded", function () {
     L.TileLayer.prototype.options.referrerPolicy = 'strict-origin-when-cross-origin';
 
     // 1. Define the Custom Icon (Bootstrap Icon - No external images)
-    var customIcon = L.divIcon({
-        className: 'custom-map-pin',
-        html: '<i class="bi bi-geo-alt-fill" style="color: #dc3545; font-size: 2.5rem; text-shadow: 0 2px 4px rgba(0,0,0,0.4);"></i>',
-        iconSize: [30, 42],
-        iconAnchor: [15, 42], // Point of the pin
-        popupAnchor: [0, -42] // Where the popup opens
+    var customIcon = L.icon({
+        iconUrl: "data:image/svg+xml;charset=UTF-8," + encodeURIComponent(
+            '<svg xmlns="http://www.w3.org/2000/svg" width="32" height="42" viewBox="0 0 32 42">' +
+            '<path d="M16 0C7.163 0 0 7.163 0 16c0 12 16 26 16 26s16-14 16-26C32 7.163 24.837 0 16 0z" fill="#dc3545"/>' +
+            '<circle cx="16" cy="16" r="6" fill="#ffffff"/></svg>'
+        ),
+        iconSize: [32, 42],
+        iconAnchor: [16, 42],
+        popupAnchor: [0, -42]
     });
-
     // 2. Define the Base Layers (Different map views)
     var osmLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
         attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
@@ -47,7 +49,7 @@ document.addEventListener("DOMContentLoaded", function () {
     let searchTimeout;
 
     if (searchInput && searchResults) {
-        searchInput.addEventListener('input', function() {
+        searchInput.addEventListener('input', function () {
             clearTimeout(searchTimeout);
             const query = this.value.trim();
 
@@ -80,14 +82,14 @@ document.addEventListener("DOMContentLoaded", function () {
 
                                     const popup = document.createElement("span");
                                     popup.textContent = item.display_name;
-                                    
+
                                     // Use customIcon here
-                                    window.currentMarker = L.marker([lat, lon], {icon: customIcon, draggable: true}).addTo(map)
+                                    window.currentMarker = L.marker([lat, lon], { icon: customIcon, draggable: true }).addTo(map)
                                         .bindPopup(popup).openPopup();
 
                                     updateLocationField(lat, lon);
 
-                                    window.currentMarker.on('dragend', function(event) {
+                                    window.currentMarker.on('dragend', function (event) {
                                         var position = event.target.getLatLng();
                                         updateLocationField(position.lat, position.lng);
                                     });
@@ -107,7 +109,7 @@ document.addEventListener("DOMContentLoaded", function () {
         });
 
         // Hide search results when clicking outside
-        document.addEventListener('click', function(e) {
+        document.addEventListener('click', function (e) {
             if (!searchInput.contains(e.target) && !searchResults.contains(e.target)) {
                 searchResults.style.display = 'none';
             }
@@ -115,46 +117,46 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     // 6. Add a "Locate Me" button to the map
-    var locateControl = L.control({position: 'topleft'});
+    var locateControl = L.control({ position: 'topleft' });
     locateControl.onAdd = function (map) {
         var div = L.DomUtil.create('div', 'leaflet-bar leaflet-control');
         div.innerHTML = '<a href="#" title="Find my location" role="button" aria-label="Find my location" style="font-size: 18px; line-height: 26px;">📍</a>';
-        div.onclick = function(e) {
+        div.onclick = function (e) {
             e.preventDefault();
-            map.locate({setView: true, maxZoom: 16});
+            map.locate({ setView: true, maxZoom: 16 });
         };
         return div;
     };
     locateControl.addTo(map);
 
-    map.on('locationfound', function(e) {
+    map.on('locationfound', function (e) {
         if (window.currentMarker) map.removeLayer(window.currentMarker);
-        
+
         // Use customIcon here
-        window.currentMarker = L.marker(e.latlng, {icon: customIcon, draggable: true}).addTo(map)
+        window.currentMarker = L.marker(e.latlng, { icon: customIcon, draggable: true }).addTo(map)
             .bindPopup("You are here").openPopup();
         updateLocationField(e.latlng.lat, e.latlng.lng);
 
-        window.currentMarker.on('dragend', function(event) {
+        window.currentMarker.on('dragend', function (event) {
             var position = event.target.getLatLng();
             updateLocationField(position.lat, position.lng);
         });
     });
 
     // 7. Handle clicking on the map to drop a pin
-    map.on('click', function(e) {
+    map.on('click', function (e) {
         var lat = e.latlng.lat;
         var lng = e.latlng.lng;
 
         if (window.currentMarker) map.removeLayer(window.currentMarker);
 
         // Use customIcon here
-        window.currentMarker = L.marker([lat, lng], {icon: customIcon, draggable: true}).addTo(map)
+        window.currentMarker = L.marker([lat, lng], { icon: customIcon, draggable: true }).addTo(map)
             .bindPopup("Location pinned").openPopup();
 
         updateLocationField(lat, lng);
 
-        window.currentMarker.on('dragend', function(event) {
+        window.currentMarker.on('dragend', function (event) {
             var position = event.target.getLatLng();
             updateLocationField(position.lat, position.lng);
         });
