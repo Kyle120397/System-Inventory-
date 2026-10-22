@@ -33,17 +33,13 @@ document.addEventListener("DOMContentLoaded", function () {
     const canChange = circuitDetail.dataset.canChange === 'true';
     const toastEl = document.getElementById("cdToast");
 
-    // --- 1. Toast Notification Helper ---
     function showToast(message, type = 'success') {
         if (!toastEl) return;
         toastEl.innerHTML = `<i class="bi ${type === 'success' ? 'bi-check-circle-fill' : 'bi-x-circle-fill'}" aria-hidden="true"></i> ${message}`;
         toastEl.className = `cd-toast show ${type}`;
-        setTimeout(() => {
-            toastEl.classList.remove("show");
-        }, 3000);
+        setTimeout(() => { toastEl.classList.remove("show"); }, 3000);
     }
 
-    // --- 2. Inline Field Editing ---
     if (canChange && updateUrl) {
         document.querySelectorAll(".cd-field").forEach(field => {
             const editBtn = field.querySelector('[data-role="edit"]');
@@ -99,7 +95,6 @@ document.addEventListener("DOMContentLoaded", function () {
                 const inputEl = editorWrap.querySelector('[data-role="input"]');
                 if (inputEl) inputEl.focus();
 
-                // Cancel button logic
                 editorWrap.querySelector('[data-role="cancel"]').addEventListener("click", function () {
                     field.classList.remove("is-editing");
                     editorWrap.remove();
@@ -107,7 +102,6 @@ document.addEventListener("DOMContentLoaded", function () {
                     editBtn.style.display = "";
                 });
 
-                // Save button logic
                 editorWrap.querySelector('[data-role="save"]').addEventListener("click", async function () {
                     const saveBtn = this;
                     const errorDiv = editorWrap.querySelector(".cd-error");
@@ -124,36 +118,27 @@ document.addEventListener("DOMContentLoaded", function () {
 
                         const response = await fetch(updateUrl, {
                             method: "POST",
-                            headers: {
-                                "X-CSRFToken": csrfToken,
-                                "X-Requested-With": "XMLHttpRequest"
-                            },
+                            headers: { "X-CSRFToken": csrfToken, "X-Requested-With": "XMLHttpRequest" },
                             credentials: "same-origin",
                             body: formData
                         });
 
                         const data = await response.json();
-                        if (!response.ok || !data.ok) {
-                            throw new Error(data.error || "Failed to update.");
-                        }
+                        if (!response.ok || !data.ok) throw new Error(data.error || "Failed to update.");
 
-                        // Update DOM
                         field.dataset.value = data.value;
                         display.innerHTML = data.display || (data.value ? data.value : '<span class="cd-empty">Not set</span>');
 
-                        // Update hero header dynamically if name or ID changed
                         if (fieldName === "company_name" || fieldName === "circuit_id") {
                             const heroBind = document.querySelector(`.cd-hero [data-bind="${fieldName}"]`);
                             if (heroBind) heroBind.textContent = data.display;
                         }
 
                         showToast("Field updated successfully.");
-
                         field.classList.remove("is-editing");
                         editorWrap.remove();
                         display.style.display = "";
                         editBtn.style.display = "";
-
                     } catch (err) {
                         errorDiv.textContent = err.message;
                         errorDiv.style.display = "block";
@@ -166,28 +151,21 @@ document.addEventListener("DOMContentLoaded", function () {
         });
     }
 
-    // --- 3. Related Link Deletion ---
     if (canChange && relatedDeleteUrlTemplate) {
         document.querySelectorAll('[data-role="related-link-delete"]').forEach(btn => {
             btn.addEventListener("click", async function () {
                 if (!confirm("Are you sure you want to remove this related circuit link?")) return;
-
                 const item = btn.closest(".cd-attachment-item");
                 const linkId = item.dataset.linkId;
                 const url = relatedDeleteUrlTemplate.replace("/0/", `/${linkId}/`);
-
                 btn.disabled = true;
                 try {
                     const response = await fetch(url, {
                         method: "POST",
-                        headers: {
-                            "X-CSRFToken": csrfToken,
-                            "X-Requested-With": "XMLHttpRequest"
-                        },
+                        headers: { "X-CSRFToken": csrfToken, "X-Requested-With": "XMLHttpRequest" },
                         credentials: "same-origin"
                     });
                     if (!response.ok) throw new Error("Failed to remove link.");
-
                     item.remove();
                     showToast("Related circuit removed.");
                 } catch (err) {
@@ -198,10 +176,8 @@ document.addEventListener("DOMContentLoaded", function () {
         });
     }
 
-    // --- 4. Map Logic (View and Edit Modes) ---
     const mapEl = document.getElementById("detailMap");
     if (mapEl) {
-        // Define Custom Icon
         var customIcon = L.icon({
             iconUrl: "data:image/svg+xml;charset=UTF-8," + encodeURIComponent(
                 '<svg xmlns="http://www.w3.org/2000/svg" width="32" height="42" viewBox="0 0 32 42">' +
@@ -214,20 +190,10 @@ document.addEventListener("DOMContentLoaded", function () {
         });
 
         L.TileLayer.prototype.options.referrerPolicy = 'strict-origin-when-cross-origin';
+        var osmLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '&copy; OpenStreetMap' });
+        var satelliteLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { attribution: '&copy; Esri' });
 
-        var osmLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-            attribution: '&copy; OpenStreetMap'
-        });
-        var satelliteLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
-            attribution: '&copy; Esri'
-        });
-
-        var map = L.map('detailMap', {
-            center: [12.8797, 121.7740],
-            zoom: 6,
-            layers: [osmLayer]
-        });
-
+        var map = L.map('detailMap', { center: [12.8797, 121.7740], zoom: 6, layers: [osmLayer] });
         L.control.layers({ "Street Map": osmLayer, "Satellite": satelliteLayer }).addTo(map);
 
         var mapDataEl = document.getElementById("map-data");
@@ -264,13 +230,36 @@ document.addEventListener("DOMContentLoaded", function () {
             currentMarker = L.marker([lat, lng], { icon: customIcon, draggable: draggable }).addTo(map);
             updateLocationUI(lat, lng);
             if (mapEmpty) mapEmpty.hidden = true;
-
             if (draggable) {
                 currentMarker.on('dragend', function (e) {
                     var pos = e.target.getLatLng();
                     updateLocationUI(pos.lat, pos.lng);
                 });
             }
+        }
+
+        function extractCoordsFromUrl(url) {
+            if (!url) return null;
+            var decoded = decodeURIComponent(url);
+            var patterns = [
+                /@(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)/,
+                /[?&]q=(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)/,
+                /[?&]query=(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)/,
+                /!3d(-?\d+(?:\.\d+)?)!4d(-?\d+(?:\.\d+)?)/,
+                /[?&]ll=(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)/,
+                /[?&]center=(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)/
+            ];
+            for (var i = 0; i < patterns.length; i++) {
+                var match = decoded.match(patterns[i]);
+                if (match) {
+                    var lat = parseFloat(match[1]);
+                    var lng = parseFloat(match[2]);
+                    if (lat >= -90 && lat <= 90 && lng >= -180 && lng <= 180) {
+                        return { lat: lat, lng: lng };
+                    }
+                }
+            }
+            return null;
         }
 
         if (mapData && mapData.lat && mapData.lng) {
@@ -280,7 +269,6 @@ document.addEventListener("DOMContentLoaded", function () {
             if (mapEmpty) mapEmpty.hidden = false;
         }
 
-        // Edit Mode Logic
         if (canChange && mapEditBtn) {
             mapEditBtn.addEventListener("click", function () {
                 mapCard.classList.add("is-editing");
@@ -306,7 +294,6 @@ document.addEventListener("DOMContentLoaded", function () {
 
             mapSaveBtn.addEventListener("click", async function () {
                 if (!currentMarker) return alert("Please drop a pin on the map first.");
-
                 const pos = currentMarker.getLatLng();
                 mapSaveBtn.disabled = true;
                 mapSaveBtn.innerHTML = '<span class="spinner-border spinner-border-sm"></span>';
@@ -341,17 +328,28 @@ document.addEventListener("DOMContentLoaded", function () {
                 map.setView([12.8797, 121.7740], 6);
             });
 
-            // Click to pin (only in edit mode)
             map.on('click', function (e) {
                 if (!mapCard.classList.contains("is-editing")) return;
                 placeMarker(e.latlng.lat, e.latlng.lng, true);
             });
 
-            // Search logic in Edit Mode
             let searchTimeout;
             mapSearchInput.addEventListener("input", function () {
                 clearTimeout(searchTimeout);
                 const query = this.value.trim();
+
+                const coords = extractCoordsFromUrl(query);
+                if (coords) {
+                    map.setView([coords.lat, coords.lng], 16);
+                    placeMarker(coords.lat, coords.lng, true);
+                    searchResults.hidden = true;
+                    return; 
+                } else if (query.includes("goo.gl") || query.includes("maps.app")) {
+                    alert("Shortened Google Maps links cannot be read automatically. Please open the link in your browser and copy the full URL from the address bar.");
+                    searchResults.hidden = true;
+                    return;
+                }
+
                 if (query.length < 3) {
                     searchResults.hidden = true;
                     return;
