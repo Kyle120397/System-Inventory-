@@ -50,7 +50,9 @@ document.addEventListener("DOMContentLoaded", function () {
     var map = L.map('map', {
         center: [12.8797, 121.7740],
         zoom: 6,
-        layers: [osmLayer] // Standard Street Map is default
+        layers: [osmLayer], // Standard Street Map is default
+        maxBounds: L.latLngBounds(L.latLng(4.5, 116.5), L.latLng(21.5, 127.5)),
+        minZoom: 6
     });
 
     L.control.layers({

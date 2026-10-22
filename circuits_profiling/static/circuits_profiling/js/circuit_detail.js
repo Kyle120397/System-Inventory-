@@ -196,7 +196,9 @@ document.addEventListener("DOMContentLoaded", function () {
         var map = L.map('detailMap', {
             center: [12.8797, 121.7740],
             zoom: 6,
-            layers: [osmLayer]
+            layers: [osmLayer],
+            maxBounds: L.latLngBounds(L.latLng(4.5, 116.5), L.latLng(21.5, 127.5)),
+            minZoom: 6
         });
 
         L.control.layers({"Street Map": osmLayer, "Satellite": satelliteLayer}).addTo(map);
