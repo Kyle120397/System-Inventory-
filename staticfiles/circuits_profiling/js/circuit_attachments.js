@@ -1,61 +1,113 @@
-(function () {
+document.addEventListener("DOMContentLoaded", function () {
     "use strict";
 
-    var root = document.getElementById("circuitDetail");
-    if (!root) return;
+    const circuitDetail = document.getElementById("circuitDetail");
+    if (!circuitDetail) return;
 
-    var uploadUrl = root.dataset.uploadUrl;
-    var deleteUrlTemplate = root.dataset.deleteUrlTemplate;
-    var csrfToken = root.querySelector("[name=csrfmiddlewaretoken]").value;
+    const csrfToken = circuitDetail.querySelector("[name=csrfmiddlewaretoken]").value;
+    const deleteUrlTemplate = circuitDetail.dataset.deleteUrlTemplate;
+    const uploadUrl = circuitDetail.dataset.uploadUrl;
+    
+    // Attachment Delete Logic
+    const deleteModalEl = document.getElementById("deleteAttachmentModal");
+    if (deleteModalEl) {
+        const deleteModal = bootstrap.Modal.getOrCreateInstance(deleteModalEl);
+        const confirmDeleteBtn = document.getElementById("confirmDeleteAttachmentBtn");
+        
+        let rowToDelete = null;
+        let urlToDelete = null;
 
-    var toastEl = document.getElementById("cdToast");
-    var toastTimer;
+        document.querySelectorAll('[data-role="attachment-delete"]').forEach(btn => {
+            btn.addEventListener("click", function () {
+                rowToDelete = btn.closest(".cd-attachment-row");
+                const attachmentId = rowToDelete.dataset.attachmentId;
+                urlToDelete = deleteUrlTemplate.replace("/0/", `/${attachmentId}/`);
+                deleteModal.show();
+            });
+        });
 
-    function toast(message, kind) {
-        kind = kind || "success";
-        if (!toastEl) return;
-        toastEl.replaceChildren();
-        var icon = document.createElement("i");
-        icon.className = "bi " + (kind === "success" ? "bi-check-circle-fill" : "bi-exclamation-triangle-fill");
-        var text = document.createElement("span");
-        text.textContent = message;
-        toastEl.append(icon, text);
-        toastEl.className = "cd-toast show " + kind;
-        clearTimeout(toastTimer);
-        toastTimer = setTimeout(function () {
-            toastEl.classList.remove("show");
-        }, 2800);
+        confirmDeleteBtn.addEventListener("click", async function () {
+            if (!urlToDelete || !rowToDelete) return;
+
+            confirmDeleteBtn.disabled = true;
+            confirmDeleteBtn.innerHTML = '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> Deleting...';
+
+            try {
+                const response = await fetch(urlToDelete, {
+                    method: "POST",
+                    headers: {
+                        "X-CSRFToken": csrfToken,
+                        "X-Requested-With": "XMLHttpRequest"
+                    },
+                    credentials: "same-origin"
+                });
+                const data = await response.json();
+                
+                if (!response.ok || !data.ok) throw new Error("Delete failed.");
+                
+                rowToDelete.remove();
+                deleteModal.hide();
+                
+                // Optional: Update the attachment count in the tab dynamically
+                const tabBadge = document.querySelector('.cd-tab[href="?tab=attachments"]');
+                if (tabBadge) {
+                    let text = tabBadge.textContent;
+                    let match = text.match(/\((\d+)\)/);
+                    if (match) {
+                        let count = parseInt(match[1]) - 1;
+                        tabBadge.textContent = `Attachments (${count})`;
+                    }
+                }
+                
+            } catch (err) {
+                alert(err.message);
+            } finally {
+                confirmDeleteBtn.disabled = false;
+                confirmDeleteBtn.textContent = "Yes, Delete";
+                rowToDelete = null;
+                urlToDelete = null;
+            }
+        });
     }
 
-    var attachmentInput = document.getElementById("attachmentInput");
-    var attachmentUploadBtn = document.getElementById("attachmentUploadBtn");
-    var pasteArea = document.getElementById("screenshotPasteArea");
-    var previewList = document.getElementById("screenshotPreviewList");
-    var screenshotCount = 0;
+    // --- Existing Upload / Paste Logic ---
+    const fileInput = document.getElementById("attachmentInput");
+    const uploadBtn = document.getElementById("attachmentUploadBtn");
+    const pasteArea = document.getElementById("screenshotPasteArea");
+    const previewList = document.getElementById("screenshotPreviewList");
+    let screenshotCount = 0;
 
     function addFileToInput(file) {
-        var dt = new DataTransfer();
-        if (attachmentInput.files) {
-            for (var i = 0; i < attachmentInput.files.length; i++) {
-                dt.items.add(attachmentInput.files[i]);
+        if (!fileInput) return;
+        const dt = new DataTransfer();
+        if (fileInput.files) {
+            for (let i = 0; i < fileInput.files.length; i++) {
+                dt.items.add(fileInput.files[i]);
             }
         }
         dt.items.add(file);
-        attachmentInput.files = dt.files;
+        fileInput.files = dt.files;
     }
 
     function showPreview(file) {
-        var reader = new FileReader();
+        if (!previewList) return;
+        const reader = new FileReader();
         reader.onload = function (e) {
-            var wrap = document.createElement("div");
-            wrap.className = "cd-screenshot-preview";
+            const wrap = document.createElement("div");
+            wrap.className = "position-relative";
+            wrap.style.width = "120px";
+            wrap.style.height = "90px";
 
-            var img = document.createElement("img");
+            const img = document.createElement("img");
             img.src = e.target.result;
-            img.alt = file.name;
+            img.className = "img-thumbnail";
+            img.style.width = "100%";
+            img.style.height = "100%";
+            img.style.objectFit = "cover";
 
-            var badge = document.createElement("span");
-            badge.className = "cd-screenshot-badge";
+            const badge = document.createElement("span");
+            badge.className = "position-absolute top-0 start-0 badge bg-info text-dark";
+            badge.style.fontSize = "0.65rem";
             badge.textContent = "screenshot";
 
             wrap.append(img, badge);
@@ -67,20 +119,20 @@
     if (pasteArea) {
         pasteArea.addEventListener("paste", function (e) {
             e.preventDefault();
-            var items = (e.clipboardData || e.originalEvent.clipboardData).items;
-            for (var i = 0; i < items.length; i++) {
+            const items = (e.clipboardData || e.originalEvent.clipboardData).items;
+            for (let i = 0; i < items.length; i++) {
                 if (items[i].kind === "file" && items[i].type.indexOf("image/") === 0) {
-                    var blob = items[i].getAsFile();
-                    var img = new Image();
+                    const blob = items[i].getAsFile();
+                    const img = new Image();
                     img.onload = function () {
-                        var canvas = document.createElement("canvas");
+                        const canvas = document.createElement("canvas");
                         canvas.width = img.width;
                         canvas.height = img.height;
-                        var ctx = canvas.getContext("2d");
+                        const ctx = canvas.getContext("2d");
                         ctx.drawImage(img, 0, 0);
                         canvas.toBlob(function (jpegBlob) {
-                            var filename = "screenshot_" + Date.now() + "_" + (++screenshotCount) + ".jpg";
-                            var file = new File([jpegBlob], filename, { type: "image/jpeg" });
+                            const filename = "screenshot_" + Date.now() + "_" + (++screenshotCount) + ".jpg";
+                            const file = new File([jpegBlob], filename, { type: "image/jpeg" });
                             addFileToInput(file);
                             showPreview(file);
                         }, "image/jpeg", 0.9);
@@ -95,55 +147,39 @@
         });
     }
 
-    if (attachmentUploadBtn) {
-        attachmentUploadBtn.addEventListener("click", async function () {
-            var files = attachmentInput.files;
-            if (!files || !files.length) {
-                toast("Choose at least one file.", "error");
-                return;
+    if (uploadBtn && fileInput) {
+        uploadBtn.addEventListener("click", async function () {
+            if (!fileInput.files.length) return;
+            
+            uploadBtn.disabled = true;
+            uploadBtn.innerHTML = '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> Uploading...';
+            
+            const formData = new FormData();
+            for (let i = 0; i < fileInput.files.length; i++) {
+                formData.append("attachments", fileInput.files[i]);
             }
-            var body = new FormData();
-            for (var i = 0; i < files.length; i++) body.append("attachments", files[i]);
 
-            attachmentUploadBtn.disabled = true;
-            attachmentUploadBtn.innerHTML = '<span class="spinner-border spinner-border-sm" aria-hidden="true"></span>';
             try {
-                var response = await fetch(uploadUrl, {
+                const response = await fetch(uploadUrl, {
                     method: "POST",
-                    headers: { "X-CSRFToken": csrfToken, "X-Requested-With": "XMLHttpRequest" },
+                    headers: {
+                        "X-CSRFToken": csrfToken,
+                        "X-Requested-With": "XMLHttpRequest"
+                    },
                     credentials: "same-origin",
-                    body: body
+                    body: formData
                 });
-                var data = await response.json();
+                const data = await response.json();
                 if (!response.ok || !data.ok) throw new Error(data.error || "Upload failed.");
+                
+                // Reload the page to show new attachments safely
                 window.location.reload();
+                
             } catch (err) {
-                toast(err.message, "error");
-                attachmentUploadBtn.disabled = false;
-                attachmentUploadBtn.innerHTML = '<i class="bi bi-upload"></i> Upload';
+                alert(err.message);
+                uploadBtn.disabled = false;
+                uploadBtn.innerHTML = '<i class="bi bi-upload"></i> Upload';
             }
         });
     }
-
-    document.querySelectorAll("[data-role=attachment-delete]").forEach(function (btn) {
-        btn.addEventListener("click", async function () {
-            var item = btn.closest("[data-attachment-id]");
-            if (!item) return;
-            var url = deleteUrlTemplate.replace(/0\/$/, item.dataset.attachmentId + "/");
-            btn.disabled = true;
-            try {
-                var response = await fetch(url, {
-                    method: "POST",
-                    headers: { "X-CSRFToken": csrfToken, "X-Requested-With": "XMLHttpRequest" },
-                    credentials: "same-origin"
-                });
-                var data = await response.json();
-                if (!response.ok || !data.ok) throw new Error(data.error || "Delete failed.");
-                window.location.reload();
-            } catch (err) {
-                toast(err.message, "error");
-                btn.disabled = false;
-            }
-        });
-    });
-})();
+});
