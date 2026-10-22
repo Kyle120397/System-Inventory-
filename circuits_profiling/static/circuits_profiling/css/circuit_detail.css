@@ -9,7 +9,7 @@
 }
 
 #circuitDetail [hidden] {
-    display: none !important;
+    display: none ;
 }
 
 /* ---------- Breadcrumb ---------- */
