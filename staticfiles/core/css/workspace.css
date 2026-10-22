@@ -3,12 +3,14 @@ body, [data-module="records"], [data-module="portal"] { --module-accent: #4b45a5
 [data-module="schedule"] { --module-accent: #147c78; --nav-accent: #71d2c1; }
 [data-module="inventory"] { --module-accent: #94611c; --nav-accent: #ebc17a; }
 [data-module="circuits"] { --module-accent: #8050a7; --nav-accent: #cfabf4; }
+[data-module="office_templates"] { --module-accent: #2d7561; --nav-accent: #8dd4bb; }
 html[data-bs-theme="dark"] body,
 html[data-bs-theme="dark"] [data-module="records"],
 html[data-bs-theme="dark"] [data-module="portal"] { --module-accent: #b2aaff; }
 html[data-bs-theme="dark"] [data-module="schedule"] { --module-accent: #71d2c1; }
 html[data-bs-theme="dark"] [data-module="inventory"] { --module-accent: #ebc17a; }
 html[data-bs-theme="dark"] [data-module="circuits"] { --module-accent: #cfabf4; }
+html[data-bs-theme="dark"] [data-module="office_templates"] { --module-accent: #8dd4bb; }
 
 /* Shared Typography and Navigation Context */
 body {

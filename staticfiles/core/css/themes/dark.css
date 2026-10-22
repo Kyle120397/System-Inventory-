@@ -11,7 +11,7 @@ html[data-theme="dark"] {
     --card-hover-shadow: 0 9px 26px rgba(0, 0, 0, .30);
     --accent: #9ab8f5; --accent-hover: #b5ccfa;
     --accent-rgb: 154, 184, 245; --accent-contrast: #101b30;
-    --canvas-base: #141922; --canvas-dot: rgba(169, 185, 218, .11);
+    --canvas-base: #141922; --canvas-dot: rgba(169, 185, 218, .17);
     --canvas-glow-a: rgba(90, 78, 160, .10); --canvas-glow-b: rgba(30, 112, 160, .08);
     --canvas-orbit: rgba(169, 185, 218, .09); --dialog-bg: #1d2734;
     --feedback-success: #8bf7bc;

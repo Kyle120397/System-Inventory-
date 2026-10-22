@@ -3,6 +3,25 @@
     <div class="account-identity" title="{{ request.user.get_full_name|default:request.user.username }}"><span class="account-avatar" aria-hidden="true">{{ request.user.username|slice:':1'|upper }}</span><strong class="account-name">{{ request.user.get_full_name|default:request.user.username }}</strong></div>
     <div class="account-actions">
         <a href="{% url 'settings' %}?return_to={{ settings_return.url|urlencode }}" class="account-action account-settings-link" aria-label="Settings" title="Settings"><i class="bi bi-gear" aria-hidden="true"></i></a>
-        <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button type="submit" class="account-action account-logout-button" aria-label="Log out" title="Log out"><i class="bi bi-box-arrow-right" aria-hidden="true"></i></button></form>
+        <form method="post" action="{% url 'logout' %}" class="account-logout-form">{% csrf_token %}<button type="button" class="account-action account-logout-button" aria-label="Log out" title="Log out" data-account-logout><i class="bi bi-box-arrow-right" aria-hidden="true"></i></button></form>
+    </div>
+</div>
+
+<!-- Logout Confirmation Modal: Prevents accidental sign-outs. -->
+<div class="modal fade account-logout-modal" tabindex="-1" aria-labelledby="accountLogoutTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title fs-5" id="accountLogoutTitle">Confirm logout</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <p class="mb-0">You are about to sign out. Are you sure you want to log out?</p>
+            </div>
+            <div class="modal-footer justify-content-center gap-3">
+                <button type="button" class="btn btn-outline-secondary" data-account-logout-cancel data-bs-dismiss="modal"><i class="bi bi-x-lg me-2" aria-hidden="true"></i>Cancel</button>
+                <form method="post" action="{% url 'logout' %}" class="account-logout-confirm-form">{% csrf_token %}<button type="submit" class="btn btn-primary"><i class="bi bi-check-lg me-2" aria-hidden="true"></i>Log out</button></form>
+            </div>
+        </div>
     </div>
 </div>

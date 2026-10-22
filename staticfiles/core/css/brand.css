@@ -3,19 +3,20 @@
     --brand-navy: #17146a;
     --brand-blue: #168dd2;
     --canvas-base: #f4f5f6;
-    --canvas-dot: rgba(20, 30, 45, .08);
+    --canvas-dot: rgba(20, 30, 45, .14);
     --canvas-glow-a: rgba(23, 20, 106, .045);
     --canvas-glow-b: rgba(22, 141, 210, .04);
     --canvas-orbit: rgba(23, 20, 106, .065);
 }
 
-.brand-background {
+/* Keep the canvas on the body; ordinary layout/palette rules must not reset it. */
+body.brand-background {
     background-color: var(--canvas-base);
     background-image:
         radial-gradient(circle at 22% 18%, var(--canvas-glow-a), transparent 24rem),
         radial-gradient(circle at 76% 74%, var(--canvas-glow-b), transparent 26rem),
-        radial-gradient(var(--canvas-dot) .65px, transparent .65px);
-    background-size: auto, auto, 5px 5px;
+        radial-gradient(circle, var(--canvas-dot) .8px, transparent 1px);
+    background-size: auto, auto, 6px 6px;
     background-attachment: fixed;
 }
 
