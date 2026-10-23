@@ -211,14 +211,14 @@
     });
 
     // Load a Single Dialog; normal links remain usable without JavaScript.
-    function responseError(response) {
+    function responseError(response, operation = "loaded") {
         if (response.status === 403)
             return "You no longer have permission for this action. Reload the list to check your access.";
         if (response.status === 404)
             return "This request could not be found. Reload the list to see the latest records.";
         if (response.redirected)
             return "Your session may have expired. Open the page again to sign in.";
-        return "The request could not be loaded. Check your connection and try again.";
+        return `The request could not be ${operation}. Check your connection and try again.`;
     }
     function loadingContent() {
         setContent(
@@ -408,6 +408,72 @@
             }
         } finally {
             setBusy(false);
+        }
+    });
+
+    // Complete directly from the queue or Details; no review dialog is opened.
+    document.addEventListener("submit", async (event) => {
+        const form = event.target.closest("form[data-records-complete]");
+        if (!form) return;
+        event.preventDefault();
+        if (busy) return;
+        const button = form.querySelector("button[type=submit]");
+        const label = button.querySelector("[data-records-complete-label]");
+        const originalLabel = label.textContent;
+        const formError = form.querySelector("[data-records-complete-error]");
+        const inDialog = modal.contains(form);
+        const hasWorkspace = Boolean(document.querySelector("[data-records-workspace]"));
+        const data = new FormData(form);
+        if (!inDialog) {
+            sourceURL = window.location.pathname + window.location.search;
+            sourceState = capturePosition();
+        }
+        formError.hidden = true;
+        setBusy(true);
+        button.disabled = true;
+        label.textContent = "Completing…";
+        form.setAttribute("aria-busy", "true");
+        try {
+            const response = await fetch(form.action, {
+                method: "POST",
+                body: data,
+                headers: { "X-Records-Dialog": "1" },
+                cache: "no-store",
+            });
+            if (
+                response.redirected ||
+                response.headers.get("X-Records-Dialog") !== "1" ||
+                !(response.headers.get("Content-Type") || "").includes("application/json")
+            )
+                throw new Error(responseError(response, "completed"));
+            const result = await response.json();
+            if (!response.ok || !result.saved)
+                throw new Error(result.message || "The request could not be completed. Please try again.");
+            if (!hasWorkspace) {
+                window.location.assign(result.return_to);
+                return;
+            }
+            try {
+                await refreshWorkspace(result.message);
+            } catch (error) {
+                notice(error.message, true);
+            }
+            setBusy(false);
+            if (inDialog) controller.hide();
+            else {
+                const heading = document.querySelector("[data-records-heading]");
+                if (heading) heading.focus({ preventScroll: true });
+            }
+        } catch (error) {
+            const message = error.message || "The request could not be completed. Check your connection and try again.";
+            formError.textContent = message;
+            formError.hidden = false;
+            if (!inDialog) notice(message, true);
+        } finally {
+            setBusy(false);
+            button.disabled = false;
+            label.textContent = originalLabel;
+            form.removeAttribute("aria-busy");
         }
     });
 

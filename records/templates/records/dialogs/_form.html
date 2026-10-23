@@ -1,3 +1,4 @@
+<!-- New and Edit Request: Shared Fields and Save Actions -->
 <form method="post" action="{% if creating %}{% url 'request_new' %}{% else %}{% url 'request_edit' request_record.pk %}{% endif %}"
       class="modal-content records-dialog-card" data-records-form data-records-form-kind="{% if creating %}new{% else %}edit{% endif %}">
     {% csrf_token %}
@@ -23,7 +24,7 @@
             {% include 'records/dialogs/_field.html' with field=form.status field_class='col-sm-6' %}
             {% include 'records/dialogs/_field.html' with field=form.remarks field_class='col-12' %}
         </div>
-        <p class="records-field-help mt-3 mb-0">{% if creating %}Paste the client as <strong>ID - Account Name</strong>.{% else %}Changes apply to this request. Completion credit stays with the recorded processor unless the status changes.{% endif %}</p>
+        <p class="records-field-help mt-3 mb-0">{% if creating %}Paste the client as <strong>Account ID - Client Name</strong>.{% else %}Changes apply to this request. Completion credit stays with the recorded processor unless the status changes.{% endif %}</p>
     </div>
     <div class="modal-footer records-form-footer">
         {% if is_dialog %}<button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>{% else %}<a class="btn btn-outline-secondary" href="{{ return_to }}">Cancel</a>{% endif %}

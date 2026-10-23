@@ -4,9 +4,11 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required, permission_required
 from django.core.exceptions import PermissionDenied
 from django.db import transaction
+from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.cache import patch_cache_control
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
 from ..forms import RequestCompletionForm, RequestForm
@@ -260,10 +262,9 @@ def request_edit(request, pk):
 @permission_required("records.change_requestrecord", raise_exception=True)
 @require_GET
 def request_complete_confirm(request, pk):
+    # Compatibility for old bookmarks: GET only displays details, never completes.
     record = get_object_or_404(RequestRecord.objects.select_related("local"), pk=pk)
-    return render_dialog(
-        request, "complete", record=record, form=RequestCompletionForm()
-    )
+    return render_dialog(request, "detail", record=record)
 
 
 @login_required
@@ -278,13 +279,14 @@ def request_complete(request, pk):
         else:
             form = RequestCompletionForm(request.POST)
             if not form.is_valid():
-                return render_dialog(
-                    request,
-                    "complete",
-                    record=record,
-                    form=form,
-                    status=422 if is_dialog_request(request) else 200,
-                )
+                message = " ".join(str(error) for errors in form.errors.values() for error in errors)
+                if is_dialog_request(request):
+                    response = JsonResponse({"saved": False, "message": message}, status=422)
+                    response["X-Records-Dialog"] = "1"
+                    patch_cache_control(response, no_store=True, private=True)
+                    return response
+                messages.error(request, message)
+                return redirect(return_location(request))
             note = form.cleaned_data["completion_note"]
             previous_remarks = record.remarks
             if note:

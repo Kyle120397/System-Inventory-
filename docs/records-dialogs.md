@@ -29,11 +29,13 @@ Client / Account is listed when the account ID or client name actually changes. 
 
 ## Complete a request
 
-Choose **Complete** in the queue or Details. Review the account, client, request type, date, Local, and existing remarks before confirming.
+Choose **Complete** in the queue or Details to mark the request Completed immediately. There is no review dialog or completion-note step. Existing remarks are preserved; use **Edit request** first when remarks need to change.
 
-An optional completion note is added after existing remarks. Leaving it blank preserves the remarks. **Cancel** leaves the request unchanged. Confirming records the processor and completion time, adds the audit entry, and refreshes the list. The completed request leaves the outstanding queue.
+Completion records the processor/time and activity, refreshes the list and counters, and removes the request from the outstanding queue. Filters, scroll position and any unsaved inline Viber draft are retained. The button is disabled during submission; a failed save shows an error and allows retry. The same CSRF-protected POST form works without JavaScript.
 
 If a request was already completed, a repeated completion does not replace the original processor/time or append the same note again.
+
+The old completion-confirmation URL now displays Details for compatibility. Opening it never completes a request. The deleted `records/templates/records/dialogs/_complete.html` is no longer used. Records placeholders and validation examples use generic account/client wording.
 
 ## Dialog behavior and other controls
 
@@ -48,8 +50,8 @@ If a request was already completed, a repeated completion does not replace the o
 
 ## Earlier dialog release: installation
 
-This section describes the original dialog package. For the current comment
-history and documentation update, use [its installation notes](../UPDATE_HISTORY_COMMENTS_AND_GUIDE.md).
+This section describes the original dialog package. For the direct-completion
+and generic-placeholder update, use [its installation notes](../UPDATE_DIRECT_COMPLETE_AND_PLACEHOLDERS.md).
 
 The small `Records_Dialogs_Update.zip` is an update for an already restructured project, not a complete replacement application.
 
@@ -85,4 +87,4 @@ The full `ActivationRecords_Restructured.zip` also includes the Schedule and Rec
 
 To roll back, restore the replaced files from your pre-update backup, run `collectstatic --noinput`, restart, and refresh again. Newly added dialog files can remain unused after the old views/templates are restored. Code rollback does not reverse requests, notes, or completion changes already saved to the database.
 
-The original dialog release used synthetic data on a disposable PostgreSQL engine and Chromium on Linux. Those results describe that earlier package. The current comment-history update used isolated SQLite data and Chromium/WhiteNoise; its results and limits are recorded in [the current installation notes](../UPDATE_HISTORY_COMMENTS_AND_GUIDE.md) and the changelog. The live Windows application and database were not accessed.
+The original dialog release used synthetic data on a disposable PostgreSQL engine and Chromium on Linux. Those results describe that earlier package. The later comment-history and direct-completion updates used isolated SQLite data and Chromium/WhiteNoise; results and limits for the latest change are recorded in [its installation notes](../UPDATE_DIRECT_COMPLETE_AND_PLACEHOLDERS.md) and the changelog. The live Windows application and database were not accessed.

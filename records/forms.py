@@ -4,6 +4,9 @@ from django.utils import timezone
 from .models import ActivationRecord, ReconnectionRecord, RequestRecord, Local, Client
 
 
+CLIENT_ENTRY_PLACEHOLDER = "Account ID - Client Name"
+
+
 class ActivationForm(forms.ModelForm):
 
     client_entry = forms.CharField(
@@ -11,7 +14,7 @@ class ActivationForm(forms.ModelForm):
         widget=forms.TextInput(
             attrs={
                 "class": "form-control",
-                "placeholder": "492880 - NEMIA MARTINEZ PEDROZA",
+                "placeholder": CLIENT_ENTRY_PLACEHOLDER,
             }
         ),
     )
@@ -81,7 +84,7 @@ class ActivationForm(forms.ModelForm):
 
         if " - " not in value:
             raise forms.ValidationError(
-                "Use this format: 492880 - NEMIA MARTINEZ PEDROZA"
+                f"Use this format: {CLIENT_ENTRY_PLACEHOLDER}"
             )
 
         account_number, client_name = value.split(" - ", 1)
@@ -104,7 +107,7 @@ class ReconnectionForm(forms.ModelForm):
         widget=forms.TextInput(
             attrs={
                 "class": "form-control",
-                "placeholder": "492880 - NEMIA MARTINEZ PEDROZA",
+                "placeholder": CLIENT_ENTRY_PLACEHOLDER,
             }
         ),
     )
@@ -175,7 +178,7 @@ class ReconnectionForm(forms.ModelForm):
 
         if " - " not in value:
             raise forms.ValidationError(
-                "Use this format: 492880 - NEMIA MARTINEZ PEDROZA"
+                f"Use this format: {CLIENT_ENTRY_PLACEHOLDER}"
             )
 
         account_number, client_name = value.split(" - ", 1)
@@ -208,7 +211,7 @@ class RequestForm(forms.ModelForm):
         widget=forms.TextInput(
             attrs={
                 "class": "form-control",
-                "placeholder": "ID - Account Name",
+                "placeholder": CLIENT_ENTRY_PLACEHOLDER,
                 "autocomplete": "off",
             }
         ),
@@ -284,7 +287,7 @@ class RequestForm(forms.ModelForm):
 
         if "-" not in value:
             raise forms.ValidationError(
-                "Use this format: ID - Account Name"
+                f"Use this format: {CLIENT_ENTRY_PLACEHOLDER}"
             )
 
         account_number, client_name = value.split("-", 1)
@@ -294,7 +297,7 @@ class RequestForm(forms.ModelForm):
 
         if not account_number or not client_name:
             raise forms.ValidationError(
-                "Use this format: ID - Account Name"
+                f"Use this format: {CLIENT_ENTRY_PLACEHOLDER}"
             )
 
         return account_number, client_name

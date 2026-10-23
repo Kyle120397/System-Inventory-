@@ -1,5 +1,24 @@
 # Changelog
 
+## Direct completion and generic Records hints — 24 October 2026
+
+- Replaced completion review links in the queue and Details with one shared,
+  CSRF-protected POST form. Complete now saves immediately, retains remarks and
+  records the processor/time without a review dialog.
+- Kept in-place list refresh, draft/filter/scroll preservation, duplicate
+  submission blocking, error/retry feedback and a JavaScript-free fallback.
+- Removed the unused completion-review template. The old confirmation GET
+  route displays Details for compatibility; state changes still require POST.
+- Replaced customer-specific form placeholders and validation examples with
+  generic account/client wording, and aligned the active entry/search hints.
+- Updated the development guide and Records workflow notes for the new behavior.
+- Passed 178 Django tests and 32 queue/Details layout checks across four themes
+  and four widths. Browser workflows covered direct queue/Details/standalone
+  completion, JavaScript-free POST, preserved drafts/filters, duplicate
+  submission blocking and failure/retry feedback. Validation used disposable
+  SQLite data and Chromium/WhiteNoise on Linux, not the production database or
+  a native Windows/PostgreSQL migration rehearsal.
+
 ## Records comment history and development guide — 24 October 2026
 
 - Changed edited-remarks history to show the actual comment above the author,

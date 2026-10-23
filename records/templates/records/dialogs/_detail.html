@@ -54,7 +54,7 @@
         {% if is_dialog %}<button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Close</button>{% else %}<a class="btn btn-outline-secondary" href="{{ return_to }}">Back to list</a>{% endif %}
         {% if perms.records.change_requestrecord %}
         <a href="{% url 'request_edit' request_record.pk %}?return_to={{ return_to|urlencode }}" class="btn btn-outline-primary" data-records-dialog data-record-id="{{ request_record.pk }}"><i class="bi bi-pencil-square me-1" aria-hidden="true"></i>Edit request</a>
-        {% if request_record.status == 'processing' %}<a href="{% url 'request_complete_confirm' request_record.pk %}?return_to={{ return_to|urlencode }}" class="btn btn-success" data-records-dialog data-record-id="{{ request_record.pk }}"><i class="bi bi-check2-circle me-1" aria-hidden="true"></i>Complete</a>{% endif %}
+        {% if request_record.status == 'processing' %}{% include 'records/includes/_complete_action.html' with complete_record=request_record complete_return_to=return_to %}{% endif %}
         {% endif %}
     </div>
 </div>

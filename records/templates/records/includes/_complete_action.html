@@ -1,0 +1,7 @@
+<!-- Direct completion: a CSRF-protected POST, also usable without JavaScript. -->
+<form method="post" action="{% url 'request_complete' complete_record.pk %}" class="records-complete-action m-0" data-records-complete data-record-id="{{ complete_record.pk }}">
+    {% csrf_token %}
+    <input type="hidden" name="return_to" value="{{ complete_return_to }}">
+    <button type="submit" class="{{ complete_button_class|default:'btn btn-success' }}" aria-label="Complete request for {{ complete_record.client_name }}"><i class="bi bi-check2-circle me-1" aria-hidden="true"></i><span data-records-complete-label>Complete</span></button>
+    <div class="small text-danger text-wrap mt-2" data-records-complete-error role="alert" hidden></div>
+</form>

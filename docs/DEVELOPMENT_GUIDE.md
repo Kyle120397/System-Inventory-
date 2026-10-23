@@ -4,8 +4,9 @@ Start here before changing the application. This guide explains the intended
 programming style, active file locations and behavior that future changes must
 preserve. It is for team members and coding assistants.
 
-**Reference:** `ActivationRecords(10).zip`, with the comment-style Records history
-update, 24 October 2026, Asia/Manila. This describes the delivered source, not a
+**Reference:** `ActivationRecords(10).zip`, with comment-style Records history,
+direct completion and generic placeholders, 24 October 2026, Asia/Manila.
+This describes the delivered source, not a
 confirmation that a particular server has installed it. Check the current Git
 checkout before editing; later reviewed requirements and source changes may
 supersede this snapshot. Update this guide when those relationships change.
@@ -172,7 +173,7 @@ flowchart TD
 | Dialog responses, return locations and history presentation | `records/views/dialogs.py` |
 | New/Edit popup markup | `records/templates/records/dialogs/_form.html` |
 | Details and History markup | `records/templates/records/dialogs/_detail.html` |
-| Completion confirmation | `records/templates/records/dialogs/_complete.html` |
+| Direct completion POST button shared by queue and Details | `records/templates/records/includes/_complete_action.html` |
 | Records base and sidebar | `records/templates/records/base.html`, `records/templates/records/_sidebar_nav.html` |
 | Dialog behavior, save/refresh, draft protection | `records/static/records/js/requests.js` |
 | Inline entry shortcuts and retained choices | `records/static/records/js/request_entry.js` |
@@ -200,6 +201,22 @@ flowchart TD
 ```
 
 [Open the Records edit flowchart](diagrams/records-edit-flow.svg).
+
+### Direct completion
+
+**Complete** in the queue or Details sends a CSRF-protected POST directly to
+`request_complete`. It immediately records the processor/time, saves the status
+and activity, then refreshes the list while retaining filters and the inline
+draft. It preserves existing remarks. Use Edit request to change remarks first
+when needed. The review dialog and its `_complete.html` template are removed.
+
+Keep completion POST-only, permission-checked, transactional and idempotent.
+Block repeated button submissions while a save is pending; show failures and
+allow retry. The plain POST form must also work without JavaScript. The old
+`request_complete_confirm` GET URL remains a compatibility view of Details and
+does not modify the request. Optional completion-note POST data from older
+clients remains validated server-side, but the current UI has no note/review
+step. Do not reintroduce a completion confirmation without a new requirement.
 
 Preserve these existing rules:
 
@@ -294,6 +311,10 @@ effective runtime paths configured by the host.
 - Keep wide tables within their horizontal scroll container and allow long
   comments/names to wrap. Avoid whole-page horizontal overflow.
 - Keep full remarks in Details/history/print even when a table preview is short.
+- Use generic placeholders and validation examples such as
+  `Account ID - Client Name`. Keep actual customer IDs/names out of hardcoded hints, example text and
+  frontend fixtures. The shared form hint is `CLIENT_ENTRY_PLACEHOLDER` in
+  `records/forms.py`; real saved values still populate the appropriate fields.
 - Check Standard Light, Modern Light, Dark and Cyber; include desktop, tablet
   and narrow mobile widths. Preserve keyboard use and print behavior.
 

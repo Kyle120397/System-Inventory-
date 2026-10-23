@@ -636,7 +636,7 @@ class RequestDialogWorkflowTests(TestCase):
         self.assertNotContains(response, "CURRENT CLIENT NAME")
         self.assertContains(response, "Request created.")
         self.assertNotContains(response, "Edit request")
-        self.assertNotContains(response, "Complete</a>")
+        self.assertNotContains(response, "data-records-complete")
         self.assertNotContains(response, "<!DOCTYPE")
 
     def test_permission_checks_apply_to_every_dialog_and_mutation(self):
@@ -746,7 +746,7 @@ class RequestDialogWorkflowTests(TestCase):
             headers=self.headers,
         )
         self.assertEqual(response.status_code, 422)
-        self.assertContains(response, "ID - Account Name", status_code=422)
+        self.assertContains(response, "Account ID - Client Name", status_code=422)
         self.record.refresh_from_db()
         self.assertEqual(self.record.status, "processing")
         self.assertEqual(self.record.remarks, "Original remarks")
@@ -778,13 +778,15 @@ class RequestDialogWorkflowTests(TestCase):
                 )
                 self.assertEqual(response.json()["return_to"], reverse("request_list"))
 
-    def test_confirmation_get_does_not_complete_request(self):
+    def test_legacy_confirmation_get_shows_details_without_completing(self):
         response = self.web.get(
             reverse("request_complete_confirm", args=[self.record.pk]),
             headers=self.headers,
         )
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "Original remarks")
+        self.assertContains(response, "Request details")
+        self.assertNotContains(response, "Review before completing")
         self.record.refresh_from_db()
         self.assertEqual(self.record.status, "processing")
         self.assertEqual(

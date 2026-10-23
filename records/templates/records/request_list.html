@@ -34,7 +34,7 @@
                     <a href="{% url 'request_detail' item.pk %}?return_to={{ request.get_full_path|urlencode }}" class="btn list-icon-button" title="View {{ item.client_name }}" data-records-dialog data-record-id="{{ item.pk }}"><i class="bi bi-eye" aria-hidden="true"></i><span class="visually-hidden">View</span></a>
                     {% if perms.records.change_requestrecord %}
                     <a href="{% url 'request_edit' item.pk %}?return_to={{ request.get_full_path|urlencode }}" class="btn list-icon-button list-icon-button--edit" title="Edit {{ item.client_name }}" data-records-dialog data-record-id="{{ item.pk }}"><i class="bi bi-pencil-square" aria-hidden="true"></i><span class="visually-hidden">Edit</span></a>
-                    <a href="{% url 'request_complete_confirm' item.pk %}?return_to={{ request.get_full_path|urlencode }}" class="btn btn-sm btn-success" data-records-dialog data-record-id="{{ item.pk }}"><i class="bi bi-check2" aria-hidden="true"></i>Complete</a>
+                    {% include 'records/includes/_complete_action.html' with complete_record=item complete_return_to=request.get_full_path complete_button_class='btn btn-sm btn-success' %}
                     {% endif %}
                 </div></td>
             </tr>
