@@ -3,7 +3,7 @@
 {% block title %}Circuit Profiling | System Inventory{% endblock %}
 
 {% block content %}
-<!-- Page Heading -->
+
 <div class="workspace-heading list-page-heading">
     <div>
         <p class="workspace-eyebrow">Network Records</p>
@@ -23,7 +23,7 @@
 
 <div class="card shadow-sm data-list-card">
     <div class="card-body">
-        <!-- Circuit Type and List Actions -->
+        
         <div class="list-toolbar">
             <div class="btn-group circuit-type-switch" role="group" aria-label="Circuit Type Toggle">
 {% if perms.circuits_profiling.view_corporatecircuit %}                <a href="{% url 'circuits_profiling:mainpage' %}?type=corporate" class="btn btn-outline-primary {% if current_type == 'corporate' %}active{% endif %}" {% if current_type == 'corporate' %}aria-current="page"{% endif %}>
@@ -48,7 +48,7 @@
         </a>
     </div>{% endif %}
         </div>
-        <!-- Circuit Search and Filters -->
+        
         <form method="GET" class="list-filters">
             <input type="hidden" name="type" value="{{ current_type }}">
 
@@ -87,7 +87,7 @@
             </div>
         </form>
 
-        <!-- Circuit Table: Short values stay on one line; names may wrap. -->
+        
         <div class="table-responsive data-table-scroll" tabindex="0" role="region" aria-label="Circuit list, scroll horizontally for more columns">
             <table class="table table-hover align-middle data-table circuit-data-table">
                 <caption class="visually-hidden">{{ current_type|capfirst }} circuits matching the current filters</caption>
@@ -167,7 +167,7 @@
             </table>
         </div>
 
-        <!-- Result Count and Pagination -->
+        
         <div class="list-table-footer">
         <p class="list-table-count">{% if page_obj.paginator.count %}Showing {{ page_obj.start_index }}–{{ page_obj.end_index }} of {{ page_obj.paginator.count }} circuits{% else %}0 circuits{% endif %}</p>
         {% if page_obj.has_other_pages %}

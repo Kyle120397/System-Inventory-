@@ -1,4 +1,4 @@
-<!-- Link 1: All Circuits -->
+
 <a
     href="{% url 'circuits_profiling:mainpage' %}"
     class="sidebar-link {% if request.resolver_match.url_name == 'mainpage' %}active{% endif %}"
@@ -9,7 +9,7 @@
     <span class="sidebar-label">All Circuits</span>
 </a>
 
-<!-- Link 2: Add Corporate Circuit -->
+
 {% if perms.circuits_profiling.add_corporatecircuit %}<a
     href="{% url 'circuits_profiling:circuit_create' 'corporate' %}"
     class="sidebar-link {% if request.resolver_match.url_name == 'circuit_create' and request.resolver_match.kwargs.circuit_type == 'corporate' %}active{% endif %}"
@@ -20,7 +20,7 @@
     <span class="sidebar-label">Add Corporate</span>
 </a>{% endif %}
 
-<!-- Link 3: Add Transport Circuit -->
+
 {% if perms.circuits_profiling.add_transportcircuit %}<a
     href="{% url 'circuits_profiling:circuit_create' 'transport' %}"
     class="sidebar-link {% if request.resolver_match.url_name == 'circuit_create' and request.resolver_match.kwargs.circuit_type == 'transport' %}active{% endif %}"
@@ -31,7 +31,7 @@
     <span class="sidebar-label">Add Transport</span>
 </a>{% endif %}
 
-<!-- Link 4: Tickets -->
+
 <a
     href="{% url 'circuits_profiling:ticket_list' %}"
     class="sidebar-link {% if request.resolver_match.url_name == 'ticket_list' %}active{% endif %}"

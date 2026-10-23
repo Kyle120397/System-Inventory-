@@ -1,4 +1,3 @@
-"""Circuit tickets views and helpers."""
 
 from datetime import datetime
 from urllib.parse import urlencode
@@ -21,7 +20,6 @@ from .shared import _get_registry_or_404, _save_numbered_ticket, CIRCUIT_REGISTR
 
 
 def _parse_downtime_datetime(request, prefix):
-    """Combine a date + time POST field pair into an aware datetime."""
     date_str = request.POST.get(f"{prefix}_date", "").strip()
     time_str = request.POST.get(f"{prefix}_time", "").strip()
     if not date_str and not time_str:
@@ -72,7 +70,7 @@ def _ticket_create_or_update(request, circuit_type, circuit, ticket=None):
 
             _save_ticket_attachments(ticket, request)
 
-            # Handle close/reopen actions
+
             action = request.POST.get("ticket_action", "").strip().lower()
             if action == "close" and ticket.status != "closed":
                 ticket.status = "closed"
@@ -139,7 +137,6 @@ def circuit_ticket_update(request, circuit_type, pk, ticket_id):
 @login_required
 @require_GET
 def circuit_ticket_detail(request, circuit_type, pk, ticket_id):
-    """Read-only ticket details remain available to module Viewers."""
     registry = _get_registry_or_404(circuit_type, request.user)
     circuit = get_object_or_404(registry["model"], pk=pk)
     ticket = get_object_or_404(
@@ -154,7 +151,6 @@ def circuit_ticket_detail(request, circuit_type, pk, ticket_id):
 
 @login_required
 def ticket_list(request):
-    """Standalone ticket list/search page."""
     search = request.GET.get("search", "").strip()
     status_filter = request.GET.get("status", "").strip()
 
@@ -221,7 +217,6 @@ def ticket_list(request):
 @login_required
 @transaction.atomic
 def ticket_create(request):
-    """Create a ticket from the ticket list by choosing a circuit in the form."""
     is_edit = False
     require_model_permission(request, "add", CircuitTicket)
 

@@ -1,4 +1,4 @@
-/* Circuit Workspace: Scoped rules preserve the shared shell and compact forms. */
+
 [data-module="circuits"] .content .edit-card { max-width: 100%; }
 .circuit-header-actions { align-items: center; }
 .circuit-header-actions > form { width: auto; }

@@ -26,7 +26,7 @@ document.addEventListener("DOMContentLoaded", function () {
     var map = L.map('map', {
         center: [12.8797, 121.7740],
         zoom: 6,
-        layers: [osmLayer], // Standard Street Map is default
+        layers: [osmLayer],
         maxBounds: L.latLngBounds(L.latLng(4.5, 116.5), L.latLng(21.5, 127.5)),
         minZoom: 6
     });
@@ -41,7 +41,7 @@ document.addEventListener("DOMContentLoaded", function () {
     const searchResults = document.getElementById('searchResults');
     let searchTimeout;
 
-    // --- BULLETPROOF COORDINATE EXTRACTOR ---
+
     function extractCoordsFromUrl(url) {
         if (!url) return null;
         var decoded = decodeURIComponent(url);
@@ -86,7 +86,7 @@ document.addEventListener("DOMContentLoaded", function () {
         var currentLatLng = window.currentMarker ? window.currentMarker.getLatLng() : null;
         if (!currentLatLng || Math.abs(currentLatLng.lat - coords.lat) > 0.000001 || Math.abs(currentLatLng.lng - coords.lng) > 0.000001) {
             map.setView([coords.lat, coords.lng], 16);
-            
+
             if (window.currentMarker) map.removeLayer(window.currentMarker);
 
             window.currentMarker = L.marker([coords.lat, coords.lng], { icon: customIcon, draggable: true }).addTo(map)
@@ -100,7 +100,7 @@ document.addEventListener("DOMContentLoaded", function () {
         return true;
     }
 
-    // 1. Listen to the Location Link input field (Auto-pin)
+
     var locationInput = document.getElementById('id_location_link');
     if (locationInput) {
         ['input', 'paste', 'change'].forEach(function(evt) {
@@ -110,13 +110,13 @@ document.addEventListener("DOMContentLoaded", function () {
         });
     }
 
-    // 2. Search Bar Logic
+
     if (searchInput && searchResults) {
         searchInput.addEventListener('input', function () {
             clearTimeout(searchTimeout);
             const query = this.value.trim();
 
-            // Check if user pasted a Google Maps URL in the search bar
+
             if (dropPinFromUrl(query)) {
                 searchResults.style.display = 'none';
                 return;
@@ -131,7 +131,7 @@ document.addEventListener("DOMContentLoaded", function () {
             }
 
             searchTimeout = setTimeout(() => {
-                fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(query)}&countrycodes=ph&limit=5`, {
+                fetch(`https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(query)}&format=json&limit=5&countrycodes=PH`, {
                     headers: { 'Accept-Language': 'en-US,en;q=0.9' }
                 })
                     .then(response => response.json())
@@ -174,7 +174,7 @@ document.addEventListener("DOMContentLoaded", function () {
         });
     }
 
-    // 3. Locate Me Button & Map Click
+
     var locateControl = L.control({ position: 'topleft' });
     locateControl.onAdd = function (map) {
         var div = L.DomUtil.create('div', 'leaflet-bar leaflet-control');

@@ -1,4 +1,3 @@
-"""Circuit circuits views and helpers."""
 
 from urllib.parse import urlencode
 from django.contrib import messages
@@ -131,7 +130,7 @@ def _circuit_form_view(request, circuit_type, instance=None):
     content_type = ContentType.objects.get_for_model(model)
 
     if request.method == "POST":
-        # Check every nested mutation before saving the circuit or any uploads.
+
         if request.FILES.getlist("attachments"):
             _require_perm(request, "add", CircuitAttachment)
         if request.POST.getlist("delete_attachments"):
@@ -150,7 +149,7 @@ def _circuit_form_view(request, circuit_type, instance=None):
         if form.is_valid():
             circuit = form.save()
 
-            # Delete checked existing attachments (edit mode only)
+
             if delete_ids:
                 CircuitAttachment.objects.filter(
                     pk__in=delete_ids,
@@ -158,7 +157,7 @@ def _circuit_form_view(request, circuit_type, instance=None):
                     object_id=circuit.pk,
                 ).delete()
 
-            # Save new uploaded files (create AND edit)
+
             files = request.FILES.getlist("attachments")
             if files:
                 existing = CircuitAttachment.objects.filter(
@@ -172,7 +171,7 @@ def _circuit_form_view(request, circuit_type, instance=None):
                         file=f,
                     )
 
-            # Handle related circuit links (edit mode deletion)
+
             if is_edit:
                 if delete_link_ids:
                     CircuitRelatedLink.objects.filter(
@@ -185,7 +184,7 @@ def _circuit_form_view(request, circuit_type, instance=None):
                         )
                     ).delete()
 
-            # Add a new related circuit link if a valid opposite-type target was selected
+
             target_type_str = request.POST.get("related_target_type", "").strip()
             target_id = request.POST.get("related_target_id", "").strip()
             if target_type_str and target_id:
@@ -201,7 +200,7 @@ def _circuit_form_view(request, circuit_type, instance=None):
                         )
                     else:
                         target_ct = ContentType.objects.get_for_model(target_model)
-                        # Prevent a duplicate link in either direction
+
                         already_linked = CircuitRelatedLink.objects.filter(
                             (
                                 Q(
@@ -238,7 +237,7 @@ def _circuit_form_view(request, circuit_type, instance=None):
     else:
         form = FormClass(instance=instance)
 
-    # Existing attachments shown on the edit form
+
     attachments = []
     related_links = []
     if is_edit:
@@ -402,7 +401,6 @@ def circuit_field_update(request, circuit_type, pk):
 
 @login_required
 def related_circuit_search(request, circuit_type):
-    """AJAX search for circuits of the opposite type."""
     if circuit_type not in CIRCUIT_REGISTRY:
         raise Http404("Unknown circuit type.")
 
@@ -436,7 +434,6 @@ def related_circuit_search(request, circuit_type):
 @login_required
 @require_POST
 def circuit_related_link_delete(request, circuit_type, pk, link_id):
-    """Remove a related circuit link from the detail page."""
     registry = _get_registry_or_404(circuit_type, request.user)
     _require_perm(request, "change", registry["model"])
     _require_perm(request, "delete", CircuitRelatedLink)
@@ -472,7 +469,6 @@ def circuit_delete(request, circuit_type, pk):
 @login_required
 @require_POST
 def circuit_toggle_status(request, circuit_type, pk):
-    """Set a circuit active/inactive from the main list, then return to the same page."""
     registry = _get_registry_or_404(circuit_type, request.user)
     _require_perm(request, "change", registry["model"])
     circuit = get_object_or_404(registry["model"], pk=pk)
@@ -489,7 +485,7 @@ def circuit_toggle_status(request, circuit_type, pk):
             f"{circuit.get_status_display().lower()}.",
         )
 
-    # Go back to the exact list page (filters + page number) the user came from
+
     next_url = request.POST.get("next", "")
     if not url_has_allowed_host_and_scheme(
         next_url,
@@ -503,7 +499,6 @@ def circuit_toggle_status(request, circuit_type, pk):
 @login_required
 @require_POST
 def corporate_circuit_id_generate(request):
-    """AJAX endpoint to return the next auto-generated corporate circuit ID."""
     _get_registry_or_404("corporate", request.user)
     _require_perm(request, "add", CIRCUIT_REGISTRY["corporate"]["model"])
     if (

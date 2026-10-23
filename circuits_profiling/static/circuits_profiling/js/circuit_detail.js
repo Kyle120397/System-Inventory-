@@ -323,7 +323,7 @@ document.addEventListener("DOMContentLoaded", function () {
                     map.setView([coords.lat, coords.lng], 16);
                     placeMarker(coords.lat, coords.lng, true);
                     searchResults.hidden = true;
-                    return; 
+                    return;
                 } else if (query.includes("goo.gl") || query.includes("maps.app")) {
                     alert("Shortened Google Maps links cannot be read automatically. Please open the link in your browser and copy the full URL from the address bar.");
                     searchResults.hidden = true;
@@ -336,7 +336,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 }
 
                 searchTimeout = setTimeout(() => {
-                    fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(query)}&countrycodes=ph&limit=5`)
+                    fetch(`https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(query)}&format=json&limit=5&countrycodes=PH`)
                         .then(r => r.json())
                         .then(data => {
                             searchResults.innerHTML = "";

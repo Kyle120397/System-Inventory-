@@ -23,7 +23,6 @@ STATUS_CHOICES = [
 
 
 class BaseCircuit(models.Model):
-    """Abstract base — no table is created for this model."""
     company_name = models.CharField(max_length=200)
     circuit_id = models.CharField(max_length=100, unique=False)
     local = models.CharField(
@@ -60,7 +59,6 @@ class BaseCircuit(models.Model):
         return f"{self.company_name} - {self.circuit_id}"
 
     def get_related_links(self):
-        """Return all CircuitRelatedLink objects connected to this circuit."""
         ct = ContentType.objects.get_for_model(self)
         return CircuitRelatedLink.objects.filter(
             Q(source_content_type=ct, source_object_id=self.pk)
@@ -69,21 +67,18 @@ class BaseCircuit(models.Model):
 
 
 class CorporateCircuit(BaseCircuit):
-    """Separate table: circuits_profiling_corporatecircuit"""
     class Meta:
         verbose_name = "Corporate Circuit"
         verbose_name_plural = "Corporate Circuits"
 
 
 class TransportCircuit(BaseCircuit):
-    """Separate table: circuits_profiling_transportcircuit"""
     class Meta:
         verbose_name = "Transport Circuit"
         verbose_name_plural = "Transport Circuits"
 
 
 class CircuitAttachment(models.Model):
-    """Multiple attachments per circuit, works for both circuit types via a generic FK."""
     content_type = models.ForeignKey(ContentType, on_delete=models.CASCADE)
     object_id = models.PositiveIntegerField()
     content_object = GenericForeignKey("content_type", "object_id")
@@ -102,10 +97,6 @@ class CircuitAttachment(models.Model):
 
 
 class CircuitRelatedLink(models.Model):
-    """
-    Directed relationship between circuits.
-    A Corporate circuit can only relate to a Transport circuit, and vice-versa.
-    """
     source_content_type = models.ForeignKey(
         ContentType,
         on_delete=models.CASCADE,
@@ -167,7 +158,6 @@ from django.dispatch import receiver
 @receiver(pre_delete, sender=CorporateCircuit)
 @receiver(pre_delete, sender=TransportCircuit)
 def delete_circuit_related_links(sender, instance, **kwargs):
-    """Clean up related links when either end of the relationship is deleted."""
     ct = ContentType.objects.get_for_model(instance)
     CircuitRelatedLink.objects.filter(
         Q(source_content_type=ct, source_object_id=instance.pk)
@@ -182,7 +172,6 @@ TICKET_STATUS_CHOICES = [
 
 
 class CircuitTicket(models.Model):
-    """Service/support ticket attached to a corporate or transport circuit."""
     content_type = models.ForeignKey(ContentType, on_delete=models.CASCADE)
     object_id = models.PositiveIntegerField()
     content_object = GenericForeignKey("content_type", "object_id")
@@ -233,7 +222,6 @@ class CircuitTicket(models.Model):
 
 
 class CircuitTicketAttachment(models.Model):
-    """Attachment or pasted screenshot for a circuit ticket."""
     ticket = models.ForeignKey(
         CircuitTicket,
         on_delete=models.CASCADE,

@@ -1,4 +1,3 @@
-"""Circuit imports views and helpers."""
 
 import csv
 import io
@@ -78,7 +77,7 @@ def circuit_import(request):
         data = {
             field: clean.get(column, "") for field, column in CSV_COLUMN_MAP.items()
         }
-        # Older CSVs have no Status column; the form still requires this value.
+
         data["status"] = clean.get("Status", "").lower() or "active"
 
         form = FormClass(data)

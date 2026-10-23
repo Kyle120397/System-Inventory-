@@ -186,7 +186,7 @@
 {% endblock %}
 
 {% block extra_js %}
-<!-- Modal placed here (outside the main content wrapper) to prevent z-index freezing -->
+
 <div class="modal fade" id="deleteTicketAttachmentModal" tabindex="-1" aria-labelledby="deleteModalLabel" aria-hidden="true">
     <div class="modal-dialog">
         <div class="modal-content">
@@ -209,7 +209,6 @@
 (function () {
     "use strict";
     
-    // Handle Circuit Type selection
     var circuitSelect = document.querySelector('select[name="circuit_id"]');
     var circuitTypeInput = document.getElementById("circuitTypeInput");
     if (circuitSelect && circuitTypeInput) {
@@ -219,7 +218,6 @@
         });
     }
 
-    // Handle Screenshot Pasting
     var pasteArea = document.getElementById("screenshotPasteArea");
     var previewList = document.getElementById("screenshotPreviewList");
     var form = document.getElementById("ticketForm");
@@ -294,14 +292,12 @@
         });
     }
 
-    // Handle Attachment Deletion via Modal
     var deleteModalEl = document.getElementById('deleteTicketAttachmentModal');
     if (deleteModalEl) {
         var deleteModal = bootstrap.Modal.getOrCreateInstance(deleteModalEl);
         var itemToDelete = null;
         var urlToDelete = null;
 
-        // Open modal when trash icon is clicked
         document.querySelectorAll(".delete-ticket-attachment").forEach(function (btn) {
             btn.addEventListener("click", function () {
                 itemToDelete = btn.closest(".ticket-attachment-item");
@@ -310,7 +306,6 @@
             });
         });
 
-        // Delete when "Yes, Delete" is clicked inside the modal
         document.getElementById("confirmDeleteTicketBtn").addEventListener("click", async function () {
             if (!urlToDelete || !itemToDelete) return;
             
@@ -332,7 +327,6 @@
                 
                 if (!response.ok || !data.ok) throw new Error("Delete failed.");
                 
-                // Remove the item from the UI
                 itemToDelete.remove();
                 deleteModal.hide();
                 

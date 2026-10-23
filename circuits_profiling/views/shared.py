@@ -1,4 +1,3 @@
-"""Circuit shared views and helpers."""
 
 import re
 from uuid import uuid4
@@ -42,7 +41,7 @@ DEFAULT_TYPE = "corporate"
 
 ITEMS_PER_PAGE = 10
 
-MAX_IMPORT_BYTES = 2 * 1024 * 1024  # 2 MB
+MAX_IMPORT_BYTES = 2 * 1024 * 1024
 
 MAX_ERRORS_SHOWN = 5
 
@@ -99,12 +98,10 @@ def _get_registry_or_404(circuit_type, user=None):
 
 
 def _opposite_circuit_type(circuit_type):
-    """Return the circuit type that can be linked to the given type."""
     return "transport" if circuit_type == "corporate" else "corporate"
 
 
 def _related_links_for_circuit(circuit, user=None):
-    """Return a list of dicts describing every circuit linked to `circuit`."""
     content_type = ContentType.objects.get_for_model(circuit)
     corporate_ct = ContentType.objects.get_for_model(CorporateCircuit)
     transport_ct = ContentType.objects.get_for_model(TransportCircuit)
@@ -164,7 +161,6 @@ def _related_links_for_circuit(circuit, user=None):
 
 
 def _circuit_belongs_to_link(circuit, link):
-    """Return True if `circuit` is either end of the related link."""
     content_type = ContentType.objects.get_for_model(circuit)
     return (
         link.source_content_type == content_type and link.source_object_id == circuit.pk
@@ -185,7 +181,7 @@ def _ticket_paginator_for_circuit(circuit, page_number):
             content_type=content_type, object_id=circuit.pk
         )
         .select_related("created_by", "closed_by")
-        .prefetch_related("attachments")         
+        .prefetch_related("attachments")
     )
     paginator = Paginator(tickets, TICKETS_PER_PAGE)
     return paginator.get_page(page_number)
@@ -193,7 +189,6 @@ def _ticket_paginator_for_circuit(circuit, page_number):
 
 @transaction.atomic
 def _save_numbered_ticket(ticket):
-    """Never insert a shared empty value into the unique ticket-number column."""
     creating = ticket.pk is None
     assign_number = creating or not ticket.ticket_number
     if creating and not ticket.ticket_number:
@@ -206,7 +201,6 @@ def _save_numbered_ticket(ticket):
 
 
 def _ticket_counts_for_circuits(circuits, model):
-    """Return a dict mapping circuit pk -> open/closed ticket counts."""
     if not circuits:
         return {}
     content_type = ContentType.objects.get_for_model(model)
@@ -226,7 +220,6 @@ def _ticket_counts_for_circuits(circuits, model):
 
 
 def _generate_corporate_circuit_id():
-    """Return the next incremental corporate circuit ID starting with 0221 (max 12 digits)."""
     prefix = CORPORATE_CIRCUIT_ID_PREFIX
     prefix_len = len(prefix)
     max_total_len = CORPORATE_CIRCUIT_ID_MAX_LENGTH

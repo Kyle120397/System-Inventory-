@@ -7,13 +7,13 @@ document.addEventListener("DOMContentLoaded", function () {
     const csrfToken = circuitDetail.querySelector("[name=csrfmiddlewaretoken]").value;
     const deleteUrlTemplate = circuitDetail.dataset.deleteUrlTemplate;
     const uploadUrl = circuitDetail.dataset.uploadUrl;
-    
-    // Attachment Delete Logic
+
+
     const deleteModalEl = document.getElementById("deleteAttachmentModal");
     if (deleteModalEl) {
         const deleteModal = bootstrap.Modal.getOrCreateInstance(deleteModalEl);
         const confirmDeleteBtn = document.getElementById("confirmDeleteAttachmentBtn");
-        
+
         let rowToDelete = null;
         let urlToDelete = null;
 
@@ -42,13 +42,13 @@ document.addEventListener("DOMContentLoaded", function () {
                     credentials: "same-origin"
                 });
                 const data = await response.json();
-                
+
                 if (!response.ok || !data.ok) throw new Error("Delete failed.");
-                
+
                 rowToDelete.remove();
                 deleteModal.hide();
-                
-                // Optional: Update the attachment count in the tab dynamically
+
+
                 const tabBadge = document.querySelector('.cd-tab[href="?tab=attachments"]');
                 if (tabBadge) {
                     let text = tabBadge.textContent;
@@ -58,7 +58,7 @@ document.addEventListener("DOMContentLoaded", function () {
                         tabBadge.textContent = `Attachments (${count})`;
                     }
                 }
-                
+
             } catch (err) {
                 alert(err.message);
             } finally {
@@ -70,7 +70,7 @@ document.addEventListener("DOMContentLoaded", function () {
         });
     }
 
-    // --- Existing Upload / Paste Logic ---
+
     const fileInput = document.getElementById("attachmentInput");
     const uploadBtn = document.getElementById("attachmentUploadBtn");
     const pasteArea = document.getElementById("screenshotPasteArea");
@@ -150,10 +150,10 @@ document.addEventListener("DOMContentLoaded", function () {
     if (uploadBtn && fileInput) {
         uploadBtn.addEventListener("click", async function () {
             if (!fileInput.files.length) return;
-            
+
             uploadBtn.disabled = true;
             uploadBtn.innerHTML = '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> Uploading...';
-            
+
             const formData = new FormData();
             for (let i = 0; i < fileInput.files.length; i++) {
                 formData.append("attachments", fileInput.files[i]);
@@ -171,10 +171,10 @@ document.addEventListener("DOMContentLoaded", function () {
                 });
                 const data = await response.json();
                 if (!response.ok || !data.ok) throw new Error(data.error || "Upload failed.");
-                
-                // Reload the page to show new attachments safely
+
+
                 window.location.reload();
-                
+
             } catch (err) {
                 alert(err.message);
                 uploadBtn.disabled = false;

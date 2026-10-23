@@ -1,4 +1,3 @@
-"""Public views: URL names and callable names stay unchanged."""
 
 from .circuits import (
     mainpage,

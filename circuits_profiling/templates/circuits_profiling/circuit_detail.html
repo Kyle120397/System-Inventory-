@@ -25,7 +25,7 @@
         <a href="{{ mainpage_url }}"><i class="bi bi-arrow-left" aria-hidden="true"></i> Back to {{ label }} Circuits</a>
     </nav>
 
-    <!-- Circuit Summary and Read-only Mode -->
+    
     <header class="cd-hero">
         <div class="cd-hero-icon"><i class="bi {{ icon }}" aria-hidden="true"></i></div>
         <div class="cd-hero-text">
@@ -60,7 +60,7 @@
         </a>
     </nav>
 
-    <!-- Circuit Details: Inline editing follows the circuit change permission. -->
+    
     {% if tab == 'details' %}
     <div class="cd-layout">
 
@@ -415,7 +415,7 @@
 {% endblock %}
 
 {% block extra_js %}
-<!-- Modal moved here to prevent z-index and backdrop freezing issues -->
+
 <div class="modal fade" id="deleteAttachmentModal" tabindex="-1" aria-labelledby="deleteModalLabel" aria-hidden="true">
     <div class="modal-dialog">
         <div class="modal-content">

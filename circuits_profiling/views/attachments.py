@@ -1,4 +1,3 @@
-"""Circuit attachments views and helpers."""
 
 from django.contrib.auth.decorators import login_required
 from django.contrib.contenttypes.models import ContentType
@@ -11,7 +10,6 @@ from .shared import _get_registry_or_404, MAX_ATTACHMENTS
 
 
 def _save_ticket_attachments(ticket, request):
-    """Save uploaded files and pasted screenshots for a ticket."""
     files = request.FILES.getlist("ticket_attachments")
     if files:
         require_model_permission(request, "add", CircuitTicketAttachment)
