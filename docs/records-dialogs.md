@@ -23,7 +23,9 @@ Users with change permission can choose **Edit request** in Details, or **Edit /
 
 Updating remarks on a completed request preserves its original processor and completion time. A Processing-to-Completed transition records the current user; reopening clears current completion fields while retaining previous transitions in History. The shared Client identity is never renamed by editing a historical request.
 
-Remarks-only edits log **Changed: Remarks.** Client / Account is listed when the account ID or client name actually changes. Equivalent spacing around the dash does not count as an identity change. The audit comparison fix affects subsequent edits; earlier history entries remain as originally recorded.
+Remarks-only edits log **Changed: Remarks**. In History, edited remarks read as comments: the actual remarks appear above the author, date/time stays aligned to the right, and the changed-field list appears as a small footer below the author. Audit Before/After labels are not displayed. When remarks are cleared, the deleted comment remains readable with a small `cleared` note. Created and Completed remain event entries.
+
+Client / Account is listed when the account ID or client name actually changes. Equivalent spacing around the dash does not count as an identity change. An unchanged save creates no activity and changes no editor/timestamp. Stored audit text is preserved; older generic entries without captured remarks cannot supply their missing comment text. The active implementation map and AI handoff instructions are in [the development guide](DEVELOPMENT_GUIDE.md).
 
 ## Complete a request
 
@@ -44,7 +46,10 @@ If a request was already completed, a repeated completion does not replace the o
 - View-only users can read Details/History but cannot create, edit, or complete requests. These checks run on the server as well as controlling visible buttons.
 - Ordinary full-page links/forms remain available when JavaScript is unavailable.
 
-## Install the patch
+## Earlier dialog release: installation
+
+This section describes the original dialog package. For the current comment
+history and documentation update, use [its installation notes](../UPDATE_HISTORY_COMMENTS_AND_GUIDE.md).
 
 The small `Records_Dialogs_Update.zip` is an update for an already restructured project, not a complete replacement application.
 
@@ -80,4 +85,4 @@ The full `ActivationRecords_Restructured.zip` also includes the Schedule and Rec
 
 To roll back, restore the replaced files from your pre-update backup, run `collectstatic --noinput`, restart, and refresh again. Newly added dialog files can remain unused after the old views/templates are restored. Code rollback does not reverse requests, notes, or completion changes already saved to the database.
 
-Validation uses synthetic data on a disposable PostgreSQL engine and Chromium on Linux. The live Windows application and database were not accessed. The full project's `validation-report.md` records test results and environment limits.
+The original dialog release used synthetic data on a disposable PostgreSQL engine and Chromium on Linux. Those results describe that earlier package. The current comment-history update used isolated SQLite data and Chromium/WhiteNoise; its results and limits are recorded in [the current installation notes](../UPDATE_HISTORY_COMMENTS_AND_GUIDE.md) and the changelog. The live Windows application and database were not accessed.

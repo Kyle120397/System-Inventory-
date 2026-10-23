@@ -917,8 +917,9 @@ class RequestDialogWorkflowTests(TestCase):
                     headers=self.headers,
                 )
                 self.assertContains(history, "Changed: Remarks")
-                self.assertContains(history, previous_remarks)
                 self.assertContains(history, new_remarks)
+                self.assertNotContains(history, "Before:")
+                self.assertNotContains(history, "After:")
                 self.assertNotContains(history, "Request updated.")
                 self.assertNotContains(history, "Changed: Client / Account")
 

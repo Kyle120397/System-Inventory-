@@ -45,6 +45,35 @@ def return_location(request):
     return reverse("request_list")
 
 
+def _present_activity(activity):
+    """Render remarks as comments without changing the stored audit entry."""
+    details = (activity.details or "").replace("\r\n", "\n")
+    if activity.action == "updated" and details.startswith("Request updated."):
+        details = details.removeprefix("Request updated.").strip()
+        if details.startswith("Changed: "):
+            details = details.rstrip(".")
+
+    heading, separator, body = details.partition("\n")
+    activity.history_heading = activity.get_action_display()
+    activity.history_is_comment = activity.action == "updated"
+    activity.history_change = ""
+    activity.history_cleared = False
+    activity.history_details = details
+    if heading.startswith("Changed: "):
+        activity.history_change = heading
+        activity.history_details = body if separator else ""
+        if body.startswith("Before: "):
+            previous, marker, current = body.removeprefix("Before: ").partition("\nAfter: ")
+            if marker:
+                activity.history_cleared = current == "(cleared)"
+                # Keep the deleted comment readable when remarks are cleared.
+                activity.history_details = (
+                    previous if activity.history_cleared else current
+                )
+                if activity.history_cleared and previous == "(none)":
+                    activity.history_details = ""
+
+
 def dialog_context(request, kind, record=None, form=None, **extra):
     context = {
         "dialog_kind": kind,
@@ -58,21 +87,7 @@ def dialog_context(request, kind, record=None, form=None, **extra):
             "-created_at", "-id"
         )[:50])
         for activity in activities:
-            details = activity.details or ""
-            # Old database entries remain intact; simplify their display only.
-            if activity.action == "updated" and details.startswith("Request updated."):
-                details = details.removeprefix("Request updated.").strip()
-                if details.startswith("Changed: "):
-                    details = details.rstrip(".")
-            heading, separator, body = details.partition("\n")
-            if heading.startswith("Changed: "):
-                activity.history_heading = heading
-                activity.history_details = body if separator else ""
-            else:
-                activity.history_heading = (
-                    "Edited" if activity.action == "updated" else activity.get_action_display()
-                )
-                activity.history_details = details
+            _present_activity(activity)
         context["activities"] = activities
     context.update(extra)
     return context

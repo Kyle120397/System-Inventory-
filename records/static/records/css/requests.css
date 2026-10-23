@@ -281,7 +281,7 @@
     line-height: 1.7;
 }
 
-/* Activity History: Existing Audit Entries */
+/* Activity History: Remarks comments and lifecycle events. */
 .records-activity-list {
     list-style: none;
     padding: 0;
@@ -327,6 +327,32 @@
     color: var(--muted);
     margin-bottom: 0;
     white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+.records-comment-heading {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 0.35rem 1rem;
+}
+.records-activity-list .records-comment-text {
+    flex: 1 1 14rem;
+    min-width: 0;
+    color: var(--text);
+    font-size: 0.9rem;
+}
+.records-comment-heading time {
+    flex: 0 0 auto;
+    margin-left: auto;
+    color: var(--muted);
+    font-size: 0.75rem;
+}
+.records-activity-change {
+    display: block;
+    margin-top: 0.3rem;
+    color: var(--muted);
+    font-size: 0.72rem;
     overflow-wrap: anywhere;
 }
 .records-empty-history {

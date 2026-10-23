@@ -31,7 +31,20 @@
                 <p class="records-field-help mb-3">Latest 50 recorded activities, newest first.</p>
                 <ol class="records-activity-list">
                     {% for activity in activities %}
-                    <li><div class="records-activity-heading"><strong>{{ activity.history_heading }}</strong><time datetime="{{ activity.created_at|date:'c' }}">{{ activity.created_at|date:"M j, Y · g:i A" }}</time></div><div class="records-activity-user">{{ activity.user|default:'System' }}</div>{% if activity.history_details %}<p>{{ activity.history_details }}</p>{% endif %}</li>
+                    <li{% if activity.history_is_comment %} class="records-activity-comment"{% endif %}>
+                        {% if activity.history_is_comment %}
+                        <div class="records-comment-heading">
+                            {% if activity.history_details %}<p class="records-comment-text">{{ activity.history_details }}</p>{% endif %}
+                            <time datetime="{{ activity.created_at|date:'c' }}">{{ activity.created_at|date:"M j, Y · g:i A" }}</time>
+                        </div>
+                        <div class="records-activity-user">{{ activity.user|default:'System' }}</div>
+                        {% else %}
+                        <div class="records-activity-heading"><strong>{{ activity.history_heading }}</strong><time datetime="{{ activity.created_at|date:'c' }}">{{ activity.created_at|date:"M j, Y · g:i A" }}</time></div>
+                        <div class="records-activity-user">{{ activity.user|default:'System' }}</div>
+                        {% if activity.history_details %}<p>{{ activity.history_details }}</p>{% endif %}
+                        {% endif %}
+                        {% if activity.history_change %}<small class="records-activity-change">{{ activity.history_change }}{% if activity.history_cleared %} · cleared{% endif %}</small>{% endif %}
+                    </li>
                     {% empty %}<li class="records-empty-history">No activity history recorded yet. Older activity before history tracking began is unavailable.</li>{% endfor %}
                 </ol>
             </div>

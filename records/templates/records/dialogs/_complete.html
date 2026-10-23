@@ -1,4 +1,3 @@
-<!-- Complete Request: Identity Review and Optional Appended Note -->
 <form method="post" action="{% url 'request_complete' request_record.pk %}" class="modal-content records-dialog-card" data-records-form data-records-form-kind="complete">
     {% csrf_token %}<input type="hidden" name="return_to" value="{{ return_to }}">
     <div class="modal-header">

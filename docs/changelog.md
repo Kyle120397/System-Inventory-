@@ -1,5 +1,20 @@
 # Changelog
 
+## Records comment history and development guide — 24 October 2026
+
+- Changed edited-remarks history to show the actual comment above the author,
+  with date/time on the right and the changed-field list in a small footer.
+- Removed audit Before/After labels from the display while preserving stored
+  history. Clearing remarks keeps the deleted comment readable with a small
+  cleared note. Created/Completed remain event entries.
+- Added the documentation index and development/AI handoff guide with active
+  source maps, architecture and Records flowcharts, reusable-code practices,
+  pathing rules and a copyable task brief for teammates and coding assistants.
+- Validated 170 Django tests and 24 history theme/viewport layouts, including
+  real edit, clear, unchanged-save, completion and escaped-comment behavior.
+  Checks used disposable SQLite data and Chromium/WhiteNoise on Linux; no live
+  database, Windows service or PostgreSQL migration rehearsal was performed.
+
 ## Module access and return navigation — 20 October 2026
 
 - Added validated account-settings return destinations that preserve module pages, filters and months across settings sections and password saves. Form sources return to their module home.

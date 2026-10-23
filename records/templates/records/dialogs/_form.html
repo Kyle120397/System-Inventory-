@@ -1,4 +1,3 @@
-<!-- New and Edit Request: Shared Fields and Save Actions -->
 <form method="post" action="{% if creating %}{% url 'request_new' %}{% else %}{% url 'request_edit' request_record.pk %}{% endif %}"
       class="modal-content records-dialog-card" data-records-form data-records-form-kind="{% if creating %}new{% else %}edit{% endif %}">
     {% csrf_token %}
