@@ -1,4 +1,3 @@
-/* Logout Confirmation: Intercept the quick sign-out and ask before leaving. */
 (function () {
     "use strict";
 
@@ -23,11 +22,10 @@
             return;
         }
 
-        // Initialize each modal and connect to its corresponding form
         logoutForms.forEach((form, index) => {
             const modal = modals[index] || modals[0];
 
-            // Move modal to body to avoid stacking context issues (like workspace.js does)
+            // Move modal to body to avoid stacking context issues (parang yung workspace.js)
             if (modal.parentElement !== document.body) {
                 document.body.appendChild(modal);
             }

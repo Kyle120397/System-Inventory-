@@ -11,7 +11,7 @@ from django.contrib.auth import views as auth_views
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.models import Group
 from django.core.exceptions import PermissionDenied, SuspiciousFileOperation
-from django.core.files.storage import default_storage  # <-- Import this
+from django.core.files.storage import default_storage 
 from django.http import FileResponse, Http404, JsonResponse
 from django.shortcuts import redirect, render
 from django.urls import resolve, reverse
@@ -52,8 +52,6 @@ def account_settings(request):
     if section == "access" and not (can_view_users or can_view_groups):
         raise PermissionDenied
 
-    # Django checks the current password and configured password validators.
-    # The form always edits request.user, never a user ID from the browser.
     password_form = AccountPasswordChangeForm(
         request.user, request.POST if request.method == "POST" else None
     )
@@ -115,7 +113,6 @@ def protected_media(request, path):
     """Serve uploads from the database first, then fallback to the filesystem."""
     from .media import require_media_access
 
-    # Validate paths before either the database storage or filesystem is touched.
     root = Path(settings.MEDIA_ROOT).resolve()
     try:
         target = Path(safe_join(root, path)).resolve()
@@ -126,7 +123,6 @@ def protected_media(request, path):
         raise Http404("File not found.")
     require_media_access(request.user, path)
 
-    # 1. Try to serve the file from the default storage (Database)
     try:
         if default_storage.exists(path):
             file = default_storage.open(path)
@@ -154,14 +150,12 @@ def protected_media(request, path):
             response["Content-Security-Policy"] = "sandbox"
             return response
     except Exception:
-        # If the database check fails for any reason, move to filesystem fallback
         pass
 
-    # 2. Fallback to the local filesystem (for old files or other apps)
     root = Path(settings.MEDIA_ROOT).resolve()
     try:
         target = Path(safe_join(root, path)).resolve()
-        target.relative_to(root)  # Resolve symlinks before checking containment.
+        target.relative_to(root)
     except (SuspiciousFileOperation, ValueError, OSError):
         raise Http404("File not found.")
     

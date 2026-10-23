@@ -1,4 +1,3 @@
-/* Account-backed theme picker for Activation Records. */
 (function () {
     "use strict";
 

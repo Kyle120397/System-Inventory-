@@ -7,9 +7,6 @@ from django.utils.safestring import mark_safe
 register = template.Library()
 
 
-# Maps an app namespace to its sidebar partial. Each module keeps its sidebar
-# links in a partial so the settings page can render the same navigation
-# without duplicating the link list or leaving the user's module context.
 _MODULE_SIDEBAR_TEMPLATES = {
     "records": "records/_sidebar_nav.html",
     "circuits_profiling": "circuits_profiling/_sidebar_nav.html",

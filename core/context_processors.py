@@ -6,8 +6,6 @@ from .navigation import current_settings_return
 
 def platform(request):
     """Read the existing preference table without moving models or user data."""
-    # Model ownership deliberately remains in records until a separately tested
-    # state-only migration is needed. Keep that dependency in this one adapter.
     from records.models import UserPreference
 
     theme = UserPreference.Theme.STANDARD_LIGHT

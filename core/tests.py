@@ -15,7 +15,6 @@ from .utils import csv_safe
 
 class PlatformConfigurationTests(SimpleTestCase):
     def test_debug_defaults_false_and_media_root_accepts_environment_path(self):
-        # Execute the single settings file without reading any real host .env.
         with patch("dotenv.load_dotenv"), patch.dict(os.environ):
             os.environ.pop("DJANGO_DEBUG", None)
             os.environ["DJANGO_SECRET_KEY"] = "test-only-secret"

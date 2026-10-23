@@ -1,4 +1,3 @@
-/* Password Visibility: Each control reveals only its adjacent field. */
 (function () {
     "use strict";
     document.querySelectorAll("[data-password-target]").forEach(function (button) {

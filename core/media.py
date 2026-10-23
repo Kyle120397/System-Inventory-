@@ -28,7 +28,5 @@ def require_media_access(user, path):
         if any(can_access_module(user, key) and (model is None or user.has_perm(f"circuits_profiling.view_{model._meta.model_name}")) for key, model in owners):
             return
         raise PermissionDenied("Your account cannot access uploads from this module.")
-    # Unassigned/orphaned uploads have no module permission to authorize them.
-    # Administrators can recover old uploads; ordinary accounts cannot guess them.
     if not user.is_superuser:
         raise PermissionDenied("This upload has no accessible module owner.")
