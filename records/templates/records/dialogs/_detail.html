@@ -31,7 +31,7 @@
                 <p class="records-field-help mb-3">Latest 50 recorded activities, newest first.</p>
                 <ol class="records-activity-list">
                     {% for activity in activities %}
-                    <li><div class="records-activity-heading"><strong>{{ activity.get_action_display }}</strong><time datetime="{{ activity.created_at|date:'c' }}">{{ activity.created_at|date:"M j, Y · g:i A" }}</time></div><div class="records-activity-user">{{ activity.user|default:'System' }}</div><p>{{ activity.details|default:'-' }}</p></li>
+                    <li><div class="records-activity-heading"><strong>{{ activity.history_heading }}</strong><time datetime="{{ activity.created_at|date:'c' }}">{{ activity.created_at|date:"M j, Y · g:i A" }}</time></div><div class="records-activity-user">{{ activity.user|default:'System' }}</div>{% if activity.history_details %}<p>{{ activity.history_details }}</p>{% endif %}</li>
                     {% empty %}<li class="records-empty-history">No activity history recorded yet. Older activity before history tracking began is unavailable.</li>{% endfor %}
                 </ol>
             </div>

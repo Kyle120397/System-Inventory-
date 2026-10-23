@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "files": {
+    "static/core/css/layout.css": "393f5faa0e0d50338d1d0d37db456b23ac49ea9ae4df1121d3f5b9d64b941123",
+    "static/core/css/workspace.css": "7f90a5fdc66c7fd5c4d38a9ab705fc99858af5e062e98020f191e24abc0b36c7",
+    "records/templates/records/activation_form.html": "3031ceb503020c57161c68ee567ebe563156eda4ae43718bdb745f3eafa6d8aa",
+    "records/templates/records/activation_list.html": "f282cd549fce36cfcfdd3676cdbf37e578c03ca3985ec21b98dd305d5a7d1807",
+    "records/templates/records/reactivation_list.html": "f38ae07d138a75bf2374dc341cccccebc52e83dbd2e561a632f116bc519311be",
+    "records/templates/records/reconnection_list.html": "0626198797bbbbe7ad0ad729e49307a053670a6702fa1b2132cdaef566f760a6",
+    "records/templates/records/change_plan_list.html": "9d5d719a4a50c8e674713262878add8d6b08ffecb72d3e07b22c8cfdd71a4ddb",
+    "records/templates/records/disconnection_list.html": "358e1f34b7c1f0e63a7ed05b154f456f9132d9a8263594f6c173d2a2b086f477",
+    "records/templates/records/settings.html": "b313e7630f4348cc55f493203b1030978775a30e0783f13c7675a2b2551b8234",
+    "inventory/templates/inventory/landing.html": "cfcccce5b9e4ebd8cdb236debc56776fbecfc4598b9a48d70cf8fe3627c2488c",
+    "inventory/templates/inventory/css/landing.css": "b7a46b4fe3d67ef70a2e046fb1da7bafac0b30e63d8a20b84bcc098773f5964a",
+    "office_templates/templates/static/landing.css": "f9d5866b9629415f1209f7ff67727969ff1e1a01843e1ac2833814c2a0dc4f6c",
+    "cookies.txt": "94a44db56fb827f4b8f837c3975dee099d4ced1a4c11c426f2dc15901fe490d5",
+    "templates/core/base_app.html": "4e83ec1eb0755c082d7185ea5d8440500894e1ef301b135a7630da374a6dcee0"
+  }
+}

@@ -40,6 +40,17 @@ def _record_request_activity(request_record, user, action, details=""):
     )
 
 
+def _change_details(summary, previous_remarks, current_remarks):
+    """Keep the field list short and preserve the full text of changed remarks."""
+    details = f"Changed: {summary}"
+    if previous_remarks != current_remarks:
+        details += (
+            f"\nBefore: {previous_remarks or '(none)'}"
+            f"\nAfter: {current_remarks or '(cleared)'}"
+        )
+    return details
+
+
 def _request_client(form):
     account_number, client_name = form.cleaned_data["client_entry"]
     # Existing Client identity never changes through a historical request edit.
@@ -63,9 +74,10 @@ def _create_request(form, user):
             record.processed_by = user
             record.processed_at = timezone.now()
         record.save()
-        _record_request_activity(
-            record, user, RequestActivity.Action.CREATED, "Request created."
-        )
+        details = "Request created."
+        if record.remarks:
+            details += f"\nRemarks: {record.remarks}"
+        _record_request_activity(record, user, RequestActivity.Action.CREATED, details)
         if record.status == RequestRecord.Status.COMPLETED:
             _record_request_activity(
                 record,
@@ -189,10 +201,17 @@ def request_edit(request, pk):
         previous_status = record.status
         previous_processed_by = record.processed_by
         previous_processed_at = record.processed_at
+        # ModelForm validation changes its instance; capture remarks first.
+        previous_remarks = record.remarks
         form = RequestForm(
             request.POST if request.method == "POST" else None, instance=record
         )
         if request.method == "POST" and form.is_valid():
+            if not form.changed_data:
+                if is_dialog_request(request):
+                    return saved_dialog_response(request, "No changes to save.")
+                messages.info(request, "No changes to save.")
+                return redirect(return_location(request))
             client, account_number, client_name = _request_client(form)
             record = form.save(commit=False)
             record.client = client
@@ -206,31 +225,24 @@ def request_edit(request, pk):
             ):
                 record.processed_by = request.user
                 record.processed_at = timezone.now()
-                action, details = (
-                    RequestActivity.Action.COMPLETED,
-                    "Marked request as Completed.",
-                )
+                action = RequestActivity.Action.COMPLETED
             elif (
                 previous_status == RequestRecord.Status.COMPLETED
                 and record.status == RequestRecord.Status.PROCESSING
             ):
                 record.processed_by = None
                 record.processed_at = None
-                action, details = (
-                    RequestActivity.Action.REOPENED,
-                    "Reopened request to Processing.",
-                )
+                action = RequestActivity.Action.REOPENED
             else:
                 record.processed_by = previous_processed_by
                 record.processed_at = previous_processed_at
-                action, details = RequestActivity.Action.UPDATED, "Request updated."
-            if changed_summary:
-                details += f" Changed: {changed_summary}."
+                action = RequestActivity.Action.UPDATED
+            details = _change_details(changed_summary, previous_remarks, record.remarks)
             record.save()
             _record_request_activity(record, request.user, action, details)
             if is_dialog_request(request):
-                return saved_dialog_response(request, "Request updated.")
-            messages.success(request, "Request updated.")
+                return saved_dialog_response(request, "Changes saved.")
+            messages.success(request, "Changes saved.")
             return redirect(return_location(request))
         if request.method == "POST":
             record.refresh_from_db()
@@ -274,6 +286,7 @@ def request_complete(request, pk):
                     status=422 if is_dialog_request(request) else 200,
                 )
             note = form.cleaned_data["completion_note"]
+            previous_remarks = record.remarks
             if note:
                 record.remarks = "\n".join(
                     part for part in (record.remarks, note) if part
@@ -283,9 +296,9 @@ def request_complete(request, pk):
             record.processed_at = timezone.now()
             record.last_updated_by = request.user
             record.save()
-            details = "Completed from the Outstanding Processing queue."
-            if note:
-                details += " Added a completion note to Remarks."
+            details = _change_details(
+                "Status, Remarks" if note else "Status", previous_remarks, record.remarks
+            )
             _record_request_activity(
                 record, request.user, RequestActivity.Action.COMPLETED, details
             )

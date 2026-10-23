@@ -326,6 +326,7 @@
     font-size: 0.82rem;
     color: var(--muted);
     margin-bottom: 0;
+    white-space: pre-wrap;
     overflow-wrap: anywhere;
 }
 .records-empty-history {

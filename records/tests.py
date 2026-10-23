@@ -895,15 +895,17 @@ class RequestDialogWorkflowTests(TestCase):
     def test_remarks_only_audit_lists_only_remarks(self):
         for dialog in (False, True):
             with self.subTest(dialog=dialog):
+                previous_remarks = self.record.remarks
+                new_remarks = f"Remarks-only edit {dialog}"
                 response = self.web.post(
                     reverse("request_edit", args=[self.record.pk]),
-                    self.form_data(remarks=f"Remarks-only edit {dialog}"),
+                    self.form_data(remarks=new_remarks),
                     headers=self.headers if dialog else {},
                 )
                 self.assertEqual(response.status_code, 200 if dialog else 302)
                 self.assertEqual(
                     self.record.activities.latest("pk").details,
-                    "Request updated. Changed: Remarks.",
+                    f"Changed: Remarks\nBefore: {previous_remarks}\nAfter: {new_remarks}",
                 )
                 self.record.refresh_from_db()
                 self.assertEqual(self.record.account_number, "88001")
@@ -914,7 +916,10 @@ class RequestDialogWorkflowTests(TestCase):
                     reverse("request_detail", args=[self.record.pk]),
                     headers=self.headers,
                 )
-                self.assertContains(history, "Request updated. Changed: Remarks.")
+                self.assertContains(history, "Changed: Remarks")
+                self.assertContains(history, previous_remarks)
+                self.assertContains(history, new_remarks)
+                self.assertNotContains(history, "Request updated.")
                 self.assertNotContains(history, "Changed: Client / Account")
 
     def test_unchanged_save_has_no_changed_field_labels(self):
@@ -922,13 +927,13 @@ class RequestDialogWorkflowTests(TestCase):
         form = RequestForm(data=data, instance=self.record)
         self.assertEqual(form.changed_data, [])
         self.assertTrue(form.is_valid(), form.errors)
+        activity_count = self.record.activities.count()
         response = self.web.post(
             reverse("request_edit", args=[self.record.pk]), data, headers=self.headers
         )
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(
-            self.record.activities.latest("pk").details, "Request updated."
-        )
+        self.assertEqual(self.record.activities.count(), activity_count)
+        self.assertEqual(response.json()["message"], "No changes to save.")
 
     def test_account_separator_spacing_does_not_count_as_identity_change(self):
         for entry in (
@@ -938,15 +943,14 @@ class RequestDialogWorkflowTests(TestCase):
             "  88001   -   HISTORICAL CLIENT NAME  ",
         ):
             with self.subTest(entry=entry):
+                activity_count = self.record.activities.count()
                 response = self.web.post(
                     reverse("request_edit", args=[self.record.pk]),
                     self.form_data(client_entry=entry, remarks="Original remarks"),
                     headers=self.headers,
                 )
                 self.assertEqual(response.status_code, 200)
-                self.assertEqual(
-                    self.record.activities.latest("pk").details, "Request updated."
-                )
+                self.assertEqual(self.record.activities.count(), activity_count)
                 self.record.refresh_from_db()
                 self.assertEqual(self.record.account_number, "88001")
                 self.assertEqual(self.record.client_name, "HISTORICAL CLIENT NAME")
@@ -963,7 +967,7 @@ class RequestDialogWorkflowTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(
             self.record.activities.latest("pk").details,
-            "Request updated. Changed: Client / Account.",
+            "Changed: Client / Account",
         )
         self.record.refresh_from_db()
         self.assertEqual(self.record.client_name, "RENAMED REQUEST CLIENT")
@@ -982,7 +986,7 @@ class RequestDialogWorkflowTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(
             self.record.activities.latest("pk").details,
-            "Request updated. Changed: Client / Account.",
+            "Changed: Client / Account",
         )
         self.record.refresh_from_db()
         self.assertEqual(self.record.account_number, "88002")

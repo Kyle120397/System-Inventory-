@@ -8,7 +8,7 @@
 
 <div class="d-flex justify-content-between align-items-end flex-wrap gap-3 mb-3 print-hide">
     <form method="GET" class="d-flex gap-2 align-items-end"><div><label class="form-label small mb-1">Month</label><input type="month" name="month" value="{{ month_value }}" class="form-control"></div><button class="btn btn-outline-primary">View</button></form>
-    <div class="d-flex gap-2"><a href="{% url 'inventory:release_export_csv' %}?month={{ month_value }}" class="btn btn-outline-secondary">Equipment CSV</a><a href="{% url 'inventory:collection_export_csv' %}?month={{ month_value }}" class="btn btn-outline-secondary">Collections CSV</a></div>
+    <div class="d-flex gap-2 flex-wrap"><a href="{% url 'inventory:release_export_csv' %}?month={{ month_value }}" class="btn btn-outline-secondary">Equipment CSV</a><a href="{% url 'inventory:collection_export_csv' %}?month={{ month_value }}" class="btn btn-outline-secondary">Collections CSV</a></div>
 </div>
 
 <div class="report-title">{{ month_label|upper }} DAILY REQUEST INVENTORY REPORT</div>

@@ -54,9 +54,26 @@ def dialog_context(request, kind, record=None, form=None, **extra):
         "is_dialog": is_dialog_request(request),
     }
     if record is not None:
-        context["activities"] = record.activities.select_related("user").order_by(
+        activities = list(record.activities.select_related("user").order_by(
             "-created_at", "-id"
-        )[:50]
+        )[:50])
+        for activity in activities:
+            details = activity.details or ""
+            # Old database entries remain intact; simplify their display only.
+            if activity.action == "updated" and details.startswith("Request updated."):
+                details = details.removeprefix("Request updated.").strip()
+                if details.startswith("Changed: "):
+                    details = details.rstrip(".")
+            heading, separator, body = details.partition("\n")
+            if heading.startswith("Changed: "):
+                activity.history_heading = heading
+                activity.history_details = body if separator else ""
+            else:
+                activity.history_heading = (
+                    "Edited" if activity.action == "updated" else activity.get_action_display()
+                )
+                activity.history_details = details
+        context["activities"] = activities
     context.update(extra)
     return context
 

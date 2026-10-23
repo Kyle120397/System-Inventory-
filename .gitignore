@@ -18,3 +18,8 @@ db.sqlite3
 # OS files
 .DS_Store
 Thumbs.db
+
+# Generated assets are rebuilt on each deployment; keep app static sources tracked.
+/staticfiles/
+/cleanup_backups/
+/cookies.txt
