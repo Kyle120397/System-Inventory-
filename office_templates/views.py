@@ -50,3 +50,20 @@ def delete_template(request, pk):
         return redirect('office_templates:template_list')
     
     return render(request, 'office_templates/template_confirm_delete.html', {'object': obj})
+# Inside views.py
+from django.db.models import Q
+from .models import OfficeTemplate
+
+def template_list(request):
+    query = request.GET.get('q')
+    if query:
+        # Search in 'title' OR 'file' (since your admin search_fields used these)
+        templates = OfficeTemplate.objects.filter(
+            Q(title__icontains=query) | 
+            Q(file__icontains=query)
+        )
+    else:
+        templates = OfficeTemplate.objects.all()
+
+    context = {'templates': templates}
+    return render(request, 'office_templates/template_list.html', context)
