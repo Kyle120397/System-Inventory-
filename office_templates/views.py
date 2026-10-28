@@ -4,26 +4,10 @@ from django.contrib import messages
 from django.http import FileResponse
 from django.contrib.auth.decorators import login_required
 from django.views.decorators.http import require_http_methods, require_safe
+from django.db.models import Q
 from core.permissions import require_model_permission
 from .forms import OfficeTemplateForm
 from .models import OfficeTemplate
-# Inside views.py
-from django.db.models import Q
-from .models import OfficeTemplate
-
-def template_list(request):
-    query = request.GET.get('q')
-    if query:
-        # Search in 'title' OR 'file' (since your admin search_fields used these)
-        templates = OfficeTemplate.objects.filter(
-            Q(title__icontains=query) | 
-            Q(file__icontains=query)
-        )
-    else:
-        templates = OfficeTemplate.objects.all()
-
-    context = {'templates': templates}
-    return render(request, 'office_templates/template_list.html', context)
 
 @login_required
 def landing(request):
@@ -31,8 +15,21 @@ def landing(request):
 
 @login_required
 def template_list(request):
-    templates = OfficeTemplate.objects.all()
-    return render(request, 'office_templates/template_list.html', {'templates': templates})
+    query = request.GET.get('q')
+    if query:
+        # Search in 'title' OR 'file'
+        templates = OfficeTemplate.objects.filter(
+            Q(title__icontains=query) | 
+            Q(file__icontains=query)
+        )
+    else:
+        templates = OfficeTemplate.objects.all()
+
+    context = {
+        'templates': templates,
+        'query': query # Passes the search text back to the HTML template
+    }
+    return render(request, 'office_templates/template_list.html', context)
 
 @login_required
 @require_http_methods(["GET", "POST"])
