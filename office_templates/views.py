@@ -9,7 +9,9 @@ from core.permissions import require_model_permission
 from .forms import OfficeTemplateForm
 from .models import OfficeTemplate
 
-
+@login_required
+def landing(request):
+    return render(request, 'office_templates/landing.html')
 
 @login_required
 def template_list(request):
