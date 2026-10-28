@@ -15,7 +15,10 @@
             </div>
 
             <!-- ONE Search Bar (Placed here so it aligns nicely) -->
-        
+            <form method="GET" action="" style="display: flex; gap: 0.5rem;">
+                <input type="text" name="q" placeholder="Search by title or file..." value="{{ query|default_if_none:'' }}" class="form-control">
+                <button type="submit" class="btn btn-secondary">Search</button>
+            </form>
 
             {% if perms.office_templates.add_officetemplate %}
                 <a href="{% url 'office_templates:template_create' %}" class="btn btn-primary">
