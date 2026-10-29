@@ -6,7 +6,6 @@
 <div class="schedule-page" data-schedule-page
      data-month="{{ month_value }}" data-month-start="{{ days.0|date:'Y-m-d' }}"
      data-month-end="{{ days|last|date:'Y-m-d' }}">
-<!-- Page Header and Actions -->
 <section class="schedule-header no-print">
     <div>
         <div class="schedule-eyebrow">Operations coverage</div>
@@ -128,22 +127,19 @@
 {% endif %}
 
 {% if edit_mode %}
-<!-- Save Form Start -->
+
 <form method="post" action="{% url 'technical_schedule:save_schedule' %}" id="scheduleEditForm">
     {% csrf_token %}
     <input type="hidden" name="month" value="{{ month_value }}">
 {% endif %}
 
-<!-- Monthly Schedule Table -->
 <section class="schedule-board" aria-label="{{ month_label }} schedule">
-    <!-- Drag to Scroll Handle -->
     <div class="schedule-pan-bar no-print" data-pan-handle tabindex="0" role="group" aria-label="Drag to scroll the schedule, or use the arrow keys">
         <span><i class="bi bi-arrows-move me-2" aria-hidden="true"></i>Drag this bar or the table to scroll</span>
         <small><i class="bi bi-arrow-left-right me-1" aria-hidden="true"></i><span data-scroll-position>1–{{ days|length }}</span></small>
     </div>
     <div class="schedule-table-scroll" tabindex="0" role="region" aria-label="{{ month_label }} schedule table">
         <table class="schedule-table" style="min-width: {{ table_min_width }}px;">
-            <!-- Date Column Headings -->
             <thead>
                 <tr>
                     <th class="schedule-team schedule-sticky-heading">Team</th>

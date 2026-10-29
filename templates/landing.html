@@ -4,7 +4,6 @@
 {% block module_css %}<link rel="stylesheet" href="{% static 'core/css/landing.css' %}">{% endblock %}
 {% block body %}
 
-<!-- Account Menu: Shared settings and sign-out. -->
 <div class="selector-user-bar no-print">
     {% include 'core/includes/_account_menu.html' with placement='portal' %}
 </div>
@@ -17,7 +16,6 @@
         <p>Choose a System to continue</p>
     </div>
 
-    <!-- Module Access: Only assigned modules are listed; their URLs also enforce access. -->
     <div class="selector-cards" data-module-count="{{ visible_modules|length }}">
         {% for module in visible_modules %}
         <a href="{{ module.url }}" class="selector-card" data-module="{{ module.key }}">
