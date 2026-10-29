@@ -9,12 +9,10 @@
     var localChoices = JSON.parse(document.getElementById("local-choices").textContent);
     var initialPin = JSON.parse(document.getElementById("map-data").textContent);
 
-    var activeField = null; // only one inline editor is open at a time
-    var mapApi = null;      // filled in below so field editing can close map editing
+    var activeField = null; 
+    var mapApi = null;      
 
-    /* ------------------------------------------------------------------
-       Toast
-    ------------------------------------------------------------------ */
+
     var toastEl = document.getElementById("cdToast");
     var toastTimer;
 
@@ -33,9 +31,6 @@
         }, 2800);
     }
 
-    /* ------------------------------------------------------------------
-       Server call (one field at a time)
-    ------------------------------------------------------------------ */
     async function postField(field, value, file) {
         var body = new FormData();
         body.append("field", field);
@@ -64,9 +59,7 @@
         return data;
     }
 
-    /* ------------------------------------------------------------------
-       Inline field editing
-    ------------------------------------------------------------------ */
+
     function iconButton(extraClass, icon, title) {
         var b = document.createElement("button");
         b.type = "button";
@@ -239,9 +232,7 @@
         if (fieldEl) startEdit(fieldEl);
     });
 
-    /* ------------------------------------------------------------------
-       Map: read-only by default, editable on demand
-    ------------------------------------------------------------------ */
+
     var mapCard = document.getElementById("mapCard");
     var coordsLabel = document.getElementById("coordsLabel");
     var openLink = document.getElementById("openInMaps");
@@ -272,7 +263,7 @@
         zoom: savedPin ? 17 : 6,
         layers: [street],
         zoomControl: false,
-        scrollWheelZoom: false // don't hijack page scrolling; enabled once the map has focus
+        scrollWheelZoom: false 
     });
     L.control.zoom({ position: "bottomright" }).addTo(map);
     L.control.layers({ "Street Map": street, "Satellite": satellite }).addTo(map);
@@ -378,7 +369,6 @@
 
     mapApi = { cancel: function () { exitMapEdit(true); } };
 
-    // Search (only visible while editing the location)
     var searchTimer;
     searchInput.addEventListener("input", function () {
         clearTimeout(searchTimer);
@@ -422,7 +412,6 @@
         }
     });
 
-    // Initial state
     if (savedPin) {
         placeMarker(savedPin);
     } else {

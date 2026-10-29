@@ -8,7 +8,6 @@
 {% block extra_css %}<link rel="stylesheet" href="{% static 'core/css/settings.css' %}">{% endblock %}
 {% block sidebar_nav %}
     {% render_module_sidebar %}
-    <!-- Account Sections: Flat navigation, separate from module features. -->
     <a class="sidebar-link{% if section == 'appearance' %} active{% endif %}" href="{% url 'settings' %}?return_to={{ settings_return.url|urlencode }}" title="Appearance"{% if section == 'appearance' %} aria-current="page"{% endif %}><i class="bi bi-palette sidebar-icon" aria-hidden="true"></i><span class="sidebar-label">Appearance</span></a>
     <a class="sidebar-link{% if section == 'password' %} active{% endif %}" href="{% url 'settings' %}?section=password&amp;return_to={{ settings_return.url|urlencode }}" title="Password"{% if section == 'password' %} aria-current="page"{% endif %}><i class="bi bi-key sidebar-icon" aria-hidden="true"></i><span class="sidebar-label">Password</span></a>
     {% if can_view_access %}<a class="sidebar-link{% if section == 'access' %} active{% endif %}" href="{% url 'settings' %}?section=access&amp;return_to={{ settings_return.url|urlencode }}" title="Users and access"{% if section == 'access' %} aria-current="page"{% endif %}><i class="bi bi-people sidebar-icon" aria-hidden="true"></i><span class="sidebar-label">Users and access</span></a>{% endif %}
@@ -21,7 +20,6 @@
     {% if section == 'appearance' %}
         {% include 'core/includes/_appearance.html' %}
     {% elif section == 'password' %}
-        <!-- Password: Essential fields, rules and validation only. -->
         <section class="settings-surface settings-password-surface" aria-labelledby="passwordHeading">
             <h3 id="passwordHeading" class="settings-section-title mb-4">Update password</h3>
             <form method="post" action="{% url 'settings' %}?section=password" class="account-password-form">
@@ -39,7 +37,6 @@
             </form>
         </section>
     {% elif section == 'access' %}
-        <!-- Users and access: Existing memberships remain visible. -->
         <div class="settings-access-grid">{% include 'core/includes/_access_overview.html' %}</div>
     {% endif %}
 </div>

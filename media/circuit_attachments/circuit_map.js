@@ -1,8 +1,6 @@
 document.addEventListener("DOMContentLoaded", function () {
-    // Fix for OpenStreetMap 403 policy
     L.TileLayer.prototype.options.referrerPolicy = 'strict-origin-when-cross-origin';
 
-    // 1. Define the Base Layers (Different map views)
     var osmLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
         attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
     });
@@ -15,14 +13,14 @@ document.addEventListener("DOMContentLoaded", function () {
         attribution: 'Map data: &copy; OpenStreetMap contributors, SRTM | Map style: &copy; OpenTopoMap'
     });
 
-    // 2. Initialize the map with the default layer
+
     var map = L.map('map', {
-        center: [12.8797, 121.7740], // Default center: Philippines
+        center: [12.8797, 121.7740], 
         zoom: 6,
-        layers: [osmLayer] // Standard Street Map is default
+        layers: [osmLayer] 
     });
 
-    // 3. Add the layer control widget to switch between views
+
     var baseMaps = {
         "Street Map": osmLayer,
         "Satellite": satelliteLayer,
@@ -30,7 +28,7 @@ document.addEventListener("DOMContentLoaded", function () {
     };
     L.control.layers(baseMaps).addTo(map);
 
-    // 4. Custom Autocomplete Search Bar
+
     const searchInput = document.getElementById('mapSearchInput');
     const searchResults = document.getElementById('searchResults');
     let searchTimeout;
@@ -45,7 +43,6 @@ document.addEventListener("DOMContentLoaded", function () {
         }
 
         searchTimeout = setTimeout(() => {
-            // Nominatim API restricted to the Philippines (countrycodes=ph)
             fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(query)}&countrycodes=ph&limit=5`)
                 .then(response => response.json())
                 .then(data => {
@@ -88,14 +85,13 @@ document.addEventListener("DOMContentLoaded", function () {
         }, 600); 
     });
 
-    // Hide search results when clicking outside
     document.addEventListener('click', function(e) {
         if (!searchInput.contains(e.target) && !searchResults.contains(e.target)) {
             searchResults.style.display = 'none';
         }
     });
 
-    // 5. Add a "Locate Me" button to the map
+
     var locateControl = L.control({position: 'topleft'});
     locateControl.onAdd = function (map) {
         var div = L.DomUtil.create('div', 'leaflet-bar leaflet-control');
@@ -120,7 +116,6 @@ document.addEventListener("DOMContentLoaded", function () {
         });
     });
 
-    // 6. Handle clicking on the map to drop a pin
     map.on('click', function(e) {
         var lat = e.latlng.lat;
         var lng = e.latlng.lng;
