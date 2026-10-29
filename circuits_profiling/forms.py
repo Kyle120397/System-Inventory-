@@ -143,6 +143,13 @@ class CircuitTicketForm(forms.ModelForm):
             ),
         }
 
+    def __init__(self, *args, readonly=False, **kwargs):
+        super().__init__(*args, **kwargs)
+        self._readonly = readonly
+        if readonly:
+            for field in self.fields.values():
+                field.disabled = True
+
     def clean(self):
         cleaned = super().clean()
         return cleaned

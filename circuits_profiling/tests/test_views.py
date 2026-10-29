@@ -1,11 +1,12 @@
 from datetime import date
+from io import StringIO
 from tempfile import TemporaryDirectory
 
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Permission
-from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import Client, TestCase, override_settings
 from django.urls import reverse
+from django.utils import timezone
 
 from ..models import (
     CircuitAttachment,
@@ -36,6 +37,24 @@ class CircuitViewPackageTests(TestCase):
             circuit_id="TRANS-1",
             activation_date=date(2026, 10, 1),
         )
+        # Create a closed ticket
+        self.closed_ticket = CircuitTicket.objects.create(
+            content_object=self.corporate,
+            description="Closed ticket",
+            ticket_number="TICK-000001",
+            status="closed",
+            closed_at=timezone.now(),
+            closed_by=self.user,
+        )
+        # Create an open ticket
+        self.open_ticket = CircuitTicket.objects.create(
+            content_object=self.corporate,
+            description="Open ticket",
+            ticket_number="TICK-000002",
+            status="open",
+        )
+        from datetime import datetime as dt_module
+        import datetime as dt_module2
 
     def url(self, name, kind="corporate", *extra):
         return reverse(
@@ -194,3 +213,125 @@ class CircuitViewPackageTests(TestCase):
     def test_delete_keeps_the_existing_model_permission_check(self):
         self.assertEqual(self.web.post(self.url("circuit_delete")).status_code, 403)
         self.assertTrue(CorporateCircuit.objects.filter(pk=self.corporate.pk).exists())
+
+    def test_closed_ticket_edit_page_is_readonly(self):
+        """GET /tickets/<id>/ should render read-only form with banner for closed tickets."""
+        response = self.web.get(
+            reverse(
+                "circuits_profiling:circuit_ticket_update",
+                args=["corporate", self.corporate.pk, self.closed_ticket.pk],
+            )
+        )
+        self.assertEqual(response.status_code, 200)
+        # Banner should be present
+        self.assertContains(
+            response,
+            "This ticket is closed. Re-open it to make changes.",
+            html=True,
+        )
+        # Fields should be disabled
+        self.assertContains(
+            response,
+            'disabled="disabled"',
+            html=True,
+        )
+        # Save button should not be present (or be replaced)
+        self.assertNotContains(response, 'Save Changes', html=True)
+        # Re-open button should be present
+        self.assertContains(response, "Re-open", html=True)
+
+    def test_open_ticket_edit_page_is_fully_editable(self):
+        """GET /tickets/<id>/ should render fully editable form for open tickets."""
+        response = self.web.get(
+            reverse(
+                "circuits_profiling:circuit_ticket_update",
+                args=["corporate", self.corporate.pk, self.open_ticket.pk],
+            )
+        )
+        self.assertEqual(response.status_code, 200)
+        # No readonly banner
+        self.assertNotContains(
+            response,
+            "This ticket is closed",
+            html=True,
+        )
+        # Fields should not be disabled
+        self.assertNotContains(
+            response,
+            'disabled="disabled"',
+            html=True,
+        )
+        # Save button should be present
+        self.assertContains(response, "Save Changes", html=True)
+
+    def test_closed_ticket_post_is_rejected(self):
+        """POST to edit view for closed ticket should redirect with error."""
+        response = self.web.post(
+            reverse(
+                "circuits_profiling:circuit_ticket_update",
+                args=["corporate", self.corporate.pk, self.closed_ticket.pk],
+            ),
+            {"description": "hacked"},
+        )
+        self.assertEqual(response.status_code, 302)
+        # Should redirect to detail page
+        self.assertIn("?tab=tickets", response.url)
+
+    def test_open_ticket_post_still_works(self):
+        """POST to edit view for open ticket should update successfully."""
+        response = self.web.post(
+            reverse(
+                "circuits_profiling:circuit_ticket_update",
+                args=["corporate", self.corporate.pk, self.open_ticket.pk],
+            ),
+            {"description": "Updated description"},
+        )
+        self.assertEqual(response.status_code, 302)
+        self.open_ticket.refresh_from_db()
+        self.assertEqual(self.open_ticket.description, "Updated description")
+
+    def test_reopen_closed_ticket_removes_banner_and_prefills_form(self):
+        """Reopening a closed ticket should succeed and show editable form with data."""
+        # First verify the ticket is closed
+        self.assertEqual(self.closed_ticket.status, "closed")
+        self.assertEqual(self.closed_ticket.description, "Closed ticket")
+
+        # POST the reopen action
+        response = self.web.post(
+            reverse(
+                "circuits_profiling:circuit_ticket_update",
+                args=["corporate", self.corporate.pk, self.closed_ticket.pk],
+            ),
+            {"ticket_action": "reopen"},
+        )
+        self.assertEqual(response.status_code, 302)
+
+        # Verify ticket is now open
+        self.closed_ticket.refresh_from_db()
+        self.assertEqual(self.closed_ticket.status, "open")
+        self.assertIsNone(self.closed_ticket.closed_at)
+        self.assertIsNone(self.closed_ticket.closed_by)
+
+        # Follow redirect to the edit page
+        response = self.web.get(response.url)
+        self.assertEqual(response.status_code, 200)
+
+        # Banner should NOT be present (ticket is now open)
+        self.assertNotContains(
+            response,
+            "This ticket is closed. Re-open it to make changes.",
+            html=True,
+        )
+
+        # Form fields should be prefilled with existing data
+        self.assertContains(response, "Closed ticket", html=True)
+
+        # Fields should be editable (not disabled)
+        self.assertNotContains(
+            response,
+            'disabled="disabled"',
+            html=True,
+        )
+
+        # Save button should be present
+        self.assertContains(response, "Save Changes", html=True)

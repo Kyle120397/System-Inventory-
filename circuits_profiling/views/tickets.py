@@ -1,7 +1,6 @@
 
 from datetime import datetime
 from urllib.parse import urlencode
-from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.db import transaction
 from django.contrib.contenttypes.models import ContentType
@@ -45,50 +44,14 @@ def _ticket_create_or_update(request, circuit_type, circuit, ticket=None):
             require_model_permission(request, "add", CircuitTicketAttachment)
         if request.POST.get("ticket_action", "").strip().lower() in {"close", "reopen"}:
             require_model_permission(request, "change", CircuitTicket)
-        form = CircuitTicketForm(request.POST, instance=ticket)
 
-        downtime_start = None
-        downtime_end = None
-        try:
-            downtime_start = _parse_downtime_datetime(request, "downtime_start")
-            downtime_end = _parse_downtime_datetime(request, "downtime_end")
-        except ValueError as exc:
-            form.add_error(None, str(exc))
-
-        if form.is_valid():
-            if downtime_start and downtime_end and downtime_end <= downtime_start:
-                form.add_error(None, "Downtime end must be after the downtime start.")
-
-        if form.is_valid():
-            ticket = form.save(commit=False)
-            ticket.content_object = circuit
-            ticket.downtime_start = downtime_start
-            ticket.downtime_end = downtime_end
-            if not is_edit:
-                ticket.created_by = request.user
-            _save_numbered_ticket(ticket)
-
-            _save_ticket_attachments(ticket, request)
-
-
-            action = request.POST.get("ticket_action", "").strip().lower()
-            if action == "close" and ticket.status != "closed":
-                ticket.status = "closed"
-                ticket.closed_by = request.user
-                ticket.closed_at = timezone.now()
-                ticket.save(update_fields=["status", "closed_by", "closed_at"])
-                messages.success(request, f"Ticket {ticket.ticket_number} closed.")
-            elif action == "reopen" and ticket.status != "open":
-                ticket.status = "open"
-                ticket.closed_by = None
-                ticket.closed_at = None
-                ticket.save(update_fields=["status", "closed_by", "closed_at"])
-                messages.success(request, f"Ticket {ticket.ticket_number} re-opened.")
-            elif is_edit:
-                messages.success(request, f"Ticket {ticket.ticket_number} updated.")
-            else:
-                messages.success(request, f"Ticket {ticket.ticket_number} created.")
-
+        # Handle status changes (close/reopen) FIRST — they don't need form data
+        action = request.POST.get("ticket_action", "").strip().lower()
+        if action == "close" and ticket.status != "closed":
+            ticket.status = "closed"
+            ticket.closed_by = request.user
+            ticket.closed_at = timezone.now()
+            ticket.save(update_fields=["status", "closed_by", "closed_at"])
             return redirect(
                 reverse(
                     "circuits_profiling:circuit_detail",
@@ -96,8 +59,55 @@ def _ticket_create_or_update(request, circuit_type, circuit, ticket=None):
                 )
                 + "?tab=tickets"
             )
+        elif action == "reopen" and ticket.status != "open":
+            ticket.status = "open"
+            ticket.closed_by = None
+            ticket.closed_at = None
+            ticket.save(update_fields=["status", "closed_by", "closed_at"])
+            # Reload ticket and fall through to show edit page with preserved data
+            ticket.refresh_from_db()
+            # Fall through to GET logic below to render the form with data
+
+        # Only process form data if no status action was taken
+        if not action or action not in {"close", "reopen"}:
+            form = CircuitTicketForm(request.POST, instance=ticket)
+
+            downtime_start = None
+            downtime_end = None
+            try:
+                downtime_start = _parse_downtime_datetime(request, "downtime_start")
+                downtime_end = _parse_downtime_datetime(request, "downtime_end")
+            except ValueError as exc:
+                form.add_error(None, str(exc))
+
+            if form.is_valid():
+                if downtime_start and downtime_end and downtime_end <= downtime_start:
+                    form.add_error(None, "Downtime end must be after the downtime start.")
+
+            if form.is_valid():
+                ticket = form.save(commit=False)
+                ticket.content_object = circuit
+                ticket.downtime_start = downtime_start
+                ticket.downtime_end = downtime_end
+                if not is_edit:
+                    ticket.created_by = request.user
+                _save_numbered_ticket(ticket)
+
+                _save_ticket_attachments(ticket, request)
+                return redirect(
+                    reverse(
+                        "circuits_profiling:circuit_detail",
+                        kwargs={"circuit_type": circuit_type, "pk": circuit.pk},
+                    )
+                    + "?tab=tickets"
+                )
+        else:
+            # Status action was handled; re-render form with current ticket data
+            form = CircuitTicketForm(instance=ticket)
     else:
         form = CircuitTicketForm(instance=ticket)
+
+    is_closed = ticket.status == "closed" if ticket else False
 
     return render(
         request,
@@ -109,6 +119,8 @@ def _ticket_create_or_update(request, circuit_type, circuit, ticket=None):
             "label": registry["label"],
             "ticket": ticket,
             "is_edit": is_edit,
+            "is_readonly": is_closed,
+            "is_closed": is_closed,
         },
     )
 
@@ -131,6 +143,38 @@ def circuit_ticket_update(request, circuit_type, pk, ticket_id):
         content_type=content_type,
         object_id=circuit.pk,
     )
+
+    if ticket.status == "closed":
+        if request.method == "POST":
+            action = request.POST.get("ticket_action", "").strip().lower()
+            if action == "reopen":
+                # Reopen the ticket and fall through to the edit page
+                return _ticket_create_or_update(request, circuit_type, circuit, ticket=ticket)
+            else:
+                # Reject all other edits on closed tickets
+                return redirect(
+                    reverse(
+                        "circuits_profiling:circuit_detail",
+                        kwargs={"circuit_type": circuit_type, "pk": circuit.pk},
+                    )
+                    + "?tab=tickets"
+                )
+        form = CircuitTicketForm(instance=ticket, readonly=True)
+        return render(
+            request,
+            "circuits_profiling/ticket_form.html",
+            {
+                "form": form,
+                "circuit": circuit,
+                "circuit_type": circuit_type,
+                "label": registry["label"],
+                "ticket": ticket,
+                "is_edit": True,
+                "is_readonly": True,
+                "is_closed": True,
+            },
+        )
+
     return _ticket_create_or_update(request, circuit_type, circuit, ticket=ticket)
 
 
@@ -255,7 +299,6 @@ def ticket_create(request):
             _save_numbered_ticket(ticket)
 
             _save_ticket_attachments(ticket, request)
-            messages.success(request, f"Ticket {ticket.ticket_number} created.")
             return redirect(reverse("circuits_profiling:ticket_list"))
     else:
         form = CircuitTicketForm()

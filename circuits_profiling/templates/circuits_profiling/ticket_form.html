@@ -23,6 +23,7 @@
         <form method="POST" enctype="multipart/form-data" id="ticketForm">
             {% csrf_token %}
 
+            <fieldset class="ticket-form-fieldset {% if is_readonly %}readonly{% endif %}">
             <div class="row g-3">
                 {% if form.non_field_errors %}
                 <div class="col-12">
@@ -135,28 +136,24 @@
                     </div>
                 </div>
                 {% endif %}
-
-                {% if is_edit %}
-                <div class="col-12 mt-2">
-                    <div class="d-flex gap-2 flex-wrap align-items-center">
-                        <span class="text-muted small">Status:</span>
-                        {% if ticket.status == 'open' %}
-                            <span class="badge bg-success">Open</span>
-                            <span class="text-muted small">Created by {{ ticket.created_by.username|default:'Unknown' }} on {{ ticket.created_at|date:'M d, Y H:i' }}</span>
-                        {% else %}
-                            <span class="badge bg-secondary">Closed</span>
-                            <span class="text-muted small">Created by {{ ticket.created_by.username|default:'Unknown' }} | Closed by {{ ticket.closed_by.username|default:'Unknown' }} on {{ ticket.closed_at|date:'M d, Y H:i' }}</span>
-                        {% endif %}
-                    </div>
-                </div>
-                {% endif %}
             </div>
 
+            {% if is_edit and ticket and is_closed %}
+            <div class="readonly-banner mt-4">
+                <span class="banner-text">
+                    <i class="bi bi-lock-fill" aria-hidden="true"></i>
+                    This ticket is closed. Re-open it to make changes.
+                </span>
+            </div>
+            {% endif %}
+
             <div class="d-flex gap-2 mt-4">
+                {% if not is_readonly %}
                 <button type="submit" class="btn btn-primary">
                     <i class="bi bi-check-circle me-1" aria-hidden="true"></i>
                     {% if is_edit %}Save Changes{% else %}Create Ticket{% endif %}
                 </button>
+                {% endif %}
 
                 {% if is_edit %}
                     {% if ticket.status == 'open' %}
@@ -172,11 +169,11 @@
 
                 {% if circuit %}
                 <a href="{% url 'circuits_profiling:circuit_detail' circuit_type circuit.pk %}?tab=tickets" class="btn btn-outline-secondary">
-                    <i class="bi bi-x-circle me-1" aria-hidden="true"></i> Cancel
+                    <i class="bi bi-x-circle me-1" aria-hidden="true"></i> Back
                 </a>
                 {% else %}
                 <a href="{% url 'circuits_profiling:ticket_list' %}" class="btn btn-outline-secondary">
-                    <i class="bi bi-x-circle me-1" aria-hidden="true"></i> Cancel
+                    <i class="bi bi-x-circle me-1" aria-hidden="true"></i> Back
                 </a>
                 {% endif %}
             </div>
