@@ -1,4 +1,4 @@
-<!-- Direct completion: a CSRF-protected POST, also usable without JavaScript. -->
+
 <form method="post" action="{% url 'request_complete' complete_record.pk %}" class="records-complete-action m-0" data-records-complete data-record-id="{{ complete_record.pk }}">
     {% csrf_token %}
     <input type="hidden" name="return_to" value="{{ complete_return_to }}">

@@ -1,9 +1,9 @@
-/* Records dialogs: create, inspect, edit, complete, and keep your place in a list. */
+
 (function () {
     "use strict";
     const modal = document.getElementById("recordsDialog");
     if (!modal || !window.bootstrap) return;
-    // The shared shell has a stacking context; dialogs belong directly in body.
+
     document.body.appendChild(modal);
     const dialogBody = modal.querySelector("[data-records-dialog-body]");
     const controller = bootstrap.Modal.getOrCreateInstance(modal);
@@ -121,7 +121,7 @@
         }
     }
 
-    // Unsaved Changes: inline confirmation, including Escape and backdrop dismissal.
+
     function askToDiscard(action) {
         updateDirty();
         if (!dirty) {

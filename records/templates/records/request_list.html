@@ -3,22 +3,22 @@
 {% block title %}Requests | {{ portal_name }}{% endblock %}
 {% block content %}
 <div class="records-workspace" data-records-workspace>
-    <!-- Requests Header -->
+
     <div class="records-page-header list-page-heading no-print">
         <div><div class="records-eyebrow">Client requests</div><h2 tabindex="-1" data-records-heading>Requests</h2><p class="text-muted mb-0">Record and process client requests</p></div>
     </div>
     {% include 'records/includes/notice.html' %}
-    <!-- Inline Request Entry: Paste from Viber without opening a dialog. -->
+
     {% if perms.records.add_requestrecord %}
         {% include 'records/includes/_request_entry.html' %}
     {% endif %}
-    <!-- Outstanding Processing Queue -->
+
     <div class="card shadow-sm data-list-card"><div class="card-body">
         <div class="list-toolbar">
             <div><h3 class="list-section-title">Outstanding Processing</h3><p class="list-section-caption">Requests waiting for completion, including earlier dates</p></div>
             <span class="badge bg-warning text-dark fs-6" data-processing-count>{{ processing_count }}</span>
         </div>
-        <!-- Processing Table and Quick Actions -->
+
         <div class="table-responsive data-table-scroll" tabindex="0" role="region" aria-label="Outstanding requests, scroll horizontally for more columns"><table class="table table-hover align-middle records-table data-table data-table--quick-actions">
             <caption class="visually-hidden">Outstanding processing requests</caption>
             <thead><tr><th scope="col">Date</th><th scope="col">Account</th><th scope="col">Client</th><th scope="col">Request</th><th scope="col">Local</th><th scope="col">Remarks</th><th scope="col">Created By</th><th scope="col" class="cell-actions no-print">Actions</th></tr></thead>

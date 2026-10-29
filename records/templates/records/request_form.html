@@ -1,7 +1,7 @@
 {% extends "records/base.html" %}
 {% block title %}{% if dialog_kind == 'detail' %}Request details{% elif creating %}New request{% else %}Edit request{% endif %} | {{ portal_name }}{% endblock %}
 {% block content %}
-<!-- Standalone Fallback: The Same Request Form and Detail Content -->
+
 <div class="records-standalone">
     {% include dialog_template %}
 </div>
