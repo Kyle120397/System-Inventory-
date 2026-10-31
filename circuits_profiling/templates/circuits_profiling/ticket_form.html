@@ -97,7 +97,7 @@
                     <small class="text-muted">Date and time (HH:MM)</small>
                 </div>
 
-{% if perms.circuits_profiling.add_circuitticketattachment %}                <div class="col-12 mt-4">
+{% if not is_readonly and perms.circuits_profiling.add_circuitticketattachment %}                <div class="col-12 mt-4">
                     <label class="form-label text-muted small uppercase">Attachments</label>
                     <input type="file" name="ticket_attachments" class="form-control" multiple>
                     <small class="text-muted d-block mt-1">Select one or more files. No size/count limit.</small>
@@ -220,10 +220,11 @@
     var pasteArea = document.getElementById("screenshotPasteArea");
     var previewList = document.getElementById("screenshotPreviewList");
     var form = document.getElementById("ticketForm");
-    var fileInput = form.querySelector('input[type="file"][name="ticket_attachments"]');
+    var fileInput = form ? form.querySelector('input[type="file"][name="ticket_attachments"]') : null;
     var screenshotCount = 0;
 
     function addFileToInput(file) {
+        if (!fileInput) return;
         var dt = new DataTransfer();
         if (fileInput.files) {
             for (var i = 0; i < fileInput.files.length; i++) {
@@ -235,6 +236,7 @@
     }
 
     function showPreview(file) {
+        if (!previewList) return;
         var reader = new FileReader();
         reader.onload = function (e) {
             var wrap = document.createElement("div");
@@ -260,7 +262,7 @@
         reader.readAsDataURL(file);
     }
 
-    if (pasteArea) {
+    if (pasteArea && fileInput) {
         pasteArea.addEventListener("paste", function (e) {
             e.preventDefault();
             var items = (e.clipboardData || e.originalEvent.clipboardData).items;
