@@ -73,22 +73,21 @@
     [data-module="circuits"] .ticket-attachment-item a { min-width: 0; overflow-wrap: anywhere; }
 }
 
-/* ---- maxlength counter styles ---- */
 .ml-counter {
     margin-top: 4px;
-    font-size: .78rem;
+    font-size: .65rem;
     color: var(--muted);
     white-space: nowrap;
 }
 .ml-counter--warn {
-    color: #b8860b; /* amber */
+    color: #b8860b;
 }
 .ml-counter--over {
-    color: #dc3545; /* red */
+    color: #dc3545; 
 }
 .ml-error {
     margin-top: 4px;
-    font-size: .78rem;
+    font-size: .65rem;
     color: #dc3545;
     display: block;
 }
