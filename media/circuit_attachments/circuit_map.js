@@ -133,7 +133,6 @@ document.addEventListener("DOMContentLoaded", function () {
         });
     });
 
-    // 7. Function to update the location_link input field
     function updateLocationField(lat, lng) {
         var googleMapsUrl = `https://www.google.com/maps/search/?api=1&query=${lat},${lng}`;
         document.getElementById('id_location_link').value = googleMapsUrl;

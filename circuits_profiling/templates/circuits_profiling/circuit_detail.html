@@ -373,6 +373,9 @@
                         {% endif %}
                     </div>
                 </div>
+                <a href="{% url 'circuits_profiling:circuit_ticket_detail' circuit_type circuit.pk ticket.pk %}" class="btn btn-sm btn-outline-primary me-1" aria-label="View ticket">
+                    <i class="bi bi-eye" aria-hidden="true"></i>
+                </a>
                 {% if perms.circuits_profiling.change_circuitticket %}<a href="{% url 'circuits_profiling:circuit_ticket_update' circuit_type circuit.pk ticket.pk %}" class="btn btn-sm btn-outline-primary" aria-label="Edit ticket">
                     <i class="bi bi-pencil" aria-hidden="true"></i>
                 </a>{% endif %}

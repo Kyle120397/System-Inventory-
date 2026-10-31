@@ -22,7 +22,6 @@ def settings_return(request, candidate):
     except (ValueError, Resolver404, TypeError):
         return fallback
     key = module_for_view(match.func)
-    # Form-only and mutation endpoints are never a return destination.
     module_pages = {
         "records": {"dashboard", "request_list", "activation_list", "reactivation_list", "reconnection_list", "change_plan_list", "disconnection_list"},
         "schedule": {"schedule"},
@@ -32,8 +31,6 @@ def settings_return(request, candidate):
     }
     if key and can_access_module(request.user, key):
         label = "Technical Schedule" if key == "schedule" else MODULES[key]["label"]
-        # A settings visit from an add/edit form still returns to its module.
-        # Never send a GET to a mutation URL or silently reopen a blank form.
         url = candidate if match.url_name in module_pages[key] else reverse(MODULES[key]["route"])
         return {"url": url, "label": label}
     return fallback
