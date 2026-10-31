@@ -6,6 +6,9 @@ from django.contrib.contenttypes.models import ContentType
 from django.core.exceptions import ValidationError
 from django.db import models
 from django.db.models import Q
+from django.db.models.signals import pre_delete
+from django.dispatch import receiver
+
 
 LOCAL_CHOICES = [
     ("PADECO", "PADECO"),
@@ -149,10 +152,6 @@ class CircuitRelatedLink(models.Model):
             raise ValidationError(
                 "A circuit cannot be related to a circuit of the same type."
             )
-
-
-from django.db.models.signals import pre_delete
-from django.dispatch import receiver
 
 
 @receiver(pre_delete, sender=CorporateCircuit)

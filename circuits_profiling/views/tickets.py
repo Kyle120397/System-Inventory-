@@ -148,7 +148,6 @@ def circuit_ticket_update(request, circuit_type, pk, ticket_id):
         if request.method == "POST":
             action = request.POST.get("ticket_action", "").strip().lower()
             if action == "reopen":
-                # Reopen the ticket and fall through to the edit page
                 return _ticket_create_or_update(request, circuit_type, circuit, ticket=ticket)
             else:
                 # Reject all other edits on closed tickets

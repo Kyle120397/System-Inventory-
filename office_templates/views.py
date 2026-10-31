@@ -17,7 +17,7 @@ def landing(request):
 def template_list(request):
     query = request.GET.get('q')
     if query:
-        # Search in 'title' OR 'file'
+        
         templates = OfficeTemplate.objects.filter(
             Q(title__icontains=query) | 
             Q(file__icontains=query)
@@ -27,7 +27,7 @@ def template_list(request):
 
     context = {
         'templates': templates,
-        'query': query # Passes the search text back to the HTML template
+        'query': query 
     }
     return render(request, 'office_templates/template_list.html', context)
 
