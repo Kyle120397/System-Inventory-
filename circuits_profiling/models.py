@@ -26,8 +26,8 @@ STATUS_CHOICES = [
 
 
 class BaseCircuit(models.Model):
-    company_name = models.CharField(max_length=200)
-    circuit_id = models.CharField(max_length=100, unique=False)
+    company_name = models.CharField(max_length=150)
+    circuit_id = models.CharField(max_length=75, unique=False)
     local = models.CharField(
         max_length=100,
         choices=LOCAL_CHOICES,
@@ -46,9 +46,9 @@ class BaseCircuit(models.Model):
         null=True,
         help_text="Paste Google Maps link here",
     )
-    powermeter_tx = models.CharField(max_length=50, blank=True, null=True)
-    powermeter_rx = models.CharField(max_length=50, blank=True, null=True)
-    bandwidth = models.CharField(max_length=100, blank=True, null=True)
+    powermeter_tx = models.CharField(max_length=25, blank=True, null=True)
+    powermeter_rx = models.CharField(max_length=25, blank=True, null=True)
+    bandwidth = models.CharField(max_length=50, blank=True, null=True)
     remarks = models.TextField(
         blank=True,
         null=True,

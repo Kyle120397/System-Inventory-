@@ -3,7 +3,26 @@ from django import forms
 from .models import CircuitTicket, CorporateCircuit, TransportCircuit
 
 
-class CorporateCircuitForm(forms.ModelForm):
+class MaxLengthCounterMixin:
+    """
+    Mixin that adds a 'data-maxlength' attribute to every field that has a
+    model max_length, so the frontend can render a live character counter.
+    Django's CharField.widget_attrs automatically adds the HTML 'maxlength'
+    attribute, which hard-stops the browser at the limit — that is kept.
+    """
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        for field_name, field in self.fields.items():
+            max_len = getattr(field, "max_length", None)
+            if max_len is not None:
+                # Add our data attribute for the frontend counter.
+                # Django's widget_attrs will still add the HTML 'maxlength'
+                # attribute during rendering, hard-stopping the browser.
+                field.widget.attrs["data-maxlength"] = str(max_len)
+
+
+class CorporateCircuitForm(MaxLengthCounterMixin, forms.ModelForm):
     class Meta:
         model = CorporateCircuit
         fields = [
@@ -61,7 +80,7 @@ class CorporateCircuitForm(forms.ModelForm):
         return self.cleaned_data["circuit_id"].strip()
 
 
-class TransportCircuitForm(forms.ModelForm):
+class TransportCircuitForm(MaxLengthCounterMixin, forms.ModelForm):
     class Meta:
         model = TransportCircuit
         fields = [
@@ -119,7 +138,7 @@ class TransportCircuitForm(forms.ModelForm):
         return self.cleaned_data["circuit_id"].strip()
 
 
-class CircuitTicketForm(forms.ModelForm):
+class CircuitTicketForm(MaxLengthCounterMixin, forms.ModelForm):
     class Meta:
         model = CircuitTicket
         fields = [
