@@ -11,7 +11,10 @@
         <h1 class="np-greeting">{{ title }}</h1>
     </div>
 </section>
-<section class="np-card">
+<section class="np-card it-form-panel">
+    <div class="np-card-head">
+        <h2 class="np-card-title">{{ title }}</h2>
+    </div>
     <form method="post" class="ticket-form">
         {% csrf_token %}
         {% for field in form %}
@@ -23,7 +26,6 @@
             {{ field }}
             <label class="form-check-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
             {% endif %}
-            {% if field.help_text %}<p class="np-muted">{{ field.help_text }}</p>{% endif %}
             {{ field.errors }}
         </div>
         {% endfor %}

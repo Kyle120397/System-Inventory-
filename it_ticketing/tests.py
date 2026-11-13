@@ -129,8 +129,10 @@ class TicketVisibilityTests(TicketingBase):
         self.assertContains(dashboard, 'data-ui="notepad"')
         self.assertContains(dashboard, "Mine")
         self.assertNotContains(dashboard, "Someone else")
+        self.assertNotContains(dashboard, "it-form-panel")
         listing = self.client.get(reverse("it_ticketing:ticket_list"))
         self.assertContains(listing, "Mine")
+        self.assertNotContains(listing, "it-form-panel")
         self.assertNotContains(listing, "Someone else")
         self.assertEqual(
             self.client.get(reverse("it_ticketing:ticket_detail", args=[self.foreign.pk])).status_code,
@@ -188,7 +190,11 @@ class TicketVisibilityTests(TicketingBase):
         self.client.force_login(self.editor)
         response = self.client.get(reverse("it_ticketing:ticket_create"))
         self.assertContains(response, "data-paste-screenshot")
-        self.assertContains(response, "saved as a JPG")
+        self.assertContains(response, "Ctrl+V · JPG")
+        self.assertContains(response, "it-form-panel")
+        self.assertNotContains(response, "it-stub-chip")
+        self.assertNotContains(response, "Select an option")
+        self.assertNotContains(response, "---------")
         self.assertNotContains(response, "Mailpit")
         self.assertNotContains(response, "Mailchimp")
 

@@ -60,6 +60,100 @@ body[data-ui="notepad"] .ticket-filters .form-control,
 body[data-ui="notepad"] .ticket-filters .form-select {
     border-radius: 8px;
 }
+
+[data-module="it_ticketing"] .it-form-panel {
+    background:
+        linear-gradient(var(--np-rule, rgba(84, 62, 36, .055)) 1px, transparent 1px),
+        var(--np-sheet, #fbf8f2);
+    background-size: 100% 28px, auto;
+    border: 1px solid var(--np-line-soft, #d9cdbb);
+    border-radius: 16px;
+    border-left: 3px solid var(--np-accent, #f26b1d);
+    box-shadow: 0 12px 32px rgba(34, 29, 23, .06);
+}
+[data-module="it_ticketing"] .it-form-panel .np-card-head {
+    border-bottom: 1px solid var(--np-line-soft, #d9cdbb);
+}
+[data-module="it_ticketing"] .it-form-panel .np-card-title {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: .82rem;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+}
+[data-module="it_ticketing"] .it-form-panel .ticket-form .form-label {
+    margin-bottom: 6px;
+    color: var(--np-muted, #756a5b);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: .68rem;
+    font-weight: 600;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+}
+[data-module="it_ticketing"] .it-form-panel .ticket-form .form-control,
+[data-module="it_ticketing"] .it-form-panel .ticket-form .form-select,
+[data-module="it_ticketing"] .it-form-panel .ticket-form .paste-shot {
+    background: var(--input-bg, #fffdf9);
+    border: 1px solid var(--np-line-soft, #d9cdbb);
+    border-radius: 10px;
+    box-shadow: none;
+    color: var(--np-ink);
+    padding: .55rem .8rem;
+}
+[data-module="it_ticketing"] .it-form-panel .ticket-form .form-select:not([multiple]) {
+    appearance: none;
+    -webkit-appearance: none;
+    --bs-form-select-bg-img: none;
+    padding-right: 2.25rem;
+    background-color: var(--input-bg, #fffdf9);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8' fill='none'%3E%3Cpath d='M1 1.5L6 6.5L11 1.5' stroke='%23756a5b' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right .85rem center;
+    background-size: 12px 8px;
+}
+[data-module="it_ticketing"] .it-form-panel .ticket-form .form-control:focus,
+[data-module="it_ticketing"] .it-form-panel .ticket-form .form-select:focus,
+[data-module="it_ticketing"] .it-form-panel .ticket-form .paste-shot:focus {
+    background: var(--input-bg, #fffdf9);
+    border-color: var(--np-accent, #f26b1d);
+    box-shadow: 0 0 0 3px var(--focus-glow, rgba(242, 107, 29, .2));
+    outline: none;
+}
+[data-module="it_ticketing"] .it-form-panel .ticket-form .np-button {
+    border: 1px solid var(--np-line-soft, #d9cdbb);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--np-ink);
+    box-shadow: none;
+    padding: .45rem 1rem;
+}
+[data-module="it_ticketing"] .it-form-panel .ticket-form .np-button:hover {
+    color: var(--np-ink);
+    border-color: var(--np-ink-soft, #3b342b);
+    background: var(--np-band, #f6efe4);
+}
+[data-module="it_ticketing"] .it-form-panel .ticket-form .np-button-primary,
+[data-module="it_ticketing"] .it-form-panel .ticket-form a.np-button-primary {
+    background: var(--np-accent, #f26b1d);
+    border-color: var(--np-accent, #f26b1d);
+    color: #fff;
+}
+[data-module="it_ticketing"] .it-form-panel .ticket-form .np-button-primary:hover,
+[data-module="it_ticketing"] .it-form-panel .ticket-form a.np-button-primary:hover {
+    background: var(--np-accent-hover, #d95a10);
+    border-color: var(--np-accent-hover, #d95a10);
+    color: #fff;
+}
+[data-module="it_ticketing"] .it-form-panel .ticket-form .form-check-input {
+    border: 1px solid var(--np-line-soft, #d9cdbb);
+    border-radius: 4px;
+    background-color: var(--input-bg, #fffdf9);
+    box-shadow: none;
+}
+[data-module="it_ticketing"] .it-form-panel .ticket-form .form-check-input:checked {
+    background-color: var(--np-accent, #f26b1d);
+    border-color: var(--np-accent, #f26b1d);
+}
+
 @media (max-width: 760px) {
     .ticket-form-grid { grid-template-columns: minmax(0, 1fr); }
 }

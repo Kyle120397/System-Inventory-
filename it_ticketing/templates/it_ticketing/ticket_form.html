@@ -10,11 +10,10 @@
     <div>
         <p class="np-eyebrow"><span class="np-dot" aria-hidden="true"></span>Support</p>
         <h1 class="np-greeting">{% if is_edit %}Edit {{ ticket.ticket_number }}{% else %}New ticket{% endif %}</h1>
-        <p class="np-subtitle">{% if is_edit %}Update the request details.{% else %}File an internal request. Optionally notify the department by email.{% endif %}</p>
     </div>
 </section>
 
-<section class="np-card">
+<section class="np-card it-form-panel">
     <div class="np-card-head">
         <h2 class="np-card-title">Ticket details</h2>
     </div>
@@ -67,7 +66,6 @@
             <div class="ticket-form-wide">
                 <label class="form-label" for="ticket_attachments">Attachments</label>
                 <input id="ticket_attachments" type="file" name="ticket_attachments" class="form-control" accept="image/*,.pdf,application/pdf" multiple>
-                <small class="np-muted">Images and PDFs show as preview boxes on the ticket. Paste a screenshot below to attach a JPG.</small>
                 {% if is_edit %}
                 {% include "core/includes/_attachment_thumbs.html" with attachments=ticket.attachments.all empty_label="No files on this ticket yet." %}
                 {% endif %}
@@ -75,7 +73,7 @@
             <div class="ticket-form-wide">
                 <label class="form-label" for="screenshotPasteArea">Paste screenshot</label>
                 <div id="screenshotPasteArea" class="form-control paste-shot" data-paste-screenshot data-file-input="#ticket_attachments" data-preview="#screenshotPreviewList" tabindex="0">
-                    Click here, then press Ctrl+V (or Cmd+V). The paste is saved as a JPG.
+                    Ctrl+V · JPG
                 </div>
                 <div id="screenshotPreviewList" class="paste-shot-thumbs mt-2"></div>
             </div>
