@@ -10,7 +10,6 @@
     <div>
         <p class="np-eyebrow"><span class="np-dot" aria-hidden="true"></span>Support</p>
         <h1 class="np-greeting">Tickets</h1>
-        <p class="np-subtitle">Filter the queue the way Zendesk views work: mine, assigned, unassigned, urgent.</p>
     </div>
     {% if perms.it_ticketing.add_ticket %}
     <a href="{% url 'it_ticketing:ticket_create' %}" class="np-button np-button-primary">
@@ -23,7 +22,6 @@
     <div class="np-card-head">
         <div>
             <h2 class="np-card-title">Ticket views</h2>
-            <p class="np-card-sub">Your list is limited to tickets you are allowed to see.</p>
         </div>
     </div>
     <nav class="ticket-views" aria-label="Ticket views">

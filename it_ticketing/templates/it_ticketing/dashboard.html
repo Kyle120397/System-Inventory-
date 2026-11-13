@@ -10,7 +10,6 @@
     <div>
         <p class="np-eyebrow"><span class="np-dot" aria-hidden="true"></span>{{ today|date:"l, F d, Y" }}</p>
         <h1 class="np-greeting">{{ greeting }}, {{ display_name }}!</h1>
-        <p class="np-subtitle">{{ subtitle }}</p>
     </div>
     {% if perms.it_ticketing.add_ticket %}
     <a href="{% url 'it_ticketing:ticket_create' %}" class="np-button np-button-primary">
@@ -67,7 +66,6 @@
             <div class="np-card-head">
                 <div>
                     <h2 class="np-card-title" id="npCategoriesTitle">Where do you need to go?</h2>
-                    <p class="np-card-sub">Open a ticket view with today's counts.</p>
                 </div>
                 <span class="np-eyebrow">{{ workspace }}</span>
             </div>
@@ -79,7 +77,6 @@
                         <i class="bi bi-arrow-up-right np-tile-arrow" aria-hidden="true"></i>
                     </span>
                     <strong class="np-tile-name">{{ item.label }}</strong>
-                    <span class="np-tile-hint">{{ item.hint }}</span>
                     <span class="np-tile-count">{{ item.count }}</span>
                 </a>
                 {% endfor %}
@@ -93,7 +90,6 @@
         <section class="np-card" aria-labelledby="npQueueTitle">
             <div class="np-card-head np-card-head-stack">
                 <h2 class="np-card-title" id="npQueueTitle">{% if is_agent %}Oldest open tickets{% else %}Waiting on a reply{% endif %}</h2>
-                <p class="np-card-sub">Oldest first.</p>
             </div>
             {% if oldest %}
             <ul class="np-feed">
@@ -118,7 +114,6 @@
         <section class="np-card" aria-labelledby="npRecentTitle">
             <div class="np-card-head np-card-head-stack">
                 <h2 class="np-card-title" id="npRecentTitle">Recent activity</h2>
-                <p class="np-card-sub">Latest tickets you can see.</p>
             </div>
             <ul class="np-feed">
                 {% for item in recent %}

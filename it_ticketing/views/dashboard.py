@@ -36,52 +36,44 @@ def dashboard(request):
 
     if agent:
         headline_total = open_tickets.count()
-        subtitle = "Your assigned work, unassigned tickets and urgent items."
         workspace = "Ticketing desk"
     else:
         headline_total = my_requests.count()
-        subtitle = "Your open requests and the latest replies on your tickets."
         workspace = "My tickets"
 
     categories = [
         {
             "label": "Assigned to me",
-            "hint": "Tickets waiting on you",
             "icon": "bi-person-check",
             "url": reverse("it_ticketing:ticket_list") + "?view=assigned",
             "count": assigned_to_me.count(),
         },
         {
             "label": "My requests",
-            "hint": "Tickets you submitted",
             "icon": "bi-inbox",
             "url": reverse("it_ticketing:ticket_list") + "?view=mine",
             "count": my_requests.count(),
         },
         {
             "label": "Unassigned",
-            "hint": "No agent yet",
             "icon": "bi-person-dash",
             "url": reverse("it_ticketing:ticket_list") + "?view=unassigned",
             "count": unassigned.count() if agent else 0,
         },
         {
             "label": "Urgent",
-            "hint": "Highest urgency",
             "icon": "bi-exclamation-triangle",
             "url": reverse("it_ticketing:ticket_list") + "?view=urgent",
             "count": urgent.count(),
         },
         {
             "label": "Open queue",
-            "hint": "New, open, pending, hold",
             "icon": "bi-kanban",
             "url": reverse("it_ticketing:ticket_list") + "?view=open",
             "count": open_tickets.count(),
         },
         {
             "label": "All tickets",
-            "hint": "Search the full list",
             "icon": "bi-ticket-detailed",
             "url": reverse("it_ticketing:ticket_list"),
             "count": tickets.count(),
@@ -98,7 +90,6 @@ def dashboard(request):
             "today": today,
             "greeting": _greeting(now),
             "display_name": display_name,
-            "subtitle": subtitle,
             "workspace": workspace,
             "is_agent": agent,
             "headline_total": headline_total,
