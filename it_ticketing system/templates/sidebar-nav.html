@@ -1,0 +1,25 @@
+<a href="{% url 'it_ticketing:mainpage' %}" 
+   class="sidebar-link {% if request.resolver_match.url_name == 'mainpage' %}active{% endif %}" 
+   title="Dashboard"
+   {% if request.resolver_match.url_name == 'mainpage' %}aria-current="page"{% endif %}>
+    <i class="bi bi-speedometer2 sidebar-icon" aria-hidden="true"></i>
+    <span class="sidebar-label">Dashboard</span>
+</a>
+
+<a href="{% url 'it_ticketing:ticket_list' %}" 
+   class="sidebar-link {% if request.resolver_match.url_name == 'ticket_list' %}active{% endif %}" 
+   title="All Tickets"
+   {% if request.resolver_match.url_name == 'ticket_list' %}aria-current="page"{% endif %}>
+    <i class="bi bi-ticket-detailed sidebar-icon" aria-hidden="true"></i>
+    <span class="sidebar-label">All Tickets</span>
+</a>
+
+{% if perms.it_ticketing.add_ticket %}
+<a href="{% url 'it_ticketing:ticket_create' %}" 
+   class="sidebar-link {% if request.resolver_match.url_name == 'ticket_create' %}active{% endif %}" 
+   title="Create Ticket"
+   {% if request.resolver_match.url_name == 'ticket_create' %}aria-current="page"{% endif %}>
+    <i class="bi bi-plus-circle sidebar-icon" aria-hidden="true"></i>
+    <span class="sidebar-label">Create Ticket</span>
+</a>
+{% endif %}

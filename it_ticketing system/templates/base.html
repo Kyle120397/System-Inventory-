@@ -1,0 +1,11 @@
+{% extends "core/base_app.html" %}
+{% load static %}
+{% block app_module %}it_ticketing{% endblock %}
+{% block module_label %}IT Ticketing{% endblock %}
+{% block title %}IT Ticketing{% endblock %}
+{% block sidebar_title %}IT Ticketing{% endblock %}
+{% block sidebar_nav %}{% include "it_ticketing/_sidebar_nav.html" %}{% endblock %}
+{% block module_css %}
+<link rel="stylesheet" href="{% static 'it_ticketing/css/ticketing.css' %}">
+{% endblock %}
+{% block module_js %}{% endblock %}

@@ -1,0 +1,169 @@
+{% extends "it_ticketing/base.html" %}
+
+{% block title %}All Tickets | IT Ticketing{% endblock %}
+
+{% block content %}
+<div class="workspace-heading list-page-heading">
+    <div>
+        <p class="workspace-eyebrow">Support</p>
+        <h2>All Tickets</h2>
+        <p class="text-muted mb-0">Manage and track IT support requests</p>
+    </div>
+</div>
+
+{% if messages %}
+    {% for message in messages %}
+        <div class="alert alert-{{ message.tags }} alert-dismissible fade show">
+            {{ message }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    {% endfor %}
+{% endif %}
+
+<div class="card shadow-sm data-list-card">
+    <div class="card-body">
+        
+        <div class="list-toolbar">
+            <div>
+                <h3 class="list-section-title">Ticket Queue</h3>
+                <p class="list-section-caption">View and manage all incoming requests</p>
+            </div>
+            {% if perms.it_ticketing.add_ticket %}
+            <div class="list-toolbar-actions">
+                <a href="{% url 'it_ticketing:ticket_create' %}" class="btn btn-primary">
+                    <i class="bi bi-plus-lg me-1" aria-hidden="true"></i> New Ticket
+                </a>
+            </div>
+            {% endif %}
+        </div>
+        
+        <form method="GET" class="list-filters list-filters--tickets">
+            <div>
+                <label for="ticketSearch" class="form-label">Search</label>
+                <div class="list-filter-search">
+                    <i class="bi bi-search" aria-hidden="true"></i>
+                    <input id="ticketSearch" type="text" name="search" class="form-control" placeholder="Ticket #, subject, requester..." value="{{ search_query }}">
+                </div>
+            </div>
+
+            <div>
+                <label for="ticketStatus" class="form-label">Status</label>
+                <select id="ticketStatus" name="status" class="form-select">
+                    <option value="">All Statuses</option>
+                    <option value="open" {% if selected_status == 'open' %}selected{% endif %}>Open</option>
+                    <option value="in_progress" {% if selected_status == 'in_progress' %}selected{% endif %}>In Progress</option>
+                    <option value="resolved" {% if selected_status == 'resolved' %}selected{% endif %}>Resolved</option>
+                </select>
+            </div>
+
+            <div class="list-filter-actions">
+                <button type="submit" class="btn btn-primary"><i class="bi bi-search me-1" aria-hidden="true"></i>Search</button>
+                <a href="{% url 'it_ticketing:ticket_list' %}" class="btn btn-outline-secondary">Clear</a>
+            </div>
+        </form>
+
+        <div class="table-responsive data-table-scroll" tabindex="0" role="region" aria-label="Ticket list">
+            <table class="table table-hover align-middle data-table ticket-data-table">
+                <thead>
+                    <tr>
+                        <th scope="col">Ticket #</th>
+                        <th scope="col">Subject</th>
+                        <th scope="col">Requester</th>
+                        <th scope="col">Priority</th>
+                        <th scope="col">Status</th>
+                        <th scope="col">Assigned To</th>
+                        <th scope="col">Created At</th>
+                        <th scope="col" class="text-end">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for ticket in page_obj %}
+                    <tr>
+                        <td class="cell-id fw-semibold">{{ ticket.ticket_number }}</td>
+                        <td class="cell-name">
+                            <a href="{% url 'it_ticketing:ticket_detail' ticket.pk %}" class="list-entity-link">
+                                {{ ticket.subject }}
+                            </a>
+                        </td>
+                        <td class="cell-person">{{ ticket.requester }}</td>
+                        <td class="cell-status">
+                            {% if ticket.priority == 'critical' %}
+                                <span class="badge bg-danger">Critical</span>
+                            {% elif ticket.priority == 'high' %}
+                                <span class="badge bg-warning text-dark">High</span>
+                            {% elif ticket.priority == 'medium' %}
+                                <span class="badge bg-info text-dark">Medium</span>
+                            {% else %}
+                                <span class="badge bg-secondary">Low</span>
+                            {% endif %}
+                        </td>
+                        <td class="cell-status">
+                            {% if ticket.status == 'open' %}
+                                <span class="badge bg-primary">Open</span>
+                            {% elif ticket.status == 'in_progress' %}
+                                <span class="badge bg-info text-dark">In Progress</span>
+                            {% else %}
+                                <span class="badge bg-success">Resolved</span>
+                            {% endif %}
+                        </td>
+                        <td class="cell-person">{{ ticket.assigned_to|default:"Unassigned" }}</td>
+                        <td class="cell-date">{{ ticket.created_at|date:'M d, Y H:i' }}</td>
+                        <td class="cell-actions text-end">
+                            <div class="circuit-list-actions list-row-actions">
+                                <a href="{% url 'it_ticketing:ticket_detail' ticket.pk %}" class="btn list-icon-button" title="View Ticket">
+                                    <i class="bi bi-eye" aria-hidden="true"></i><span class="visually-hidden">View</span>
+                                </a>
+                                {% if perms.it_ticketing.change_ticket %}
+                                <a href="{% url 'it_ticketing:ticket_update' ticket.pk %}" class="btn list-icon-button list-icon-button--edit" title="Edit Ticket">
+                                    <i class="bi bi-pencil-square" aria-hidden="true"></i><span class="visually-hidden">Edit</span>
+                                </a>
+                                {% endif %}
+                            </div>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="8" class="text-center text-muted py-4">
+                            No tickets found.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <div class="list-table-footer">
+            <p class="list-table-count">
+                {% if page_obj.paginator.count %}
+                    Showing {{ page_obj.start_index }}–{{ page_obj.end_index }} of {{ page_obj.paginator.count }} tickets
+                {% else %}0 tickets{% endif %}
+            </p>
+            {% if page_obj.has_other_pages %}
+            <nav class="custom-pagination" aria-label="Ticket list pages">
+                {% if page_obj.has_previous %}
+                    <a href="?{{ base_query }}page={{ page_obj.previous_page_number }}" class="page-btn" aria-label="Previous page"><i class="bi bi-chevron-left" aria-hidden="true"></i></a>
+                {% else %}
+                    <span class="page-btn disabled"><i class="bi bi-chevron-left" aria-hidden="true"></i></span>
+                {% endif %}
+
+                {% for page_num in page_range %}
+                    {% if page_num == page_obj.number %}
+                        <span class="page-btn active" aria-current="page">{{ page_num }}</span>
+                    {% elif page_num == '…' %}
+                        <span class="page-btn disabled">…</span>
+                    {% else %}
+                        <a href="?{{ base_query }}page={{ page_num }}" class="page-btn">{{ page_num }}</a>
+                    {% endif %}
+                {% endfor %}
+
+                {% if page_obj.has_next %}
+                    <a href="?{{ base_query }}page={{ page_obj.next_page_number }}" class="page-btn" aria-label="Next page"><i class="bi bi-chevron-right" aria-hidden="true"></i></a>
+                {% else %}
+                    <span class="page-btn disabled"><i class="bi bi-chevron-right" aria-hidden="true"></i></span>
+                {% endif %}
+            </nav>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

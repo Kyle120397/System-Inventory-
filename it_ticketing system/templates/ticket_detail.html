@@ -1,0 +1,80 @@
+{% extends 'it_ticketing/base.html' %}
+{% block title %}{{ ticket.ticket_number }} | IT Ticketing{% endblock %}
+{% block content %}
+
+<div class="workspace-heading d-flex flex-wrap align-items-start justify-content-between gap-3">
+    <div>
+        <p class="workspace-eyebrow">Support Ticket</p>
+        <h2>{{ ticket.ticket_number }}</h2>
+        <p class="text-muted mb-0">{{ ticket.subject }}</p>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        <a class="btn btn-outline-secondary" href="{% url 'it_ticketing:ticket_list' %}">Back to Tickets</a>
+        {% if perms.it_ticketing.change_ticket %}
+        <a class="btn btn-primary" href="{% url 'it_ticketing:ticket_update' ticket.pk %}">
+            <i class="bi bi-pencil me-1" aria-hidden="true"></i>Edit ticket
+        </a>
+        {% endif %}
+    </div>
+</div>
+
+<div class="card shadow-sm mb-4">
+    <div class="card-body ticket-read-details">
+        <dl class="ticket-read-meta">
+            <div>
+                <dt>Status</dt>
+                <dd>
+                    {% if ticket.status == 'open' %}
+                        <span class="badge bg-primary">Open</span>
+                    {% elif ticket.status == 'in_progress' %}
+                        <span class="badge bg-info text-dark">In Progress</span>
+                    {% else %}
+                        <span class="badge bg-success">Resolved</span>
+                    {% endif %}
+                </dd>
+            </div>
+            <div>
+                <dt>Priority</dt>
+                <dd>
+                    {% if ticket.priority == 'critical' %}
+                        <span class="badge bg-danger">Critical</span>
+                    {% elif ticket.priority == 'high' %}
+                        <span class="badge bg-warning text-dark">High</span>
+                    {% elif ticket.priority == 'medium' %}
+                        <span class="badge bg-info text-dark">Medium</span>
+                    {% else %}
+                        <span class="badge bg-secondary">Low</span>
+                    {% endif %}
+                </dd>
+            </div>
+            <div><dt>Requester</dt><dd>{{ ticket.requester }}</dd></div>
+            <div><dt>Assigned To</dt><dd>{{ ticket.assigned_to|default:'Unassigned' }}</dd></div>
+            <div><dt>Created by</dt><dd>{{ ticket.created_by|default:'System' }}</dd></div>
+            <div><dt>Created</dt><dd>{{ ticket.created_at|date:'M d, Y H:i' }}</dd></div>
+            {% if ticket.status == 'resolved' %}
+            <div><dt>Closed by</dt><dd>{{ ticket.closed_by|default:'Unknown' }} · {{ ticket.closed_at|date:'M d, Y H:i'|default:'Not recorded' }}</dd></div>
+            {% endif %}
+        </dl>
+        
+        <h5 class="mt-4">Description</h5>
+        <div class="ticket-read-text mb-4">{{ ticket.description|linebreaksbr }}</div>
+    </div>
+</div>
+
+<section class="card shadow-sm">
+    <div class="card-body">
+        <h5 class="mb-3">Attachments</h5>
+        <div class="ticket-read-files">
+            {% for attachment in ticket.attachments.all %}
+            <a class="ticket-read-file" href="{{ attachment.file.url }}" target="_blank" rel="noopener">
+                <i class="bi bi-paperclip" aria-hidden="true"></i>
+                <span>{{ attachment.filename }}</span>
+                <i class="bi bi-box-arrow-up-right" aria-hidden="true"></i>
+            </a>
+            {% empty %}
+            <p class="text-muted mb-0">No attachments.</p>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+{% endblock %}

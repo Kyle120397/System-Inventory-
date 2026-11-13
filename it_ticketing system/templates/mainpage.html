@@ -1,0 +1,48 @@
+{% extends "it_ticketing/base.html" %}
+
+{% block title %}IT Dashboard | System Portal{% endblock %}
+
+{% block content %}
+<div class="workspace-heading list-page-heading">
+    <div>
+        <p class="workspace-eyebrow">Helpdesk</p>
+        <h2>IT Ticketing Dashboard</h2>
+        <p class="text-muted mb-0">Overview of current support requests and system health</p>
+    </div>
+</div>
+
+<div class="row g-4 mb-4">
+    <div class="col-md-3">
+        <div class="card shadow-sm border-0 bg-primary text-white h-100">
+            <div class="card-body">
+                <h6 class="text-uppercase text-white-50 mb-2">Total Tickets</h6>
+                <h2 class="mb-0 fw-bold">{{ total_tickets|default:"0" }}</h2>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card shadow-sm border-0 bg-warning text-dark h-100">
+            <div class="card-body">
+                <h6 class="text-uppercase text-muted mb-2">Open</h6>
+                <h2 class="mb-0 fw-bold">{{ open_tickets|default:"0" }}</h2>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card shadow-sm border-0 bg-info text-white h-100">
+            <div class="card-body">
+                <h6 class="text-uppercase text-white-50 mb-2">In Progress</h6>
+                <h2 class="mb-0 fw-bold">{{ in_progress_tickets|default:"0" }}</h2>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card shadow-sm border-0 bg-success text-white h-100">
+            <div class="card-body">
+                <h6 class="text-uppercase text-white-50 mb-2">Resolved</h6>
+                <h2 class="mb-0 fw-bold">{{ resolved_tickets|default:"0" }}</h2>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
