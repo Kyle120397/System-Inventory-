@@ -33,6 +33,7 @@
     <link rel="stylesheet" href="{% static 'core/css/account.css' %}">
     <link rel="stylesheet" href="{% static 'core/css/print.css' %}">
     <link rel="stylesheet" href="{% static 'core/css/notepad.css' %}">
+    <link rel="stylesheet" href="{% static 'core/css/attachment_preview.css' %}">
 </head>
 <body class="brand-background" data-module="{% block app_module %}portal{% endblock %}" data-ui="{% block ui_variant %}classic{% endblock %}">
 <div class="brand-orbits" aria-hidden="true"></div>
@@ -72,6 +73,9 @@
 <script src="{% static 'core/js/theme.js' %}"></script>
 <script src="{% static 'core/js/sidebar.js' %}"></script>
 <script src="{% static 'core/js/workspace.js' %}"></script>
+{% include "core/includes/_attachment_preview_modal.html" %}
+<script src="{% static 'core/js/attachment_preview.js' %}"></script>
+<script src="{% static 'core/js/paste_screenshot.js' %}"></script>
 {% block module_js %}{% endblock %}
 {% block extra_js %}{% endblock %}
 </body>

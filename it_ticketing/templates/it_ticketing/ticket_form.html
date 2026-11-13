@@ -1,0 +1,94 @@
+{% extends "it_ticketing/base.html" %}
+{% block title %}{% if is_edit %}Edit ticket{% else %}New ticket{% endif %} | IT Ticketing{% endblock %}
+{% block crumb %}{% if is_edit %}Edit ticket{% else %}New ticket{% endif %}{% endblock %}
+
+{% block content %}
+<div class="np-page">
+{% include "it_ticketing/_messages.html" %}
+
+<section class="np-hero">
+    <div>
+        <p class="np-eyebrow"><span class="np-dot" aria-hidden="true"></span>Support</p>
+        <h1 class="np-greeting">{% if is_edit %}Edit {{ ticket.ticket_number }}{% else %}New ticket{% endif %}</h1>
+        <p class="np-subtitle">{% if is_edit %}Update the request details.{% else %}File an internal request. Optionally notify the department by email.{% endif %}</p>
+    </div>
+</section>
+
+<section class="np-card">
+    <div class="np-card-head">
+        <h2 class="np-card-title">Ticket details</h2>
+    </div>
+    <form method="post" enctype="multipart/form-data" class="ticket-form">
+        {% csrf_token %}
+        {% if form.non_field_errors %}
+        <div class="alert alert-danger">{{ form.non_field_errors }}</div>
+        {% endif %}
+        <div class="ticket-form-grid">
+            <div class="ticket-form-wide">
+                <label class="form-label" for="{{ form.subject.id_for_label }}">Subject</label>
+                {{ form.subject }}
+                {{ form.subject.errors }}
+            </div>
+            {% if can_assign %}
+            <div>
+                <label class="form-label" for="{{ form.requester.id_for_label }}">Requester</label>
+                {{ form.requester }}
+                {{ form.requester.errors }}
+            </div>
+            <div>
+                <label class="form-label" for="{{ form.assignee.id_for_label }}">Assignee</label>
+                {{ form.assignee }}
+                {{ form.assignee.errors }}
+            </div>
+            {% else %}
+            {{ form.requester }}
+            {{ form.assignee }}
+            {% endif %}
+            <div>
+                <label class="form-label" for="{{ form.department.id_for_label }}">Department</label>
+                {{ form.department }}
+                {{ form.department.errors }}
+            </div>
+            <div>
+                <label class="form-label" for="{{ form.category.id_for_label }}">Category</label>
+                {{ form.category }}
+                {{ form.category.errors }}
+            </div>
+            <div>
+                <label class="form-label" for="{{ form.priority.id_for_label }}">Urgency</label>
+                {{ form.priority }}
+                {{ form.priority.errors }}
+            </div>
+            <div class="ticket-form-wide">
+                <label class="form-label" for="{{ form.description.id_for_label }}">Description</label>
+                {{ form.description }}
+                {{ form.description.errors }}
+            </div>
+            <div class="ticket-form-wide">
+                <label class="form-label" for="ticket_attachments">Attachments</label>
+                <input id="ticket_attachments" type="file" name="ticket_attachments" class="form-control" accept="image/*,.pdf,application/pdf" multiple>
+                <small class="np-muted">Images and PDFs show as preview boxes on the ticket. Paste a screenshot below to attach a JPG.</small>
+                {% if is_edit %}
+                {% include "core/includes/_attachment_thumbs.html" with attachments=ticket.attachments.all empty_label="No files on this ticket yet." %}
+                {% endif %}
+            </div>
+            <div class="ticket-form-wide">
+                <label class="form-label" for="screenshotPasteArea">Paste screenshot</label>
+                <div id="screenshotPasteArea" class="form-control paste-shot" data-paste-screenshot data-file-input="#ticket_attachments" data-preview="#screenshotPreviewList" tabindex="0">
+                    Click here, then press Ctrl+V (or Cmd+V). The paste is saved as a JPG.
+                </div>
+                <div id="screenshotPreviewList" class="paste-shot-thumbs mt-2"></div>
+            </div>
+            <div class="ticket-form-wide form-check">
+                {{ form.notify_email }}
+                <label class="form-check-label" for="{{ form.notify_email.id_for_label }}">Send email to the department and assignee</label>
+            </div>
+        </div>
+        <div class="ticket-form-actions">
+            <button type="submit" class="np-button np-button-primary">{% if is_edit %}Save changes{% else %}Create ticket{% endif %}</button>
+            <a class="np-button" href="{% url 'it_ticketing:ticket_list' %}">Cancel</a>
+        </div>
+    </form>
+</section>
+</div>
+{% endblock %}

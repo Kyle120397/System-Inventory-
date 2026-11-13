@@ -1,0 +1,37 @@
+{% extends "it_ticketing/base.html" %}
+{% block title %}{{ title }} | IT Ticketing{% endblock %}
+{% block crumb %}{{ title }}{% endblock %}
+
+{% block content %}
+<div class="np-page">
+{% include "it_ticketing/_messages.html" %}
+<section class="np-hero">
+    <div>
+        <p class="np-eyebrow"><span class="np-dot" aria-hidden="true"></span>Ticketing settings</p>
+        <h1 class="np-greeting">{{ title }}</h1>
+    </div>
+</section>
+<section class="np-card">
+    <form method="post" class="ticket-form">
+        {% csrf_token %}
+        {% for field in form %}
+        <div {% if field.field.widget.input_type == "checkbox" %}class="form-check"{% endif %}>
+            {% if field.field.widget.input_type != "checkbox" %}
+            <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+            {{ field }}
+            {% else %}
+            {{ field }}
+            <label class="form-check-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+            {% endif %}
+            {% if field.help_text %}<p class="np-muted">{{ field.help_text }}</p>{% endif %}
+            {{ field.errors }}
+        </div>
+        {% endfor %}
+        <div class="ticket-form-actions">
+            <button type="submit" class="np-button np-button-primary">Save</button>
+            <a class="np-button" href="{% url cancel_url %}">Cancel</a>
+        </div>
+    </form>
+</section>
+</div>
+{% endblock %}

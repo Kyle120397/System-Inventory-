@@ -28,6 +28,15 @@ def settings_return(request, candidate):
         "inventory": {"dashboard", "product_list", "release_list", "collection_list", "reports"},
         "circuits": {"mainpage", "circuit_detail", "ticket_list", "circuit_ticket_detail"},
         "office_templates": {"template_list", "landing"},
+        "ticketing": {
+            "dashboard",
+            "ticket_list",
+            "ticket_detail",
+            "ticket_create",
+            "ticket_update",
+            "settings_departments",
+            "settings_categories",
+        },
     }
     if key and can_access_module(request.user, key):
         label = "Technical Schedule" if key == "schedule" else MODULES[key]["label"]

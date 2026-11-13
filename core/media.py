@@ -10,6 +10,7 @@ def require_media_access(user, path):
         CircuitAttachment, CircuitTicketAttachment, CorporateCircuit, TransportCircuit,
     )
     from inventory.models import Product
+    from it_ticketing.models import TicketAttachment
 
     allowed_parents = {CorporateCircuit, TransportCircuit}
     owners = set()
@@ -24,6 +25,8 @@ def require_media_access(user, path):
             owners.add(("circuits", model))
     if Product.objects.filter(attachment=path).exists():
         owners.add(("inventory", None))
+    if TicketAttachment.objects.filter(file=path).exists():
+        owners.add(("ticketing", None))
     if owners:
         if any(can_access_module(user, key) and (model is None or user.has_perm(f"circuits_profiling.view_{model._meta.model_name}")) for key, model in owners):
             return

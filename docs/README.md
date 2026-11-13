@@ -15,6 +15,7 @@ changes the architecture.
 | [Records dialogs](records-dialogs.md) | Inline entry, dialogs, request history and workflow behavior. |
 | [Roles and access](roles-and-access.md) | Shared module access and role setup. |
 | [Permission matrix](permissions-matrix.md) | Action and read-access rules. |
+| [Ticketing email](ticketing-email.md) | Local Mailpit inbox used by IT Ticketing. |
 | [Schedule quick fill](schedule-quick-fill.md) | Schedule date ranges and rest-day behavior. |
 | [Circuit review](circuits-review.md) | Circuit-specific findings and rationale. |
 | [Changelog](changelog.md) | Reviewed changes by release/date. |

@@ -1,0 +1,51 @@
+{% extends "it_ticketing/base.html" %}
+{% block title %}Departments | IT Ticketing{% endblock %}
+{% block crumb %}Departments{% endblock %}
+
+{% block content %}
+<div class="np-page">
+{% include "it_ticketing/_messages.html" %}
+<section class="np-hero">
+    <div>
+        <p class="np-eyebrow"><span class="np-dot" aria-hidden="true"></span>Ticketing settings</p>
+        <h1 class="np-greeting">Departments</h1>
+        <p class="np-subtitle">Add a notify email for each desk.</p>
+    </div>
+    <a href="{% url 'it_ticketing:department_create' %}" class="np-button np-button-primary">Add department</a>
+</section>
+
+<section class="np-card">
+    <div class="table-responsive ticket-table-wrap">
+        <table class="table align-middle ticket-table">
+            <thead>
+                <tr>
+                    <th>Name</th>
+                    <th>Notify email</th>
+                    <th>Members</th>
+                    <th>Active</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for department in departments %}
+                <tr>
+                    <td>{{ department.name }}</td>
+                    <td>{{ department.email|default:"—" }}</td>
+                    <td>{% for member in department.members.all %}{{ member }}{% if not forloop.last %}, {% endif %}{% empty %}—{% endfor %}</td>
+                    <td>{% if department.is_active %}Yes{% else %}No{% endif %}</td>
+                    <td>
+                        <a href="{% url 'it_ticketing:department_update' department.pk %}">Edit</a>
+                        {% if perms.it_ticketing.delete_department %}
+                        · <a href="{% url 'it_ticketing:department_delete' department.pk %}">Delete</a>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="5" class="np-empty">No departments yet.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+</div>
+{% endblock %}

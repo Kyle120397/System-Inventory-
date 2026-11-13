@@ -111,8 +111,8 @@ class BusinessRoleTests(TestCase):
     def test_tsr_views_all_systems_and_edits_without_delete_or_user_admin(self):
         for name in ['TSR','TSR view']:
             self.web.force_login(self.users[name])
-            self.assertEqual(len(self.web.get('/').context['visible_modules']),5)
-            for url in ['/records/','/schedule/','/inventory/','/circuits/','/circuits/?type=transport','/templates/list/']:
+            self.assertEqual(len(self.web.get('/').context['visible_modules']),6)
+            for url in ['/records/','/schedule/','/inventory/','/circuits/','/circuits/?type=transport','/templates/list/','/ticketing/']:
                 self.assertEqual(self.web.get(url).status_code,200)
         user=self.users['TSR']
         self.assertFalse(any('.delete_' in p or p.startswith('auth.') for p in user.get_all_permissions()))

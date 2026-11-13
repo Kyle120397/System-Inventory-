@@ -24,3 +24,5 @@ Thumbs.db
 /cleanup_backups/
 /cookies.txt
 /logs/
+/tools/mailpit
+/tools/mailpit.exe

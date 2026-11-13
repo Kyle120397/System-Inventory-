@@ -1,0 +1,19 @@
+{% extends "it_ticketing/base.html" %}
+{% block title %}Delete {{ kind }} | IT Ticketing{% endblock %}
+{% block crumb %}Delete{% endblock %}
+
+{% block content %}
+<div class="np-page">
+<section class="np-card">
+    <div class="np-card-head">
+        <h2 class="np-card-title">Delete this {{ kind }}?</h2>
+    </div>
+    <p class="ticket-form">{{ object }}</p>
+    <form method="post" class="ticket-form">
+        {% csrf_token %}
+        <button type="submit" class="np-button np-button-primary">Delete</button>
+        <a class="np-button" href="{% url cancel_url %}">Cancel</a>
+    </form>
+</section>
+</div>
+{% endblock %}

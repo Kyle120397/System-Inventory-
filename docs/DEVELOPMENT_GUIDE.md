@@ -79,7 +79,9 @@ Paths below are relative to the project root: the directory containing
 | `technical_schedule/` | Staff, teams, shift definitions, monthly assignments and quick fill. |
 | `inventory/` | Stockroom, releases, collections and inventory reports. |
 | `office_templates/` | Shared office document templates. |
+| `it_ticketing/` | Internal helpdesk tickets, departments, categories and local Mailpit mail. |
 | `templates/` | Existing project-level templates where still referenced; app templates normally belong inside their owning app. |
+| `scripts/linux/` | `start_local.sh` starts Mailpit (if installed) and Django via `runlocal`. |
 | `scripts/windows/` | Waitress launch, database backup/restore and reviewed cleanup helpers. |
 | `docs/` | Architecture, workflows, maintenance guidance and dated validation reports. |
 

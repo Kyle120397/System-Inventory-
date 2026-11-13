@@ -1,0 +1,49 @@
+{% extends "it_ticketing/base.html" %}
+{% block title %}Categories | IT Ticketing{% endblock %}
+{% block crumb %}Categories{% endblock %}
+
+{% block content %}
+<div class="np-page">
+{% include "it_ticketing/_messages.html" %}
+<section class="np-hero">
+    <div>
+        <p class="np-eyebrow"><span class="np-dot" aria-hidden="true"></span>Ticketing settings</p>
+        <h1 class="np-greeting">Categories</h1>
+        <p class="np-subtitle">Concern types such as hardware, access, or software.</p>
+    </div>
+    <a href="{% url 'it_ticketing:category_create' %}" class="np-button np-button-primary">Add category</a>
+</section>
+
+<section class="np-card">
+    <div class="table-responsive ticket-table-wrap">
+        <table class="table align-middle ticket-table">
+            <thead>
+                <tr>
+                    <th>Name</th>
+                    <th>Department</th>
+                    <th>Active</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for category in categories %}
+                <tr>
+                    <td>{{ category.name }}</td>
+                    <td>{{ category.department|default:"—" }}</td>
+                    <td>{% if category.is_active %}Yes{% else %}No{% endif %}</td>
+                    <td>
+                        <a href="{% url 'it_ticketing:category_update' category.pk %}">Edit</a>
+                        {% if perms.it_ticketing.delete_category %}
+                        · <a href="{% url 'it_ticketing:category_delete' category.pk %}">Delete</a>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="4" class="np-empty">No categories yet.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+</div>
+{% endblock %}

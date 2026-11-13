@@ -9,6 +9,7 @@
 {% block sidebar_nav %}
     {% render_module_sidebar %}
     <a class="sidebar-link{% if section == 'appearance' %} active{% endif %}" href="{% url 'settings' %}?return_to={{ settings_return.url|urlencode }}" title="Appearance"{% if section == 'appearance' %} aria-current="page"{% endif %}><i class="bi bi-palette sidebar-icon" aria-hidden="true"></i><span class="sidebar-label">Appearance</span></a>
+    <a class="sidebar-link{% if section == 'profile' %} active{% endif %}" href="{% url 'settings' %}?section=profile&amp;return_to={{ settings_return.url|urlencode }}" title="Personal info"{% if section == 'profile' %} aria-current="page"{% endif %}><i class="bi bi-person sidebar-icon" aria-hidden="true"></i><span class="sidebar-label">Personal info</span></a>
     <a class="sidebar-link{% if section == 'password' %} active{% endif %}" href="{% url 'settings' %}?section=password&amp;return_to={{ settings_return.url|urlencode }}" title="Password"{% if section == 'password' %} aria-current="page"{% endif %}><i class="bi bi-key sidebar-icon" aria-hidden="true"></i><span class="sidebar-label">Password</span></a>
     {% if can_view_access %}<a class="sidebar-link{% if section == 'access' %} active{% endif %}" href="{% url 'settings' %}?section=access&amp;return_to={{ settings_return.url|urlencode }}" title="Users and access"{% if section == 'access' %} aria-current="page"{% endif %}><i class="bi bi-people sidebar-icon" aria-hidden="true"></i><span class="sidebar-label">Users and access</span></a>{% endif %}
 {% endblock %}
@@ -19,11 +20,29 @@
     {% for message in messages %}<div class="alert alert-success" role="status">{{ message }}</div>{% endfor %}
     {% if section == 'appearance' %}
         {% include 'core/includes/_appearance.html' %}
+    {% elif section == 'profile' %}
+        <section class="settings-surface" aria-labelledby="profileHeading">
+            <h3 id="profileHeading" class="settings-section-title mb-4">Personal information</h3>
+            <form method="post" action="{% url 'settings' %}?section=profile">
+                {% csrf_token %}
+                <input type="hidden" name="return_to" value="{{ settings_return.url }}">
+                <input type="hidden" name="form_name" value="profile">
+                {% if profile_form.errors %}<div class="alert alert-danger" role="alert">Your details were not saved.{{ profile_form.non_field_errors }}</div>{% endif %}
+                {% for field in profile_form %}
+                <div class="mb-3">
+                    <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                    {{ field }}
+                    {% if field.errors %}<div class="account-form-error">{% for error in field.errors %}<div>{{ error }}</div>{% endfor %}</div>{% endif %}
+                </div>
+                {% endfor %}
+                <button class="btn btn-primary" type="submit">Save personal info</button>
+            </form>
+        </section>
     {% elif section == 'password' %}
         <section class="settings-surface settings-password-surface" aria-labelledby="passwordHeading">
             <h3 id="passwordHeading" class="settings-section-title mb-4">Update password</h3>
             <form method="post" action="{% url 'settings' %}?section=password" class="account-password-form">
-                {% csrf_token %}<input type="hidden" name="return_to" value="{{ settings_return.url }}">
+                {% csrf_token %}<input type="hidden" name="return_to" value="{{ settings_return.url }}"><input type="hidden" name="form_name" value="password">
                 {% if password_form.errors %}<div class="alert alert-danger" role="alert">Your password was not changed.{{ password_form.non_field_errors }}</div>{% endif %}
                 {% for field in password_form %}
                 <div class="settings-password-field">

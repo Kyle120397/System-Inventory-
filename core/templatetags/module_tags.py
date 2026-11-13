@@ -13,6 +13,7 @@ _MODULE_SIDEBAR_TEMPLATES = {
     "technical_schedule": "technical_schedule/_sidebar_nav.html",
     "inventory": "inventory/_sidebar_nav.html",
     "office_templates": "office_templates/_sidebar_nav.html",
+    "it_ticketing": "it_ticketing/_sidebar_nav.html",
 }
 
 

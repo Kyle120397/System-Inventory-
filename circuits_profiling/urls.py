@@ -21,6 +21,7 @@ urlpatterns = [
     path("related-circuits/<str:circuit_type>/search/", views.related_circuit_search, name="related_circuit_search"),
     path("corporate/next-circuit-id/", views.corporate_circuit_id_generate, name="corporate_circuit_id_generate"),
     path("tickets/", views.ticket_list, name="ticket_list"),
+    path("tickets/export/", views.ticket_export, name="ticket_export"),
     path("tickets/add/", views.ticket_create, name="ticket_create"),
     path("import/", views.circuit_import, name="circuit_import"),
 ]

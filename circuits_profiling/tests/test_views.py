@@ -4,6 +4,7 @@ from tempfile import TemporaryDirectory
 
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Permission
+from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import Client, TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
@@ -335,3 +336,49 @@ class CircuitViewPackageTests(TestCase):
 
         # Save button should be present
         self.assertContains(response, "Save Changes", html=True)
+
+    def test_create_can_file_the_same_description_on_two_extra_links(self):
+        response = self.web.post(
+            reverse("circuits_profiling:ticket_create"),
+            {
+                "circuit_type": "corporate",
+                "circuit_id": str(self.corporate.pk),
+                "extra_circuit_type_1": "transport",
+                "extra_circuit_id_1": str(self.transport.pk),
+                "description": "Shared outage",
+                "remarks": "Same incident",
+            },
+        )
+        self.assertEqual(response.status_code, 302)
+        tickets = list(CircuitTicket.objects.filter(description="Shared outage").order_by("pk"))
+        self.assertEqual(len(tickets), 2)
+        self.assertNotEqual(tickets[0].ticket_number, tickets[1].ticket_number)
+        self.assertEqual(tickets[0].batch_id, tickets[1].batch_id)
+        self.assertEqual({tickets[0].content_object, tickets[1].content_object}, {self.corporate, self.transport})
+
+    def test_ticket_export_csv_respects_selected_columns_and_link(self):
+        response = self.web.post(
+            reverse("circuits_profiling:ticket_export"),
+            {
+                "format": "csv",
+                "link": f"corporate:{self.corporate.pk}",
+                "fields": ["ticket_number", "circuit_id", "description"],
+            },
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response["Content-Type"], "text/csv")
+        body = response.content.decode()
+        self.assertIn("Ticket number", body)
+        self.assertIn("Circuit ID", body)
+        self.assertNotIn("Created by", body)
+        self.assertIn("CORP-1", body)
+        self.assertNotIn("TRANS-1", body)
+
+    def test_ticket_export_pdf_downloads(self):
+        response = self.web.post(
+            reverse("circuits_profiling:ticket_export"),
+            {"format": "pdf", "fields": ["ticket_number", "description"]},
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response["Content-Type"], "application/pdf")
+        self.assertTrue(response.content.startswith(b"%PDF"))

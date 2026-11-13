@@ -1,0 +1,27 @@
+<div class="modal fade attachment-preview-modal" id="attachmentPreviewModal" tabindex="-1" aria-labelledby="attachmentPreviewTitle" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="attachmentPreviewTitle" data-preview-title>Attachment</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="attachment-preview-stage" data-preview-stage>
+                    <div class="attachment-preview-fit" data-preview-fit>
+                        <img data-preview-image alt="Attachment preview" hidden>
+                        <iframe data-preview-pdf title="PDF preview" hidden></iframe>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-preview-rotate="-90">
+                    <i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i> Rotate left
+                </button>
+                <button type="button" class="btn btn-outline-secondary" data-preview-rotate="90">
+                    <i class="bi bi-arrow-clockwise" aria-hidden="true"></i> Rotate right
+                </button>
+                <a class="btn btn-primary" data-preview-open href="#" target="_blank" rel="noopener">Open original</a>
+            </div>
+        </div>
+    </div>
+</div>

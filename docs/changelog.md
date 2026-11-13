@@ -1,5 +1,11 @@
 # Changelog
 
+## Internal IT Ticketing module — 13 November 2026
+
+- Added the `it_ticketing` module with notepad UI, per-user dashboards, Zendesk-style
+  statuses and urgency, department/category settings, and optional Mailpit mail.
+- Start local mail with `python manage.py runlocal`. Inbox: http://127.0.0.1:8025.
+
 ## Direct completion and generic Records hints — 24 October 2026
 
 - Replaced completion review links in the queue and Details with one shared,

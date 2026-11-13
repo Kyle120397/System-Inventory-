@@ -76,7 +76,7 @@ class ModuleAccessTests(TestCase):
         self.assertContains(response, "No modules assigned")
         self.assertNotContains(response, 'class="selector-card"')
         self.assertEqual(self.web.get("/settings/").status_code, 200)
-        for route in ("/records/", "/schedule/", "/inventory/", "/circuits/"):
+        for route in ("/records/", "/schedule/", "/inventory/", "/circuits/", "/ticketing/"):
             with self.subTest(route=route):
                 self.assertEqual(self.web.get(route).status_code, 403)
 
@@ -92,6 +92,9 @@ class ModuleAccessTests(TestCase):
 
     def test_each_viewer_can_open_own_module_but_not_other_module_urls(self):
         routes = {"Records": "/records/", "Schedule": "/schedule/", "Inventory": "/inventory/", "Circuits": "/circuits/"}
+        # Ticketing is a separate module; viewers of other modules must not open it.
+        self.web.force_login(self.viewers["Records"])
+        self.assertEqual(self.web.get("/ticketing/").status_code, 403)
         for module, user in self.viewers.items():
             self.web.force_login(user)
             for target, route in routes.items():
@@ -112,8 +115,8 @@ class ModuleAccessTests(TestCase):
 
     def test_superuser_keeps_all_modules_without_new_groups(self):
         self.web.force_login(self.admin)
-        self.assertContains(self.web.get("/"), 'class="selector-card"', count=5)
-        for route in ("/records/", "/schedule/", "/inventory/", "/circuits/", "/templates/list/"):
+        self.assertContains(self.web.get("/"), 'class="selector-card"', count=6)
+        for route in ("/records/", "/schedule/", "/inventory/", "/circuits/", "/templates/list/", "/ticketing/"):
             self.assertEqual(self.web.get(route).status_code, 200)
 
     def test_groups_are_additive_and_staff_flag_does_not_grant_module_access(self):
@@ -132,7 +135,7 @@ class ModuleAccessTests(TestCase):
         group.permissions.add(extra)
         memberships = set(self.viewers["Circuits"].groups.values_list("pk", flat=True))
         call_command("setup_module_roles", legacy=True, stdout=StringIO())
-        self.assertEqual(Group.objects.count(), 15)
+        self.assertEqual(Group.objects.count(), 18)
         self.assertTrue(group.permissions.filter(pk=extra.pk).exists())
         self.assertEqual(set(self.viewers["Circuits"].groups.values_list("pk", flat=True)), memberships)
 
@@ -351,7 +354,7 @@ class SettingsReturnTests(TestCase):
     def test_settings_carries_exact_return_url_through_sections(self):
         targets = ["/records/requests/?entry=ready", "/circuits/?type=transport&search=Sample&status=active&page=2", "/schedule/?month=2026-11&day=2026-11-05", "/inventory/releases/?search=Router&status=pending&page=2"]
         for target in targets:
-            for section in ("appearance", "password", "access"):
+            for section in ("appearance", "profile", "password", "access"):
                 with self.subTest(target=target, section=section):
                     response = self.web.get("/settings/", {"return_to": target, "section": section})
                     self.assertEqual(response.context["settings_return"]["url"], target)

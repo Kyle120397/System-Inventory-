@@ -17,6 +17,7 @@ from .attachments import (
     circuit_ticket_attachment_delete,
 )
 from .tickets import circuit_ticket_create, circuit_ticket_update, circuit_ticket_detail, ticket_list, ticket_create
+from .exports import ticket_export
 from .imports import circuit_import
 
 __all__ = [
@@ -38,5 +39,6 @@ __all__ = [
     "circuit_ticket_detail",
     "ticket_list",
     "ticket_create",
+    "ticket_export",
     "circuit_import",
 ]

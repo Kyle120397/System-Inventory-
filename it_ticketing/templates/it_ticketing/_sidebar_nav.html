@@ -1,0 +1,53 @@
+<a
+    href="{% url 'it_ticketing:dashboard' %}"
+    class="sidebar-link {% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}"
+    title="Dashboard"
+    {% if request.resolver_match.url_name == 'dashboard' %}aria-current="page"{% endif %}
+>
+    <i class="bi bi-speedometer2 sidebar-icon" aria-hidden="true"></i>
+    <span class="sidebar-label">Dashboard</span>
+</a>
+
+<a
+    href="{% url 'it_ticketing:ticket_list' %}"
+    class="sidebar-link {% if request.resolver_match.url_name == 'ticket_list' or request.resolver_match.url_name == 'ticket_detail' or request.resolver_match.url_name == 'ticket_update' %}active{% endif %}"
+    title="Tickets"
+    {% if request.resolver_match.url_name == 'ticket_list' %}aria-current="page"{% endif %}
+>
+    <i class="bi bi-ticket-detailed sidebar-icon" aria-hidden="true"></i>
+    <span class="sidebar-label">Tickets</span>
+</a>
+
+{% if perms.it_ticketing.add_ticket %}
+<a
+    href="{% url 'it_ticketing:ticket_create' %}"
+    class="sidebar-link {% if request.resolver_match.url_name == 'ticket_create' %}active{% endif %}"
+    title="New ticket"
+    {% if request.resolver_match.url_name == 'ticket_create' %}aria-current="page"{% endif %}
+>
+    <i class="bi bi-plus-circle sidebar-icon" aria-hidden="true"></i>
+    <span class="sidebar-label">New ticket</span>
+</a>
+{% endif %}
+
+{% if perms.it_ticketing.change_department %}
+<a
+    href="{% url 'it_ticketing:settings_departments' %}"
+    class="sidebar-link {% if 'settings_departments' in request.resolver_match.url_name or 'department' in request.resolver_match.url_name %}active{% endif %}"
+    title="Departments"
+    {% if request.resolver_match.url_name == 'settings_departments' %}aria-current="page"{% endif %}
+>
+    <i class="bi bi-building sidebar-icon" aria-hidden="true"></i>
+    <span class="sidebar-label">Departments</span>
+</a>
+
+<a
+    href="{% url 'it_ticketing:settings_categories' %}"
+    class="sidebar-link {% if 'category' in request.resolver_match.url_name or request.resolver_match.url_name == 'settings_categories' %}active{% endif %}"
+    title="Categories"
+    {% if request.resolver_match.url_name == 'settings_categories' %}aria-current="page"{% endif %}
+>
+    <i class="bi bi-tags sidebar-icon" aria-hidden="true"></i>
+    <span class="sidebar-label">Categories</span>
+</a>
+{% endif %}

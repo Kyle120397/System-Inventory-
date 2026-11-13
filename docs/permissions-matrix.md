@@ -36,6 +36,11 @@ Effective access after the navigation and module-permissions update. The same mo
 | Add/remove related link | Parent circuit Add/Change + Circuit Related Link Add/Delete as appropriate |
 | Download a module upload directly | Login + complete read access to its owning module; known parent must exist |
 | Recover unassigned/orphaned uploads | Superuser; valid path under the configured storage |
+| IT Ticketing dashboard, ticket lists and details | `it_ticketing.view_ticket` (viewers see own tickets; editors/managers see all) |
+| Create ticket | Ticketing read access + `it_ticketing.add_ticket` |
+| Edit ticket / change properties | Ticketing read access + `it_ticketing.change_ticket` |
+| Departments and categories | `it_ticketing.change_department` (managers; TSR has add/change on settings models) |
+| Delete department or category | Matching delete permission |
 | Django admin | Staff login plus Django's own model permissions; superusers have full access |
 
 Create the three business groups using `python manage.py setup_module_roles`, then assign them in Django admin → Users → Groups. See `docs/roles-and-access.md` for the complete instructions and required View sets.

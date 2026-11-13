@@ -37,14 +37,24 @@ MODULES = {
         "write": ("corporatecircuit", "transportcircuit", "circuitticket", "circuitattachment", "circuitticketattachment", "circuitrelatedlink"),
     },
     "office_templates": {
-        "app": "office_templates", 
-        "label": "Office Templates", 
-        "route": "office_templates:template_list", 
-        "icon": "bi-file-earmark-text", 
-        "entry": "Open templates", 
+        "app": "office_templates",
+        "label": "Office Templates",
+        "route": "office_templates:template_list",
+        "icon": "bi-file-earmark-text",
+        "entry": "Open templates",
         "description": "Manage and distribute standard Excel, Word, and PDF templates",
-        "read": ("officetemplate",), 
+        "read": ("officetemplate",),
         "write": ("officetemplate",),
+    },
+    "ticketing": {
+        "app": "it_ticketing",
+        "label": "IT Ticketing",
+        "route": "it_ticketing:dashboard",
+        "icon": "bi-headset",
+        "entry": "Open ticketing",
+        "description": "Internal tickets, departments, and support queues",
+        "read": ("ticket", "department", "category"),
+        "write": ("ticket", "department", "category"),
     },
 }
 
@@ -90,9 +100,27 @@ def module_cards(user, portal_name):
 
 def standard_roles():
     """CRUD groups use existing model permissions; audit-edit rights are excluded."""
-    names = {"records": "Records", "schedule": "Schedule", "inventory": "Inventory", "circuits": "Circuits", "office_templates": "Office Templates"}
+    names = {
+        "records": "Records",
+        "schedule": "Schedule",
+        "inventory": "Inventory",
+        "circuits": "Circuits",
+        "office_templates": "Office Templates",
+        "ticketing": "Ticketing",
+    }
     for key, module in MODULES.items():
         read = set(module_permissions(key))
+        if key == "ticketing":
+            yield f"{names[key]} Viewer", read | {"it_ticketing.add_ticket"}
+            yield (
+                f"{names[key]} Editor",
+                read | set(module_permissions(key, ("add", "change"), ("ticket",))),
+            )
+            yield (
+                f"{names[key]} Manager",
+                read | set(module_permissions(key, ("add", "change", "delete"), module["write"])),
+            )
+            continue
         for level, actions in (("Viewer", ()), ("Editor", ("add", "change")), ("Manager", ("add", "change", "delete"))):
             yield f"{names[key]} {level}", read | set(module_permissions(key, actions, module["write"]))
 

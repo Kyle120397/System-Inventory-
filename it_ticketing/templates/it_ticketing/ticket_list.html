@@ -1,0 +1,121 @@
+{% extends "it_ticketing/base.html" %}
+{% block title %}Tickets | IT Ticketing{% endblock %}
+{% block crumb %}Tickets{% endblock %}
+
+{% block content %}
+<div class="np-page">
+{% include "it_ticketing/_messages.html" %}
+
+<section class="np-hero">
+    <div>
+        <p class="np-eyebrow"><span class="np-dot" aria-hidden="true"></span>Support</p>
+        <h1 class="np-greeting">Tickets</h1>
+        <p class="np-subtitle">Filter the queue the way Zendesk views work: mine, assigned, unassigned, urgent.</p>
+    </div>
+    {% if perms.it_ticketing.add_ticket %}
+    <a href="{% url 'it_ticketing:ticket_create' %}" class="np-button np-button-primary">
+        <i class="bi bi-plus-lg" aria-hidden="true"></i> New ticket
+    </a>
+    {% endif %}
+</section>
+
+<section class="np-card">
+    <div class="np-card-head">
+        <div>
+            <h2 class="np-card-title">Ticket views</h2>
+            <p class="np-card-sub">Your list is limited to tickets you are allowed to see.</p>
+        </div>
+    </div>
+    <nav class="ticket-views" aria-label="Ticket views">
+        <a class="np-pill{% if view == 'all' %} np-pill-accent{% endif %}" href="{% url 'it_ticketing:ticket_list' %}">All</a>
+        <a class="np-pill{% if view == 'open' %} np-pill-accent{% endif %}" href="{% url 'it_ticketing:ticket_list' %}?view=open">Open</a>
+        <a class="np-pill{% if view == 'mine' %} np-pill-accent{% endif %}" href="{% url 'it_ticketing:ticket_list' %}?view=mine">My requests</a>
+        <a class="np-pill{% if view == 'assigned' %} np-pill-accent{% endif %}" href="{% url 'it_ticketing:ticket_list' %}?view=assigned">Assigned to me</a>
+        {% if is_agent %}
+        <a class="np-pill{% if view == 'unassigned' %} np-pill-accent{% endif %}" href="{% url 'it_ticketing:ticket_list' %}?view=unassigned">Unassigned</a>
+        {% endif %}
+        <a class="np-pill{% if view == 'urgent' %} np-pill-accent{% endif %}" href="{% url 'it_ticketing:ticket_list' %}?view=urgent">Urgent</a>
+    </nav>
+
+    <form method="get" class="ticket-filters">
+        <input type="hidden" name="view" value="{{ view }}">
+        <div>
+            <label class="form-label" for="ticketSearch">Search</label>
+            <input id="ticketSearch" type="text" name="search" class="form-control" value="{{ search_query }}" placeholder="Ticket #, subject, requester">
+        </div>
+        <div>
+            <label class="form-label" for="ticketStatus">Status</label>
+            <select id="ticketStatus" name="status" class="form-select">
+                <option value="">All</option>
+                {% for value, label in status_choices %}
+                <option value="{{ value }}" {% if selected_status == value %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div>
+            <label class="form-label" for="ticketPriority">Urgency</label>
+            <select id="ticketPriority" name="priority" class="form-select">
+                <option value="">All</option>
+                {% for value, label in priority_choices %}
+                <option value="{{ value }}" {% if selected_priority == value %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div>
+            <label class="form-label" for="ticketDepartment">Department</label>
+            <select id="ticketDepartment" name="department" class="form-select">
+                <option value="">All</option>
+                {% for department in departments %}
+                <option value="{{ department.pk }}" {% if selected_department == department.pk|stringformat:"s" %}selected{% endif %}>{{ department.name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div>
+            <label class="form-label" for="ticketCategory">Category</label>
+            <select id="ticketCategory" name="category" class="form-select">
+                <option value="">All</option>
+                {% for category in categories %}
+                <option value="{{ category.pk }}" {% if selected_category == category.pk|stringformat:"s" %}selected{% endif %}>{{ category.name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="ticket-filter-actions">
+            <button type="submit" class="np-button np-button-primary">Filter</button>
+            <a class="np-button" href="{% url 'it_ticketing:ticket_list' %}">Clear</a>
+        </div>
+    </form>
+
+    <div class="table-responsive ticket-table-wrap">
+        <table class="table align-middle ticket-table">
+            <thead>
+                <tr>
+                    <th>Ticket</th>
+                    <th>Subject</th>
+                    <th>Requester</th>
+                    <th>Urgency</th>
+                    <th>Status</th>
+                    <th>Assignee</th>
+                    <th>Updated</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for ticket in page_obj %}
+                <tr>
+                    <td><a href="{% url 'it_ticketing:ticket_detail' ticket.pk %}">{{ ticket.ticket_number }}</a></td>
+                    <td>{{ ticket.subject }}</td>
+                    <td>{{ ticket.requester }}</td>
+                    <td><span class="np-pill{% if ticket.priority == 'urgent' or ticket.priority == 'high' %} np-pill-accent{% endif %}">{{ ticket.get_priority_display }}</span></td>
+                    <td>{{ ticket.get_status_display }}</td>
+                    <td>{{ ticket.assignee|default:"Unassigned" }}</td>
+                    <td>{{ ticket.updated_at|date:"M j, Y H:i" }}</td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="7" class="np-empty">No tickets in this view.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% include "core/_pagination.html" %}
+</section>
+</div>
+{% endblock %}

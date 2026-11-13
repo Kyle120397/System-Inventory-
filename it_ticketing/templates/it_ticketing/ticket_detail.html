@@ -1,0 +1,116 @@
+{% extends "it_ticketing/base.html" %}
+{% block title %}{{ ticket.ticket_number }} | IT Ticketing{% endblock %}
+{% block crumb %}{{ ticket.ticket_number }}{% endblock %}
+
+{% block content %}
+<div class="np-page">
+{% include "it_ticketing/_messages.html" %}
+
+<section class="np-hero">
+    <div>
+        <p class="np-eyebrow"><span class="np-dot" aria-hidden="true"></span>{{ ticket.ticket_number }}</p>
+        <h1 class="np-greeting">{{ ticket.subject }}</h1>
+        <p class="np-subtitle">{{ ticket.get_status_display }} · {{ ticket.get_priority_display }} · {{ ticket.requester }}</p>
+    </div>
+    {% if is_agent %}
+    <a href="{% url 'it_ticketing:ticket_update' ticket.pk %}" class="np-button">Edit ticket</a>
+    {% endif %}
+</section>
+
+<div class="np-grid ticket-detail-grid">
+    <div class="np-column">
+        <section class="np-card">
+            <div class="np-card-head np-card-head-stack">
+                <h2 class="np-card-title">Conversation</h2>
+                <p class="np-card-sub">Public replies can notify the requester. Internal notes stay on the desk.</p>
+            </div>
+            <div class="ticket-thread">
+                <article class="ticket-bubble">
+                    <header>
+                        <strong>{{ ticket.requester }}</strong>
+                        <span>{{ ticket.created_at|date:"M j, Y H:i" }}</span>
+                    </header>
+                    <p>{{ ticket.description|linebreaksbr }}</p>
+                </article>
+                {% for comment in comments %}
+                <article class="ticket-bubble{% if not comment.is_public %} ticket-bubble-note{% endif %}">
+                    <header>
+                        <strong>{{ comment.author }}</strong>
+                        <span>{% if comment.is_public %}Public reply{% else %}Internal note{% endif %} · {{ comment.created_at|date:"M j, Y H:i" }}</span>
+                    </header>
+                    <p>{{ comment.body|linebreaksbr }}</p>
+                </article>
+                {% endfor %}
+            </div>
+            <form method="post" action="{% url 'it_ticketing:ticket_comment' ticket.pk %}" class="ticket-form">
+                {% csrf_token %}
+                <label class="form-label" for="{{ comment_form.body.id_for_label }}">Add a comment</label>
+                {{ comment_form.body }}
+                <div class="ticket-comment-flags">
+                    {% if is_agent %}
+                    <label class="form-check">{{ comment_form.is_public }} Public reply</label>
+                    {% endif %}
+                    <label class="form-check">{{ comment_form.notify_email }} Send email</label>
+                </div>
+                <button type="submit" class="np-button np-button-primary">Post</button>
+            </form>
+        </section>
+
+        <section class="np-card">
+            <div class="np-card-head">
+                <h2 class="np-card-title">Attachments</h2>
+            </div>
+            {% include "core/includes/_attachment_thumbs.html" with attachments=ticket.attachments.all %}
+        </section>
+    </div>
+
+    <div class="np-column">
+        <section class="np-card">
+            <div class="np-card-head np-card-head-stack">
+                <h2 class="np-card-title">Properties</h2>
+                <p class="np-card-sub">Status, urgency, department and assignee.</p>
+            </div>
+            {% if is_agent %}
+            <form method="post" class="ticket-form">
+                {% csrf_token %}
+                {% for field in properties_form %}
+                <div>
+                    <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                    {{ field }}
+                </div>
+                {% endfor %}
+                <button type="submit" name="save_properties" class="np-button np-button-primary">Update</button>
+            </form>
+            {% else %}
+            <dl class="ticket-meta">
+                <div><dt>Status</dt><dd>{{ ticket.get_status_display }}</dd></div>
+                <div><dt>Urgency</dt><dd>{{ ticket.get_priority_display }}</dd></div>
+                <div><dt>Department</dt><dd>{{ ticket.department|default:"—" }}</dd></div>
+                <div><dt>Category</dt><dd>{{ ticket.category|default:"—" }}</dd></div>
+                <div><dt>Assignee</dt><dd>{{ ticket.assignee|default:"Unassigned" }}</dd></div>
+            </dl>
+            {% endif %}
+        </section>
+
+        <section class="np-card">
+            <div class="np-card-head np-card-head-stack">
+                <h2 class="np-card-title">History</h2>
+            </div>
+            <ul class="np-feed">
+                {% for event in events %}
+                <li class="np-feed-item">
+                    <span class="np-feed-icon"><i class="bi bi-clock-history"></i></span>
+                    <span class="np-feed-body">
+                        <span class="np-feed-title">{{ event.field }}</span>
+                        <span class="np-feed-meta">{{ event.old_value|default:"—" }} → {{ event.new_value|default:"—" }} · {{ event.actor|default:"System" }}</span>
+                    </span>
+                </li>
+                {% empty %}
+                <li class="np-empty">No property changes yet.</li>
+                {% endfor %}
+            </ul>
+        </section>
+    </div>
+</div>
+</div>
+{% endblock %}

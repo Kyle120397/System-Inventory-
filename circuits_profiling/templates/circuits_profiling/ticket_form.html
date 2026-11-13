@@ -58,6 +58,33 @@
                 </div>
                 {% endif %}
 
+                {% if not is_edit %}
+                <div class="col-12">
+                    <label class="form-label text-muted small uppercase">Also file on other links (optional, max 2 extra)</label>
+                    <p class="small text-muted mb-2">Each extra circuit gets its own ticket number with the same description, remarks and downtime.</p>
+                    {% for extra in "12" %}
+                    <div class="row g-2 mb-2">
+                        <div class="col-12">
+                            <select name="extra_circuit_id_{{ extra }}" class="form-select extra-circuit-select">
+                                <option value="">— Extra circuit {{ extra }} —</option>
+                                <optgroup label="Corporate Circuits">
+                                    {% for c in corporate_circuits %}
+                                    <option value="{{ c.pk }}" data-type="corporate">{{ c.company_name }} — {{ c.circuit_id }}</option>
+                                    {% endfor %}
+                                </optgroup>
+                                <optgroup label="Transport Circuits">
+                                    {% for c in transport_circuits %}
+                                    <option value="{{ c.pk }}" data-type="transport">{{ c.company_name }} — {{ c.circuit_id }}</option>
+                                    {% endfor %}
+                                </optgroup>
+                            </select>
+                            <input type="hidden" name="extra_circuit_type_{{ extra }}" class="extra-circuit-type" value="">
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% endif %}
+
                 {% for field in form %}
                 <div class="col-12">
                     <label class="form-label text-muted small uppercase">{{ field.label }}</label>
@@ -99,36 +126,47 @@
 
 {% if not is_readonly and perms.circuits_profiling.add_circuitticketattachment %}                <div class="col-12 mt-4">
                     <label class="form-label text-muted small uppercase">Attachments</label>
-                    <input type="file" name="ticket_attachments" class="form-control" multiple>
-                    <small class="text-muted d-block mt-1">Select one or more files. No size/count limit.</small>
+                    <input id="ticket_attachments" type="file" name="ticket_attachments" class="form-control" accept="image/*,.pdf,application/pdf" multiple>
+                    <small class="text-muted d-block mt-1">Images and PDFs can be previewed on the ticket. No size/count limit.</small>
                 </div>
 
                 <div class="col-12 mt-4">
                     <label class="form-label text-muted small uppercase">Paste Screenshot</label>
                     <div id="screenshotPasteArea"
-                         class="form-control d-flex align-items-center justify-content-center text-muted"
-                         style="min-height: 120px; border-style: dashed; cursor: pointer;"
+                         class="form-control paste-shot"
+                         data-paste-screenshot
+                         data-file-input="#ticket_attachments"
+                         data-preview="#screenshotPreviewList"
                          tabindex="0">
                         Click here and press Ctrl+V (or Cmd+V) to paste a screenshot
                     </div>
                     <small class="text-muted d-block mt-1">Pasted images are converted to JPG attachments.</small>
-                    <div id="screenshotPreviewList" class="d-flex flex-wrap gap-2 mt-2"></div>
+                    <div id="screenshotPreviewList" class="paste-shot-thumbs mt-2"></div>
                 </div>
 
 {% endif %}
                 {% if is_edit and ticket.attachments.exists %}
                 <div class="col-12 mt-4">
                     <label class="form-label text-muted small uppercase">Existing Attachments</label>
-                    <div class="list-group" id="ticketAttachmentList">
+                    <div class="attachment-thumbs" id="ticketAttachmentList">
                         {% for att in ticket.attachments.all %}
-                        <div class="list-group-item d-flex justify-content-between align-items-center ticket-attachment-item"
+                        <div class="attachment-thumb-wrap ticket-attachment-item"
                              data-attachment-id="{{ att.pk }}"
                              data-delete-url="{% url 'circuits_profiling:circuit_ticket_attachment_delete' circuit_type circuit.pk ticket.pk att.pk %}">
-                            <a href="{{ att.file.url }}" target="_blank" rel="noopener">
-                                <i class="bi bi-paperclip" aria-hidden="true"></i> {{ att.filename }}
-                                {% if att.is_screenshot %}<span class="badge bg-info text-dark ms-1">screenshot</span>{% endif %}
+                            <a class="attachment-thumb" href="{{ att.file.url }}" {% if att.kind == "image" or att.kind == "pdf" %}data-attachment-preview data-preview-kind="{{ att.kind }}" data-preview-url="{{ att.file.url }}" data-preview-name="{{ att.filename }}"{% else %}target="_blank" rel="noopener"{% endif %} title="{{ att.filename }}">
+                                <span class="attachment-thumb-media">
+                                    {% if att.kind == "image" %}
+                                    <img src="{{ att.file.url }}" alt="">
+                                    {% elif att.kind == "pdf" %}
+                                    <i class="bi bi-file-earmark-pdf" aria-hidden="true"></i>
+                                    <span>PDF</span>
+                                    {% else %}
+                                    <i class="bi bi-paperclip" aria-hidden="true"></i>
+                                    {% endif %}
+                                </span>
+                                <span class="attachment-thumb-name">{{ att.filename }}{% if att.is_screenshot %} · screenshot{% endif %}</span>
                             </a>
-                            {% if perms.circuits_profiling.delete_circuitticketattachment %}<button type="button" class="btn btn-sm btn-outline-danger delete-ticket-attachment">
+                            {% if perms.circuits_profiling.delete_circuitticketattachment %}<button type="button" class="btn btn-sm btn-outline-danger attachment-thumb-delete delete-ticket-attachment" aria-label="Delete {{ att.filename }}">
                                 <i class="bi bi-trash" aria-hidden="true"></i>
                             </button>{% endif %}
                         </div>
@@ -217,82 +255,15 @@
         });
     }
 
-    var pasteArea = document.getElementById("screenshotPasteArea");
-    var previewList = document.getElementById("screenshotPreviewList");
+    document.querySelectorAll(".extra-circuit-select").forEach(function (select) {
+        select.addEventListener("change", function () {
+            var option = select.options[select.selectedIndex];
+            var typeInput = select.parentElement.querySelector(".extra-circuit-type");
+            if (typeInput) typeInput.value = option.dataset.type || "";
+        });
+    });
+
     var form = document.getElementById("ticketForm");
-    var fileInput = form ? form.querySelector('input[type="file"][name="ticket_attachments"]') : null;
-    var screenshotCount = 0;
-
-    function addFileToInput(file) {
-        if (!fileInput) return;
-        var dt = new DataTransfer();
-        if (fileInput.files) {
-            for (var i = 0; i < fileInput.files.length; i++) {
-                dt.items.add(fileInput.files[i]);
-            }
-        }
-        dt.items.add(file);
-        fileInput.files = dt.files;
-    }
-
-    function showPreview(file) {
-        if (!previewList) return;
-        var reader = new FileReader();
-        reader.onload = function (e) {
-            var wrap = document.createElement("div");
-            wrap.className = "position-relative";
-            wrap.style.width = "120px";
-            wrap.style.height = "90px";
-
-            var img = document.createElement("img");
-            img.src = e.target.result;
-            img.className = "img-thumbnail";
-            img.style.width = "100%";
-            img.style.height = "100%";
-            img.style.objectFit = "cover";
-
-            var badge = document.createElement("span");
-            badge.className = "position-absolute top-0 start-0 badge bg-info text-dark";
-            badge.style.fontSize = "0.65rem";
-            badge.textContent = "screenshot";
-
-            wrap.append(img, badge);
-            previewList.appendChild(wrap);
-        };
-        reader.readAsDataURL(file);
-    }
-
-    if (pasteArea && fileInput) {
-        pasteArea.addEventListener("paste", function (e) {
-            e.preventDefault();
-            var items = (e.clipboardData || e.originalEvent.clipboardData).items;
-            for (var i = 0; i < items.length; i++) {
-                if (items[i].kind === "file" && items[i].type.indexOf("image/") === 0) {
-                    var blob = items[i].getAsFile();
-                    var img = new Image();
-                    img.onload = function () {
-                        var canvas = document.createElement("canvas");
-                        canvas.width = img.width;
-                        canvas.height = img.height;
-                        var ctx = canvas.getContext("2d");
-                        ctx.drawImage(img, 0, 0);
-                        canvas.toBlob(function (jpegBlob) {
-                            var filename = "screenshot_" + Date.now() + "_" + (++screenshotCount) + ".jpg";
-                            var file = new File([jpegBlob], filename, { type: "image/jpeg" });
-                            addFileToInput(file);
-                            showPreview(file);
-                        }, "image/jpeg", 0.9);
-                    };
-                    img.src = URL.createObjectURL(blob);
-                }
-            }
-        });
-
-        pasteArea.addEventListener("click", function () {
-            pasteArea.focus();
-        });
-    }
-
     var deleteModalEl = document.getElementById('deleteTicketAttachmentModal');
     if (deleteModalEl) {
         var deleteModal = bootstrap.Modal.getOrCreateInstance(deleteModalEl);

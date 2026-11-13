@@ -9,6 +9,8 @@ from django.db.models import Q
 from django.db.models.signals import pre_delete
 from django.dispatch import receiver
 
+from core.attachments import attachment_kind
+
 
 LOCAL_CHOICES = [
     ("PADECO", "PADECO"),
@@ -178,6 +180,7 @@ class CircuitTicket(models.Model):
     ticket_number = models.CharField(max_length=20, unique=True, db_index=True)
     description = models.TextField()
     remarks = models.TextField(blank=True)
+    batch_id = models.UUIDField(null=True, blank=True, db_index=True)
 
     downtime_start = models.DateTimeField(blank=True, null=True)
     downtime_end = models.DateTimeField(blank=True, null=True)
@@ -239,4 +242,8 @@ class CircuitTicketAttachment(models.Model):
     @property
     def filename(self):
         return os.path.basename(self.file.name)
+
+    @property
+    def kind(self):
+        return attachment_kind(self.filename)
 

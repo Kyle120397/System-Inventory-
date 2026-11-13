@@ -4,7 +4,10 @@
 
     <div class="card-body">
 
-        <h3 class="settings-access-title"><i class="bi bi-people" aria-hidden="true"></i>Current Users</h3>
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+            <h3 class="settings-access-title mb-0"><i class="bi bi-people" aria-hidden="true"></i>Current Users</h3>
+            {% if can_add_user %}<a class="btn btn-primary btn-sm" href="{% url 'user_create' %}?return_to={{ settings_return.url|urlencode }}">Add user</a>{% endif %}
+        </div>
 
         <div class="table-responsive" tabindex="0" role="region" aria-label="User accounts, scroll horizontally for more columns">
 
@@ -13,9 +16,12 @@
                 <thead>
                     <tr>
                         <th scope="col">Username</th>
+                        <th scope="col">Name</th>
+                        <th scope="col">Email</th>
                         <th scope="col">Groups</th>
                         <th scope="col">Active</th>
                         <th scope="col">Staff</th>
+                        {% if can_change_user %}<th scope="col"></th>{% endif %}
                     </tr>
                 </thead>
 
@@ -28,6 +34,8 @@
                         <td>
                             {{ user.username }}
                         </td>
+                        <td>{{ user.get_full_name|default:"—" }}</td>
+                        <td>{{ user.email|default:"—" }}</td>
 
                         <td>
 
@@ -62,13 +70,16 @@
                                 No
                             {% endif %}
                         </td>
+                        {% if can_change_user %}
+                        <td><a href="{% url 'user_update' user.pk %}?return_to={{ settings_return.url|urlencode }}">Edit</a></td>
+                        {% endif %}
 
                     </tr>
 
                     {% empty %}
 
                     <tr>
-                        <td colspan="4" class="text-center text-muted">
+                        <td colspan="7" class="text-center text-muted">
                             No users found.
                         </td>
                     </tr>

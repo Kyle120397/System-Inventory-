@@ -137,6 +137,16 @@ class ProtectedMediaTests(TestCase):
             self.skipTest("Symlinks are unavailable on this machine")
         self.assertEqual(self.web.get("/media/outside.txt").status_code, 404)
 
+    def test_pdf_is_served_inline_without_csp_sandbox(self):
+        (self.media / "note.pdf").write_bytes(b"%PDF-1.1\ntrailer\n%%EOF\n")
+        response = self.web.get("/media/note.pdf")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response["Content-Type"], "application/pdf")
+        self.assertTrue(response["Content-Disposition"].startswith("inline;"))
+        self.assertNotIn("sandbox", response.get("Content-Security-Policy", ""))
+        self.assertEqual(response["X-Frame-Options"], "SAMEORIGIN")
+        list(response.streaming_content)
+
     def test_active_content_is_downloaded_and_upload_route_is_read_only(self):
         (self.media / "test.html").write_text("<script>alert(1)</script>")
         response = self.web.get("/media/test.html")
@@ -255,6 +265,47 @@ class AccountSettingsTests(TestCase):
         self.assertEqual(response.status_code, 403)
         self.user.refresh_from_db()
         self.assertTrue(self.user.check_password("Existing-River-67!"))
+
+    def test_profile_updates_first_last_and_email(self):
+        response = self.web.post("/settings/?section=profile", {
+            "form_name": "profile",
+            "first_name": "Ada",
+            "last_name": "Lovelace",
+            "email": "ada@wni.local",
+        })
+        self.assertRedirects(response, "/settings/?section=profile&return_to=%2F")
+        self.user.refresh_from_db()
+        self.assertEqual(self.user.first_name, "Ada")
+        self.assertEqual(self.user.last_name, "Lovelace")
+        self.assertEqual(self.user.email, "ada@wni.local")
+        page = self.web.get("/settings/?section=profile")
+        self.assertContains(page, "Personal information")
+        self.assertContains(page, 'value="ada@wni.local"')
+
+    def test_staff_can_create_user_with_email(self):
+        self.web.force_login(self.admin)
+        response = self.web.get("/settings/?section=access")
+        self.assertContains(response, "Add user")
+        self.assertContains(response, "owner@example.com")
+        self.assertEqual(self.web.get(reverse("user_create")).status_code, 200)
+        created = self.web.post(reverse("user_create"), {
+            "username": "new-desk",
+            "first_name": "Pat",
+            "last_name": "Lee",
+            "email": "pat.lee@wni.local",
+            "password1": "Desk-River-41!",
+            "password2": "Desk-River-41!",
+            "is_active": "on",
+        })
+        self.assertRedirects(created, "/settings/?section=access&return_to=%2F")
+        User = get_user_model()
+        person = User.objects.get(username="new-desk")
+        self.assertEqual(person.email, "pat.lee@wni.local")
+        self.assertEqual(person.get_full_name(), "Pat Lee")
+        self.assertTrue(person.check_password("Desk-River-41!"))
+
+    def test_regular_user_cannot_create_accounts(self):
+        self.assertEqual(self.web.get(reverse("user_create")).status_code, 403)
 
     def test_theme_change_ignores_forged_user_id(self):
         UserPreference.objects.create(user=self.other, theme="cyber")

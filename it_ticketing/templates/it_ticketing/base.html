@@ -1,0 +1,38 @@
+{% extends "core/base_app.html" %}
+{% load static %}
+{% block app_module %}it_ticketing{% endblock %}
+{% block ui_variant %}notepad{% endblock %}
+{% block module_label %}IT Ticketing{% endblock %}
+{% block title %}IT Ticketing{% endblock %}
+{% block sidebar_title %}IT Ticketing{% endblock %}
+{% block sidebar_nav %}{% include "it_ticketing/_sidebar_nav.html" %}{% endblock %}
+{% block module_css %}<link rel="stylesheet" href="{% static 'it_ticketing/css/ticketing.css' %}">{% endblock %}
+
+{% block topbar %}
+<header class="np-topbar">
+    <nav class="np-breadcrumb" aria-label="Breadcrumb">
+        <span>IT Ticketing</span>
+        <span class="np-breadcrumb-sep" aria-hidden="true">/</span>
+        <strong aria-current="page">{% block crumb %}Dashboard{% endblock %}</strong>
+    </nav>
+    <div class="np-topbar-actions">
+        <a href="{% url 'it_ticketing:ticket_list' %}?view=open" class="np-icon-button" title="Open tickets" aria-label="Open tickets">
+            <i class="bi bi-bell" aria-hidden="true"></i>
+        </a>
+        <div class="np-user-chip">
+            <span class="np-avatar" aria-hidden="true">{% if request.user.first_name %}{{ request.user.first_name|slice:":1"|upper }}{{ request.user.last_name|slice:":1"|upper }}{% else %}{{ request.user.username|slice:":1"|upper }}{% endif %}</span>
+            <span class="np-user-text">
+                <strong>{{ request.user.get_full_name|default:request.user.username }}</strong>
+                <small>Ticketing workspace</small>
+            </span>
+        </div>
+    </div>
+</header>
+{% endblock %}
+
+{% block page_footer %}
+<footer class="np-footer">
+    <span>Internal helpdesk, all in one place.</span>
+    <span>WeaveTech Networks, Inc. · IT Ticketing</span>
+</footer>
+{% endblock %}

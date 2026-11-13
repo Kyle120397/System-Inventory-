@@ -20,9 +20,10 @@ class SettingsOriginNavigationTests(TestCase):
             "/inventory/stockroom/": "Stockroom",
             "/schedule/?month=2026-10": "Monthly Schedule",
             "/templates/list/": "All Templates",
+            "/ticketing/": "Dashboard",
         }
         for destination, label in destinations.items():
-            for section in ("appearance", "password", "access"):
+            for section in ("appearance", "profile", "password", "access"):
                 with self.subTest(destination=destination, section=section):
                     response = self.client.get("/settings/?" + urlencode({"return_to": destination, "section": section}))
                     self.assertEqual(response.status_code, 200)
