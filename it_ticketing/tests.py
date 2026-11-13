@@ -191,8 +191,10 @@ class TicketVisibilityTests(TicketingBase):
     def test_create_form_has_screenshot_paste_target(self):
         self.client.force_login(self.editor)
         response = self.client.get(reverse("it_ticketing:ticket_create"))
+        self.assertContains(response, "data-file-dropzone")
         self.assertContains(response, "data-paste-screenshot")
-        self.assertContains(response, "Ctrl+V · JPG")
+        self.assertContains(response, 'multiple')
+        self.assertContains(response, "Add files")
         self.assertContains(response, "it-form-panel")
         self.assertNotContains(response, "it-stub-chip")
         self.assertNotContains(response, 'for="id_requester"')

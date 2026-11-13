@@ -260,6 +260,163 @@ html[data-bs-theme="dark"] [data-module="it_ticketing"] .it-liquid-menu {
     border-color: var(--np-accent, #f26b1d);
 }
 
+[data-module="it_ticketing"] .it-dropzone {
+    position: relative;
+    display: grid;
+    place-items: center;
+    min-height: 11rem;
+    padding: 1.4rem 1rem;
+    border: 1px dashed var(--np-line-soft, #d9cdbb);
+    border-radius: 16px;
+    background: var(--input-bg, #fffdf9);
+    cursor: pointer;
+    transition: border-color .2s ease, background .2s ease, box-shadow .2s ease;
+}
+[data-module="it_ticketing"] .it-dropzone:hover,
+[data-module="it_ticketing"] .it-dropzone:focus {
+    border-color: var(--np-ink-soft, #3b342b);
+    outline: none;
+}
+[data-module="it_ticketing"] .it-dropzone.is-dragover {
+    border-color: var(--np-accent, #f26b1d);
+    border-style: solid;
+    background: var(--np-accent-soft, #fde6d3);
+    box-shadow: 0 0 0 4px var(--focus-glow, rgba(242, 107, 29, .2));
+}
+[data-module="it_ticketing"] .it-dropzone-input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+}
+[data-module="it_ticketing"] .it-dropzone-body {
+    display: grid;
+    justify-items: center;
+    gap: 6px;
+    text-align: center;
+    color: var(--np-ink);
+}
+[data-module="it_ticketing"] .it-dropzone-icon {
+    font-size: 1.7rem;
+    color: var(--np-muted, #756a5b);
+}
+[data-module="it_ticketing"] .it-dropzone-title {
+    margin: 0;
+    font-weight: 650;
+}
+[data-module="it_ticketing"] .it-dropzone-hint {
+    margin: 0 0 8px;
+    color: var(--np-muted, #756a5b);
+    font-size: .8rem;
+}
+[data-module="it_ticketing"] .it-dropzone-queue {
+    display: grid;
+    gap: 8px;
+    margin: 10px 0 0;
+    padding: 0;
+    list-style: none;
+}
+[data-module="it_ticketing"] .it-dropzone-file {
+    display: grid;
+    grid-template-columns: 40px minmax(0, 1fr) auto;
+    gap: 10px;
+    align-items: center;
+    padding: 8px 10px;
+    border: 1px solid var(--np-line-soft, #d9cdbb);
+    border-radius: 12px;
+    background: var(--np-sheet, #fbf8f2);
+}
+[data-module="it_ticketing"] .it-dropzone-file-thumb {
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    overflow: hidden;
+    border-radius: 8px;
+    background: var(--np-band, #f6efe4);
+    color: var(--np-muted, #756a5b);
+}
+[data-module="it_ticketing"] .it-dropzone-file-thumb img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+[data-module="it_ticketing"] .it-dropzone-file-meta {
+    min-width: 0;
+    display: grid;
+}
+[data-module="it_ticketing"] .it-dropzone-file-meta strong {
+    overflow: hidden;
+    font-size: .85rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+[data-module="it_ticketing"] .it-dropzone-file-meta small {
+    color: var(--np-muted, #756a5b);
+    font-size: .72rem;
+}
+[data-module="it_ticketing"] .it-dropzone-file-remove {
+    border: 0;
+    background: transparent;
+    color: var(--np-muted, #756a5b);
+    font-size: 1.2rem;
+    line-height: 1;
+}
+
 @media (max-width: 760px) {
     .ticket-form-grid { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* ── New Screenshot Zone Styles ────────────────────────────────── */
+[data-module="it_ticketing"] .it-screenshot-zone {
+    position: relative;
+    display: grid;
+    place-items: center;
+    min-height: 10rem;
+    padding: 1.4rem 1rem;
+    border: 1px dashed var(--np-line-soft, #d9cdbb);
+    border-radius: 16px;
+    background: var(--input-bg, #fffdf9);
+    cursor: pointer;
+    transition: border-color .2s ease, background .2s ease, box-shadow .2s ease;
+}
+[data-module="it_ticketing"] .it-screenshot-zone:hover,
+[data-module="it_ticketing"] .it-screenshot-zone:focus {
+    border-color: var(--np-ink-soft, #3b342b);
+    outline: none;
+}
+[data-module="it_ticketing"] .it-screenshot-zone:focus-visible {
+    border-color: var(--np-accent, #f26b1d);
+    box-shadow: 0 0 0 4px var(--focus-glow, rgba(242, 107, 29, .2));
+}
+[data-module="it_ticketing"] .it-screenshot-zone .it-dropzone-icon {
+    font-size: 1.7rem;
+    color: var(--np-muted, #756a5b);
+    margin-bottom: 0.5rem;
+}
+[data-module="it_ticketing"] .it-screenshot-zone .it-dropzone-title {
+    margin: 0;
+    font-weight: 650;
+}
+[data-module="it_ticketing"] .it-screenshot-zone .it-dropzone-hint {
+    margin: 0;
+    color: var(--np-muted, #756a5b);
+    font-size: .8rem;
+    text-align: center;
+}
+
+[data-module="it_ticketing"] .it-dropzone-queue-row {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 10px 0 0;
+    padding: 0;
+    list-style: none;
+}
+[data-module="it_ticketing"] .it-dropzone-queue-row .it-dropzone-file {
+    flex: 0 0 auto;
+    width: 240px;
+    max-width: 100%;
 }

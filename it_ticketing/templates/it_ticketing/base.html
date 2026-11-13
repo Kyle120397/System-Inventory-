@@ -7,7 +7,10 @@
 {% block sidebar_title %}IT Ticketing{% endblock %}
 {% block sidebar_nav %}{% include "it_ticketing/_sidebar_nav.html" %}{% endblock %}
 {% block module_css %}<link rel="stylesheet" href="{% static 'it_ticketing/css/ticketing.css' %}">{% endblock %}
-{% block module_js %}<script src="{% static 'it_ticketing/js/liquid_select.js' %}"></script>{% endblock %}
+{% block module_js %}
+<script src="{% static 'it_ticketing/js/liquid_select.js' %}"></script>
+<script src="{% static 'it_ticketing/js/dropzone.js' %}"></script>
+{% endblock %}
 
 {% block topbar %}
 <header class="np-topbar">

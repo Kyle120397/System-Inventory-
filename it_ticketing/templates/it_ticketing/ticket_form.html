@@ -58,20 +58,49 @@
                 {{ form.description }}
                 {{ form.description.errors }}
             </div>
+
+            {# ── Attachments (files only, no paste) ───────────────────── #}
             <div class="ticket-form-wide">
-                <label class="form-label" for="ticket_attachments">Attachments</label>
-                <input id="ticket_attachments" type="file" name="ticket_attachments" class="form-control" accept="image/*,.pdf,application/pdf" multiple>
+                <span class="form-label">Attachments</span>
+                <div
+                    class="it-dropzone"
+                    data-file-dropzone
+                    data-file-input="#ticket_attachments"
+                    data-preview="#ticketAttachmentQueue"
+                >
+                    <input id="ticket_attachments" class="it-dropzone-input" type="file" name="ticket_attachments" accept="image/*,.pdf,application/pdf" multiple>
+                    <div class="it-dropzone-body">
+                        <i class="bi bi-cloud-arrow-up it-dropzone-icon" aria-hidden="true"></i>
+                        <p class="it-dropzone-title">Drop files here</p>
+                        <p class="it-dropzone-hint">Images and PDFs · multiple files</p>
+                        <button type="button" class="np-button" data-dropzone-browse>Add files</button>
+                    </div>
+                </div>
+                <ul id="ticketAttachmentQueue" class="it-dropzone-queue" aria-live="polite"></ul>
                 {% if is_edit %}
                 {% include "core/includes/_attachment_thumbs.html" with attachments=ticket.attachments.all empty_label="No files on this ticket yet." %}
                 {% endif %}
             </div>
+
+            {# ── Screenshot (click, then Ctrl+V / ⌘+V) ─────────────────── #}
             <div class="ticket-form-wide">
-                <label class="form-label" for="screenshotPasteArea">Paste screenshot</label>
-                <div id="screenshotPasteArea" class="form-control paste-shot" data-paste-screenshot data-file-input="#ticket_attachments" data-preview="#screenshotPreviewList" tabindex="0">
-                    Ctrl+V · JPG
+                <span class="form-label">Screenshot</span>
+                <div
+                    class="it-screenshot-zone"
+                    data-paste-screenshot
+                    data-file-input="#ticket_attachments"
+                    data-preview="#ticketScreenshotQueue"
+                    tabindex="0"
+                    role="button"
+                    aria-label="Click this box, then press Ctrl+V or Command+V to paste a screenshot from your clipboard"
+                >
+                    <i class="bi bi-clipboard-image it-dropzone-icon" aria-hidden="true"></i>
+                    <p class="it-dropzone-title">Paste a screenshot</p>
+                    <p class="it-dropzone-hint">Click this box, then press Ctrl+V (or ⌘+V) to paste an image from your clipboard</p>
                 </div>
-                <div id="screenshotPreviewList" class="paste-shot-thumbs mt-2"></div>
+                <ul id="ticketScreenshotQueue" class="it-dropzone-queue it-dropzone-queue-row" aria-live="polite"></ul>
             </div>
+
             <div class="ticket-form-wide form-check">
                 {{ form.notify_email }}
                 <label class="form-check-label" for="{{ form.notify_email.id_for_label }}">Send email to the department and assignee</label>

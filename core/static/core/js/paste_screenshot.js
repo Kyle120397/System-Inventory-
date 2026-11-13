@@ -45,6 +45,7 @@
     }
 
     function bindArea(area) {
+        if (area.hasAttribute("data-file-dropzone")) return;
         var input = document.querySelector(area.getAttribute("data-file-input") || "#ticket_attachments");
         var preview = document.querySelector(area.getAttribute("data-preview") || "#screenshotPreviewList");
         if (!input) return;
