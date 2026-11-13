@@ -28,19 +28,14 @@
                 {{ form.subject }}
                 {{ form.subject.errors }}
             </div>
+            {{ form.requester }}
             {% if can_assign %}
-            <div>
-                <label class="form-label" for="{{ form.requester.id_for_label }}">Requester</label>
-                {{ form.requester }}
-                {{ form.requester.errors }}
-            </div>
             <div>
                 <label class="form-label" for="{{ form.assignee.id_for_label }}">Assignee</label>
                 {{ form.assignee }}
                 {{ form.assignee.errors }}
             </div>
             {% else %}
-            {{ form.requester }}
             {{ form.assignee }}
             {% endif %}
             <div>

@@ -47,7 +47,9 @@ class TicketForm(forms.ModelForm):
     def __init__(self, *args, user=None, can_assign=False, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["requester"].queryset = _users()
-        self.fields["requester"].empty_label = _BLANK
+        self.fields["requester"].widget = forms.HiddenInput()
+        if user:
+            self.fields["requester"].initial = user.pk
         self.fields["assignee"].queryset = _users()
         self.fields["assignee"].required = False
         self.fields["assignee"].empty_label = _BLANK
@@ -61,8 +63,6 @@ class TicketForm(forms.ModelForm):
         if self.instance.pk:
             self.fields["notify_email"].initial = self.instance.notify_email
         if user and not can_assign:
-            self.fields["requester"].initial = user.pk
-            self.fields["requester"].widget = forms.HiddenInput()
             self.fields["assignee"].widget = forms.HiddenInput()
             self.fields["assignee"].required = False
 

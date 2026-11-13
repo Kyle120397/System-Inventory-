@@ -75,8 +75,8 @@ def ticket_create(request):
         form = TicketForm(request.POST, user=request.user, can_assign=can_assign)
         if form.is_valid():
             ticket = form.save(commit=False)
+            ticket.requester = request.user
             if not can_assign:
-                ticket.requester = request.user
                 ticket.assignee = None
             ticket.created_by = request.user
             ticket.status = Ticket.Status.NEW
@@ -106,7 +106,10 @@ def ticket_update(request, pk):
         form = TicketForm(request.POST, instance=ticket, user=request.user, can_assign=True)
         if form.is_valid():
             before = Ticket.objects.get(pk=ticket.pk)
-            ticket = form.save()
+            ticket = form.save(commit=False)
+            ticket.requester = before.requester
+            ticket.save()
+            form.save_m2m()
             for field in ("subject", "assignee", "department", "category", "priority"):
                 _record_event(
                     ticket,

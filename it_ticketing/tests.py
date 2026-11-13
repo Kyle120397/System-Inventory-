@@ -89,6 +89,8 @@ class TicketNumberAndMailTests(TicketingBase):
             },
         )
         self.assertEqual(response.status_code, 302)
+        created = Ticket.objects.get(subject="Printer down")
+        self.assertEqual(created.requester, self.editor)
         self.assertEqual(len(mail.outbox), 1)
         self.assertIn("it@local.test", mail.outbox[0].to)
         self.assertIn("editor@local.test", mail.outbox[0].to)
@@ -193,6 +195,7 @@ class TicketVisibilityTests(TicketingBase):
         self.assertContains(response, "Ctrl+V · JPG")
         self.assertContains(response, "it-form-panel")
         self.assertNotContains(response, "it-stub-chip")
+        self.assertNotContains(response, 'for="id_requester"')
         self.assertNotContains(response, "Select an option")
         self.assertNotContains(response, "---------")
         self.assertNotContains(response, "Mailpit")
