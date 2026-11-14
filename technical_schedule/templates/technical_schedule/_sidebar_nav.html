@@ -1,10 +1,10 @@
 <a href="{% url 'technical_schedule:schedule' %}"
                 class="sidebar-link {% if request.resolver_match.url_name == 'schedule' and request.GET.edit != '1' %}active{% endif %}"
-                title="Monthly Schedule"
+                title="Schedule"
                 {% if request.resolver_match.url_name == 'schedule' and request.GET.edit != '1' %}aria-current="page"{% endif %}
             >
                 <i class="bi bi-calendar3-week sidebar-icon"></i>
-                <span class="sidebar-label">Monthly Schedule</span>
+                <span class="sidebar-label">Schedule</span>
             </a>
 
             {% if can_edit %}

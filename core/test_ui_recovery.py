@@ -18,7 +18,7 @@ class SettingsOriginNavigationTests(TestCase):
             "/records/requests/?status=processing": "Dashboard",
             "/circuits/?type=corporate": "All Circuits",
             "/inventory/stockroom/": "Stockroom",
-            "/schedule/?month=2026-10": "Monthly Schedule",
+            "/schedule/?month=2026-10": "Schedule",
             "/templates/list/": "All Templates",
             "/ticketing/": "Dashboard",
         }

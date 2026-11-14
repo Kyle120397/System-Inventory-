@@ -1,0 +1,172 @@
+{% extends "technical_schedule/base.html" %}
+{% load static %}
+
+{% block title %}{{ week_range_label }} | Technical Team Schedule{% endblock %}
+{% block module_css %}<link rel="stylesheet" href="{% static 'technical_schedule/css/schedule_notepad.css' %}">{% endblock %}
+{% block module_js %}<script src="{% static 'technical_schedule/js/week.js' %}" defer></script>{% endblock %}
+
+{% block crumb %}Week{% endblock %}
+
+{% block content %}
+<div class="wk-page np-page" data-week-page data-selected="{{ selected_day|date:'Y-m-d' }}">
+
+<!-- Header: title, week navigation, Week/Month switch, Edit -->
+<section class="wk-head">
+    <div>
+        <p class="np-eyebrow"><span class="np-dot" aria-hidden="true"></span>Operations coverage</p>
+        <h1 class="wk-title">Technical Team Schedule</h1>
+        <p class="np-subtitle">Weekly shifts, rest days and leave</p>
+    </div>
+    <nav class="wk-nav" aria-label="Week navigation">
+        <a class="wk-btn wk-btn-icon" href="?week={{ previous_week }}" aria-label="Previous week"><i class="bi bi-chevron-left" aria-hidden="true"></i></a>
+        <span class="wk-range" aria-live="polite">{{ week_range_label }}</span>
+        <a class="wk-btn wk-btn-icon" href="?week={{ next_week }}" aria-label="Next week"><i class="bi bi-chevron-right" aria-hidden="true"></i></a>
+        <a class="wk-btn" href="{% url 'technical_schedule:schedule' %}">Today</a>
+        <div class="wk-seg" role="group" aria-label="View">
+            <a class="is-on" href="?week={{ week_start|date:'Y-m-d' }}" aria-current="page">Week</a>
+            <a href="?view=month&month={{ month_value }}&day={{ selected_day|date:'Y-m-d' }}">Month</a>
+        </div>
+        {% if can_edit %}
+        <a class="wk-btn wk-btn-primary" href="?month={{ month_value }}&day={{ selected_day|date:'Y-m-d' }}&edit=1"><i class="bi bi-pencil-square" aria-hidden="true"></i> Edit schedule</a>
+        {% endif %}
+    </nav>
+</section>
+
+<!-- Summary Strip: one per day, only the selected one is shown -->
+{% for day in week_days %}
+<section class="np-card wk-strip" data-day-panel="{{ day.iso }}" {% if not day.is_selected %}hidden{% endif %} aria-label="Summary for {{ day.date|date:'l, F j' }}">
+    <span class="wk-chip{% if day.is_today %} is-today{% endif %}">{% if day.is_today %}Today{% else %}Selected{% endif %}</span>
+    <strong class="wk-strip-date">{{ day.date|date:"D, M j" }}</strong>
+    <span class="wk-stat"><b>{{ day.scheduled }}</b> scheduled</span>
+    <span class="wk-stat"><b>{{ day.rest }}</b> rest day</span>
+    <span class="wk-stat"><b>{{ day.leave }}</b> leave</span>
+    {% if day.absent %}<span class="wk-stat"><b>{{ day.absent }}</b> absent</span>{% endif %}
+</section>
+{% endfor %}
+
+<!-- Week Grid -->
+<section class="np-card wk-grid-card" aria-label="Week schedule">
+    <div class="wk-scroll">
+    <table class="wk-grid">
+        <colgroup><col class="wk-col-name">{% for day in week_days %}<col>{% endfor %}</colgroup>
+        <thead>
+            <tr>
+                <th scope="col" class="wk-name-head">Team · Name</th>
+                {% for day in week_days %}
+                <th scope="col" class="wk-day{% if day.is_weekend %} is-weekend{% endif %}{% if day.is_selected %} is-selected{% endif %}" data-day="{{ day.iso }}">
+                    <button type="button" class="wk-day-btn" data-select-day="{{ day.iso }}" aria-pressed="{% if day.is_selected %}true{% else %}false{% endif %}" aria-label="{{ day.date|date:'l, F j' }}{% if day.is_today %} (today){% endif %}">
+                        <span class="wk-dow">{{ day.date|date:"D" }}</span>
+                        <span class="wk-dnum{% if day.is_today %} is-today{% endif %}">{{ day.date|date:"j" }}</span>
+                    </button>
+                </th>
+                {% endfor %}
+            </tr>
+            <tr class="wk-count-row">
+                <th scope="row" class="wk-row-label">Scheduled</th>
+                {% for day in week_days %}
+                <td class="wk-count{% if day.is_weekend %} is-weekend{% endif %}{% if day.is_selected %} is-selected{% endif %}" data-day="{{ day.iso }}">{{ day.scheduled }}</td>
+                {% endfor %}
+            </tr>
+        </thead>
+        {% for group in week_groups %}
+        <tbody class="wk-group" data-team="{{ group.team.id }}">
+            <tr class="wk-band">
+                <th colspan="8" scope="rowgroup">
+                    <button type="button" class="wk-band-btn" aria-expanded="true" data-toggle-team="{{ group.team.id }}">
+                        <i class="bi bi-chevron-down" aria-hidden="true"></i>
+                        <span>{{ group.team.name }}</span>
+                        <small>{{ group.rows|length }} {% if group.rows|length == 1 %}person{% else %}people{% endif %}</small>
+                    </button>
+                </th>
+            </tr>
+            {% for row in group.rows %}
+            <tr class="wk-person{% if not row.has_shifts %} is-empty{% endif %}">
+                <th scope="row" class="wk-name">
+                    <span class="wk-avatar" aria-hidden="true">{{ row.initials }}</span>{{ row.member.name }}
+                </th>
+                {% if row.has_shifts %}
+                {% for item in row.cells %}
+                <td class="wk-cell{% if item.date.weekday >= 5 %} is-weekend{% endif %}{% if item.date == selected_day %} is-selected{% endif %}" data-day="{{ item.date|date:'Y-m-d' }}">
+                    {% if item.cell %}
+                    <span class="wk-pill wk-{{ item.cell.style }}"{% if item.cell.notes %} title="{{ item.cell.notes }}"{% endif %}>
+                        {% if item.cell.style == "leave" %}<i class="bi bi-airplane" aria-hidden="true"></i>{% elif item.cell.style == "absent" %}<i class="bi bi-x-circle" aria-hidden="true"></i>{% elif item.cell.style == "remote" %}<i class="bi bi-house" aria-hidden="true"></i>{% endif %}
+                        <span aria-hidden="true">{{ item.cell.label }}</span>
+                        <span class="visually-hidden">{{ item.cell.sr_label }}</span>
+                    </span>
+                    <span class="wk-bar" aria-hidden="true">{% for seg in item.cell.segments %}<i class="wk-seg-{{ item.cell.style }}" style="left:{{ seg.left }}%;width:{{ seg.width }}%"></i>{% endfor %}</span>
+                    {% else %}
+                    <span class="wk-none"><span aria-hidden="true">—</span><span class="visually-hidden">Not scheduled</span></span>
+                    {% endif %}
+                </td>
+                {% endfor %}
+                {% else %}
+                <td colspan="7" class="wk-empty-row">No shifts this week</td>
+                {% endif %}
+            </tr>
+            {% endfor %}
+        </tbody>
+        {% endfor %}
+    </table>
+    </div>
+</section>
+
+<!-- Day Timeline: one per day, only the selected one is shown -->
+{% for day in week_days %}
+<section class="np-card wk-timeline" data-day-panel="{{ day.iso }}" {% if not day.is_selected %}hidden{% endif %} aria-label="Coverage for {{ day.date|date:'l, F j' }}">
+    <div class="wk-tl-head">
+        <h2 class="wk-tl-title">{{ day.date|date:"D, M j" }}: who works when</h2>
+    </div>
+    {% with tl=day.timeline %}
+    {% if tl.rows %}
+    <div class="wk-tl">
+        <div class="wk-tl-axis-row">
+            <span></span>
+            <div class="wk-tl-axis" aria-hidden="true">
+                {% for tick in axis_hours %}<span style="left:{{ tick.left }}%">{{ tick.label }}</span>{% endfor %}
+            </div>
+        </div>
+        <div class="wk-tl-body">
+            {% for row in tl.rows %}
+            <div class="wk-tl-row">
+                <span class="wk-name"><span class="wk-avatar" aria-hidden="true">{{ row.initials }}</span>{{ row.member.name }}</span>
+                <div class="wk-tl-lane">
+                    {% for bar in row.bars %}
+                    <span class="wk-tl-bar" style="left:{{ bar.left }}%;width:{{ bar.width }}%;background:{{ bar.color }}">{{ bar.label }}</span>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endfor %}
+            {% if tl.now_pct is not None %}
+            <span class="wk-now" style="--now:{{ tl.now_pct }}" aria-hidden="true"><span>Now {{ tl.now_label }}</span></span>
+            {% endif %}
+        </div>
+    </div>
+    {% else %}
+    <p class="np-empty"><i class="bi bi-calendar-x" aria-hidden="true"></i> No timed shifts on this day.</p>
+    {% endif %}
+    <div class="wk-tl-foot">
+        <span><b>Off:</b> {{ tl.off|join:", "|default:"none" }}</span>
+        {% if tl.leave %}<span><b>Leave:</b> {{ tl.leave|join:", " }}</span>{% endif %}
+        {% if tl.absent %}<span><b>Absent:</b> {{ tl.absent|join:", " }}</span>{% endif %}
+        {% if tl.no_fixed %}<span><b>No fixed hours:</b> {{ tl.no_fixed|join:", " }}</span>{% endif %}
+        <span><b>Unscheduled:</b> {{ tl.unscheduled|join:", "|default:"none" }}</span>
+    </div>
+    {% endwith %}
+</section>
+{% endfor %}
+
+<!-- Legend -->
+<section class="np-card wk-legend" aria-label="Legend">
+    <span><span class="wk-pill wk-standard">8am–5pm</span> Standard day</span>
+    <span><span class="wk-pill wk-early">7am–4pm</span> Early</span>
+    <span><span class="wk-pill wk-mid">9am–6pm</span> Mid</span>
+    <span><span class="wk-pill wk-late">1pm–10pm</span> Late</span>
+    <span><span class="wk-pill wk-night">10pm–7am</span> Night</span>
+    <span><span class="wk-pill wk-extra">RDOT</span> No fixed hours</span>
+    <span><span class="wk-pill wk-remote"><i class="bi bi-house" aria-hidden="true"></i> Remote</span></span>
+    <span><span class="wk-pill wk-rest">off</span> Rest day</span>
+    <span><span class="wk-pill wk-leave"><i class="bi bi-airplane" aria-hidden="true"></i> VL/SL</span> Leave</span>
+    <span><span class="wk-pill wk-absent"><i class="bi bi-x-circle" aria-hidden="true"></i> Absent</span></span>
+</section>
+</div>
+{% endblock %}

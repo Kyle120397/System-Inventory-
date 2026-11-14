@@ -2,7 +2,7 @@ import calendar
 import csv
 import re
 from collections import OrderedDict
-from datetime import date
+from datetime import date, timedelta
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
@@ -19,6 +19,7 @@ from core.permissions import can_edit_schedule as _can_edit, require_model_permi
 from core.utils import csv_safe
 
 from .models import ShiftAssignment, ShiftType, StaffMember, Team
+from .week import build_week, shift_kind_name, shift_style, shift_text
 
 
 ASSIGNMENT_FIELD = re.compile(r"^assignment_(\d+)_(\d{4}-\d{2}-\d{2})$")
@@ -68,6 +69,10 @@ def _schedule_context(request):
         .order_by("team__display_order", "display_order", "name")
     )
     shift_types = list(ShiftType.objects.filter(is_active=True))
+    for shift in shift_types:
+        shift.np_style = shift_style(shift)
+        shift.np_text = shift_text(shift)
+        shift.np_name = shift_kind_name(shift)
     assignments = {
         (assignment.staff_member_id, assignment.date): assignment
         for assignment in ShiftAssignment.objects.filter(
@@ -87,6 +92,9 @@ def _schedule_context(request):
         cells = []
         for day in days:
             assignment = assignments.get((member.id, day))
+            if assignment:
+                assignment.shift_type.np_style = shift_style(assignment.shift_type)
+                assignment.shift_type.np_text = shift_text(assignment.shift_type)
             cells.append({"date": day, "assignment": assignment})
         rows.append(
             {
@@ -160,12 +168,50 @@ def _schedule_context(request):
     }
 
 
+def _wants_month_view(request):
+    """Month view keeps the existing table and editor; Week is the default."""
+    view = request.GET.get("view")
+    if view in {"week", "month"}:
+        return view == "month"
+    return "month" in request.GET or request.GET.get("edit") == "1"
+
+
+def _week_context(request):
+    today = timezone.localdate()
+    selected_day = today
+    for key in ("day", "week"):
+        value = request.GET.get(key)
+        if value:
+            try:
+                selected_day = date.fromisoformat(value)
+                break
+            except ValueError:
+                continue
+    # A week link without a day selects today when it is in that week, else Monday.
+    if request.GET.get("week") and not request.GET.get("day"):
+        monday = selected_day - timedelta(days=selected_day.weekday())
+        selected_day = today if monday <= today <= monday + timedelta(days=6) else monday
+
+    context = build_week(selected_day)
+    context.update({
+        "can_edit": _can_edit(request.user),
+        "month_value": selected_day.strftime("%Y-%m"),
+    })
+    return context
+
+
 @login_required
 def schedule_view(request):
+    if _wants_month_view(request):
+        return render(
+            request,
+            "technical_schedule/schedule.html",
+            _schedule_context(request),
+        )
     return render(
         request,
-        "technical_schedule/schedule.html",
-        _schedule_context(request),
+        "technical_schedule/week.html",
+        _week_context(request),
     )
 
 

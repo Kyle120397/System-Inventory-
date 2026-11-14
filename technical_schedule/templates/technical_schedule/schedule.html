@@ -1,41 +1,43 @@
 {% extends "technical_schedule/base.html" %}
 
-{% block title %}{{ month_label }} | Technical Engineer Schedule{% endblock %}
+{% block title %}{{ month_label }} | Technical Team Schedule{% endblock %}
+
+{% block crumb %}{% if edit_mode %}Edit{% else %}Month{% endif %}{% endblock %}
 
 {% block content %}
-<div class="schedule-page" data-schedule-page
+<div class="schedule-page np-page" data-schedule-page
      data-month="{{ month_value }}" data-month-start="{{ days.0|date:'Y-m-d' }}"
      data-month-end="{{ days|last|date:'Y-m-d' }}">
-<section class="schedule-header no-print">
+<section class="wk-head no-print">
     <div>
-        <div class="schedule-eyebrow">Operations coverage</div>
-        <h1>Patayan Schedule</h1>
-        <p>Monthly shifts, rest days, and leave</p>
+        <p class="np-eyebrow"><span class="np-dot" aria-hidden="true"></span>Operations coverage</p>
+        <h1 class="wk-title">Technical Team Schedule</h1>
+        <p class="np-subtitle">Monthly shifts, rest days and leave</p>
     </div>
 
-    <div class="schedule-actions">
+    <nav class="wk-nav schedule-actions" aria-label="Month navigation">
+        <a class="wk-btn wk-btn-icon" href="{% url 'technical_schedule:schedule' %}?month={{ previous_month }}{% if edit_mode %}&edit=1{% endif %}" aria-label="Previous month"><i class="bi bi-chevron-left" aria-hidden="true"></i></a>
+        <a class="wk-btn wk-btn-icon" href="{% url 'technical_schedule:schedule' %}?month={{ next_month }}{% if edit_mode %}&edit=1{% endif %}" aria-label="Next month"><i class="bi bi-chevron-right" aria-hidden="true"></i></a>
         <form method="get" class="month-picker-form">
             <label for="scheduleMonth" class="visually-hidden">Select month</label>
-            <input
-                type="month"
-                class="form-control"
-                id="scheduleMonth"
-                name="month"
-                value="{{ month_value }}"
-            >
+            <input type="month" class="form-control" id="scheduleMonth" name="month" value="{{ month_value }}">
+            {% if edit_mode %}<input type="hidden" name="edit" value="1">{% endif %}
         </form>
-        <a
-            class="btn btn-outline-secondary"
-            href="{% url 'technical_schedule:schedule' %}?month={{ today_month }}&day={{ today_iso }}"
-        >Today</a>
+        <a class="wk-btn" href="{% url 'technical_schedule:schedule' %}?month={{ today_month }}&day={{ today_iso }}{% if edit_mode %}&edit=1{% endif %}">Today</a>
+        {% if not edit_mode %}
+        <div class="wk-seg" role="group" aria-label="View">
+            <a href="{% url 'technical_schedule:schedule' %}?view=week&day={{ selected_day|date:'Y-m-d' }}">Week</a>
+            <a class="is-on" href="{% url 'technical_schedule:schedule' %}?view=month&month={{ month_value }}" aria-current="page">Month</a>
+        </div>
+        {% endif %}
         {% if edit_mode and can_add_staff %}
-        <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#scheduleAddMemberModal">
-            <i class="bi bi-person-plus me-1" aria-hidden="true"></i>Add member
+        <button type="button" class="wk-btn" data-bs-toggle="modal" data-bs-target="#scheduleAddMemberModal">
+            <i class="bi bi-person-plus" aria-hidden="true"></i>Add member
         </button>
         {% endif %}
         <div class="dropdown schedule-more-menu">
-            <button type="button" class="btn btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">
-                <i class="bi bi-three-dots me-1" aria-hidden="true"></i>More
+            <button type="button" class="wk-btn dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">
+                <i class="bi bi-three-dots" aria-hidden="true"></i>More
             </button>
             <ul class="dropdown-menu dropdown-menu-end">
                 <li><a class="dropdown-item" href="{% url 'technical_schedule:export_schedule' %}?month={{ month_value }}"><i class="bi bi-download me-2" aria-hidden="true"></i>Export CSV</a></li>
@@ -43,12 +45,9 @@
             </ul>
         </div>
         {% if can_edit and not edit_mode %}
-        <a
-            class="btn btn-primary"
-            href="{% url 'technical_schedule:schedule' %}?month={{ month_value }}&day={{ selected_day|date:'Y-m-d' }}&edit=1"
-        ><i class="bi bi-pencil-square me-1"></i>Edit Schedule</a>
+        <a class="wk-btn wk-btn-primary" href="{% url 'technical_schedule:schedule' %}?month={{ month_value }}&day={{ selected_day|date:'Y-m-d' }}&edit=1"><i class="bi bi-pencil-square" aria-hidden="true"></i>Edit schedule</a>
         {% endif %}
-    </div>
+    </nav>
 </section>
 
 <!-- Status Messages -->
@@ -60,56 +59,15 @@
 </div>
 {% endif %}
 
-<!-- Month Navigation -->
-<section class="schedule-toolbar no-print" aria-label="Month navigation">
-    <a
-        class="month-nav-button"
-        href="{% url 'technical_schedule:schedule' %}?month={{ previous_month }}"
-        aria-label="Previous month"
-    ><i class="bi bi-chevron-left"></i></a>
-    <div>
-        <div class="schedule-month-title">{{ month_label }}</div>
-        {% if edit_mode %}
-        <div class="schedule-edit-indicator"><i class="bi bi-pencil-fill me-1"></i>Edit mode</div>
-        {% else %}
-        <div class="schedule-month-subtitle">Select a date to review its coverage</div>
-        {% endif %}
-    </div>
-    <a
-        class="month-nav-button"
-        href="{% url 'technical_schedule:schedule' %}?month={{ next_month }}"
-        aria-label="Next month"
-    ><i class="bi bi-chevron-right"></i></a>
+<!-- Selected Day Summary -->
+<section class="np-card wk-strip no-print" aria-label="Selected day summary">
+    <span class="wk-chip{% if selected_day|date:'Y-m-d' == today_iso %} is-today{% endif %}">{% if selected_day|date:'Y-m-d' == today_iso %}Today{% else %}Selected{% endif %}</span>
+    <strong class="wk-strip-date">{{ selected_day|date:"D, M j" }}</strong>
+    <span class="wk-stat"><b>{{ working_count }}</b> scheduled</span>
+    <span class="wk-stat"><b>{{ rest_count }}</b> rest day</span>
+    <span class="wk-stat"><b>{{ unavailable_count }}</b> leave / absent</span>
+    {% if edit_mode %}<span class="schedule-edit-indicator"><i class="bi bi-pencil-fill" aria-hidden="true"></i> Edit mode</span>{% else %}<span class="schedule-month-subtitle">Select a date to see who works that day</span>{% endif %}
 </section>
-
-<!-- Selected Day Counters -->
-<section class="row g-3 mb-4 no-print" aria-label="Selected day summary">
-    <div class="col-6 col-xl-3">
-        <div class="schedule-stat schedule-stat-date">
-            <span class="schedule-stat-icon"><i class="bi bi-calendar-event"></i></span>
-            <span><small>Selected date</small><strong>{{ selected_day|date:"D, M j" }}</strong></span>
-        </div>
-    </div>
-    <div class="col-6 col-xl-3">
-        <div class="schedule-stat schedule-stat-working">
-            <span class="schedule-stat-icon"><i class="bi bi-person-check"></i></span>
-            <span><small>On duty</small><strong>{{ working_count }}</strong></span>
-        </div>
-    </div>
-    <div class="col-6 col-xl-3">
-        <div class="schedule-stat schedule-stat-rest">
-            <span class="schedule-stat-icon"><i class="bi bi-moon-stars"></i></span>
-            <span><small>Rest day</small><strong>{{ rest_count }}</strong></span>
-        </div>
-    </div>
-    <div class="col-6 col-xl-3">
-        <div class="schedule-stat schedule-stat-unavailable">
-            <span class="schedule-stat-icon"><i class="bi bi-calendar-x"></i></span>
-            <span><small>Leave / Absent</small><strong>{{ unavailable_count }}</strong></span>
-        </div>
-    </div>
-</section>
-
 
 {% if edit_mode %}
 <!-- Editor Status and Undo Fill -->
@@ -119,7 +77,7 @@
         <span>Use <strong>Fill</strong> beside a name, then adjust individual dates.</span>
         <span class="schedule-unsaved-badge" data-unsaved-badge hidden>Unsaved changes</span>
     </div>
-    <button type="button" class="btn btn-sm btn-outline-secondary" data-undo-fill hidden>
+    <button type="button" class="wk-btn" data-undo-fill hidden>
         <i class="bi bi-arrow-counterclockwise me-1" aria-hidden="true"></i>Undo fill
     </button>
 </div>
@@ -206,28 +164,29 @@
                             name="assignment_{{ row.member.id }}_{{ cell.date|date:'Y-m-d' }}"
                             aria-label="{{ row.member.name }} shift for {{ cell.date|date:'F j, Y' }}"
                         >
-                            <option value="" data-bg="transparent" data-color="inherit">-</option>
+                            <option value="" data-bg="transparent" data-color="inherit">—</option>
                             {% if cell.assignment and not cell.assignment.shift_type.is_active %}
-                            <option value="{{ cell.assignment.shift_type_id }}" data-bg="{{ cell.assignment.shift_type.background_color }}" data-color="{{ cell.assignment.shift_type.text_color }}" data-category="{{ cell.assignment.shift_type.category }}" selected>{{ cell.assignment.shift_type.label }} (inactive)</option>
+                            <option value="{{ cell.assignment.shift_type_id }}" data-bg="var(--sel-{{ cell.assignment.shift_type.np_style }}-bg)" data-color="var(--sel-{{ cell.assignment.shift_type.np_style }}-text)" data-category="{{ cell.assignment.shift_type.category }}" selected>{{ cell.assignment.shift_type.label }} (inactive)</option>
                             {% endif %}
                             {% for shift in shift_types %}
                             <option
                                 value="{{ shift.id }}"
-                                data-bg="{{ shift.background_color }}"
-                                data-color="{{ shift.text_color }}"
+                                data-bg="var(--sel-{{ shift.np_style }}-bg)"
+                                data-color="var(--sel-{{ shift.np_style }}-text)"
                                 data-category="{{ shift.category }}"
                                 {% if cell.assignment.shift_type_id == shift.id %}selected{% endif %}
                             >{{ shift.label }}</option>
                             {% endfor %}
                         </select>
                         {% elif cell.assignment %}
-                        <span
-                            class="schedule-shift-badge"
-                            style="--shift-bg: {{ cell.assignment.shift_type.background_color }}; --shift-text: {{ cell.assignment.shift_type.text_color }};"
-                            title="{{ row.member.name }} - {{ cell.date|date:'M j' }} - {{ cell.assignment.shift_type.label }}"
-                        >{{ cell.assignment.shift_type.label }}</span>
+                        {% with shift=cell.assignment.shift_type %}
+                        <span class="wk-pill wk-{{ shift.np_style }} schedule-shift-badge" title="{{ row.member.name }} - {{ cell.date|date:'M j' }} - {{ shift.label }}">
+                            {% if shift.np_style == "leave" %}<i class="bi bi-airplane" aria-hidden="true"></i>{% elif shift.np_style == "absent" %}<i class="bi bi-x-circle" aria-hidden="true"></i>{% elif shift.np_style == "remote" %}<i class="bi bi-house" aria-hidden="true"></i>{% endif %}
+                            <span aria-hidden="true">{{ shift.np_text }}</span><span class="visually-hidden">{% if shift.np_style == "rest" %}Rest day{% else %}{{ shift.label }}{% endif %}</span>
+                        </span>
+                        {% endwith %}
                         {% else %}
-                        <span class="schedule-empty" aria-label="No shift assigned">-</span>
+                        <span class="schedule-empty"><span aria-hidden="true">—</span><span class="visually-hidden">No shift assigned</span></span>
                         {% endif %}
                     </td>
                     {% endfor %}
@@ -252,12 +211,9 @@
         <span data-save-summary>No unsaved changes.</span>
     </div>
     <div class="d-flex gap-2">
-        <a
-            class="btn btn-outline-secondary"
-            href="{% url 'technical_schedule:schedule' %}?month={{ month_value }}&day={{ selected_day|date:'Y-m-d' }}"
-        >Cancel</a>
-        <button type="submit" class="btn btn-primary" data-save-schedule>
-            <i class="bi bi-check2-circle me-1"></i>Save Schedule
+        <a class="wk-btn" href="{% url 'technical_schedule:schedule' %}?month={{ month_value }}&day={{ selected_day|date:'Y-m-d' }}">Cancel</a>
+        <button type="submit" class="wk-btn wk-btn-primary" data-save-schedule>
+            <i class="bi bi-check2-circle" aria-hidden="true"></i>Save schedule
         </button>
     </div>
 </div>
@@ -265,54 +221,39 @@
 {% endif %}
 
 <!-- Selected Date Coverage and Legend -->
-<section class="row g-4 mt-1 schedule-details">
-    <div class="col-xl-7">
-        <div class="card h-100">
-            <div class="card-header d-flex justify-content-between align-items-center">
-                <strong>Selected Date Coverage</strong>
-                <span class="badge bg-primary">{{ selected_day|date:"F j, Y" }}</span>
-            </div>
-            <div class="card-body p-0">
-                {% if coverage %}
-                <div class="coverage-list">
-                    {% for shift, names in coverage.items %}
-                    <div class="coverage-row">
-                        <span
-                            class="coverage-shift"
-                            style="--shift-bg: {{ shift.background_color }}; --shift-text: {{ shift.text_color }};"
-                        >{{ shift.label }}</span>
-                        <span class="coverage-names">{{ names|join:", " }}</span>
-                    </div>
-                    {% endfor %}
-                </div>
-                {% else %}
-                <div class="schedule-detail-empty">Walang tao boss!</div>
-                {% endif %}
-                {% if unassigned_count %}
-                <div class="coverage-unassigned">
-                    <i class="bi bi-info-circle me-1"></i>{{ unassigned_count }} team member{{ unassigned_count|pluralize }} without schedule on selected date.
-                </div>
-                {% endif %}
-            </div>
+<section class="schedule-details">
+    <div class="np-card schedule-coverage-card">
+        <div class="wk-tl-head schedule-card-head">
+            <h2 class="wk-tl-title">{{ selected_day|date:"D, M j" }}: who works</h2>
         </div>
+        {% if coverage %}
+        <div class="coverage-list">
+            {% for shift, names in coverage.items %}
+            <div class="coverage-row">
+                <span class="wk-pill wk-{{ shift.np_style }} coverage-shift">{% if shift.np_style == "leave" %}<i class="bi bi-airplane" aria-hidden="true"></i>{% elif shift.np_style == "absent" %}<i class="bi bi-x-circle" aria-hidden="true"></i>{% elif shift.np_style == "remote" %}<i class="bi bi-house" aria-hidden="true"></i>{% endif %}{{ shift.np_text }}</span>
+                <span class="coverage-names">{{ names|join:", " }}</span>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="schedule-detail-empty">Walang tao boss!</div>
+        {% endif %}
+        {% if unassigned_count %}
+        <div class="coverage-unassigned">
+            <i class="bi bi-info-circle" aria-hidden="true"></i> {{ unassigned_count }} team member{{ unassigned_count|pluralize }} without a schedule on this date.
+        </div>
+        {% endif %}
     </div>
 
-    <div class="col-xl-5">
-        <div class="card h-100">
-            <div class="card-header"><strong>Legend</strong></div>
-            <div class="card-body">
-                <div class="schedule-legend">
-                    {% for shift in shift_types %}
-                    <div class="legend-item">
-                        <span
-                            class="legend-swatch"
-                            style="--shift-bg: {{ shift.background_color }}; --shift-text: {{ shift.text_color }};"
-                        >{{ shift.label }}</span>
-                        <small>{{ shift.get_category_display }}</small>
-                    </div>
-                    {% endfor %}
-                </div>
+    <div class="np-card schedule-legend-card">
+        <div class="wk-tl-head schedule-card-head"><h2 class="wk-tl-title">Legend</h2></div>
+        <div class="schedule-legend">
+            {% for shift in shift_types %}
+            <div class="legend-item">
+                <span class="wk-pill wk-{{ shift.np_style }} legend-swatch">{% if shift.np_style == "leave" %}<i class="bi bi-airplane" aria-hidden="true"></i>{% elif shift.np_style == "absent" %}<i class="bi bi-x-circle" aria-hidden="true"></i>{% elif shift.np_style == "remote" %}<i class="bi bi-house" aria-hidden="true"></i>{% endif %}{{ shift.np_text }}</span>
+                <small>{{ shift.np_name }}</small>
             </div>
+            {% endfor %}
         </div>
     </div>
 </section>

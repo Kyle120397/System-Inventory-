@@ -1,10 +1,38 @@
 {% extends "core/base_app.html" %}
 {% load static %}
 {% block app_module %}schedule{% endblock %}
+{% block ui_variant %}notepad{% endblock %}
 {% block module_label %}Technical Schedule{% endblock %}
-{% block title %}Technical Schedule{% endblock %}
+{% block title %}Technical Team Schedule{% endblock %}
 {% block sidebar_title %}Technical Schedule{% endblock %}
 {% block sidebar_nav %}{% include "technical_schedule/_sidebar_nav.html" %}{% endblock %}
-{% block module_css %}<link rel="stylesheet" href="{% static 'technical_schedule/css/schedule.css' %}">{% endblock %}
+{% block module_css %}<link rel="stylesheet" href="{% static 'technical_schedule/css/schedule.css' %}">
+<link rel="stylesheet" href="{% static 'technical_schedule/css/schedule_notepad.css' %}">{% endblock %}
 {% block module_js %}<script src="{% static 'technical_schedule/js/schedule.js' %}"></script>{% endblock %}
 {% block content_class %}schedule-content{% endblock %}
+
+{% block topbar %}
+<header class="np-topbar no-print">
+    <nav class="np-breadcrumb" aria-label="Breadcrumb">
+        <span>Technical Schedule</span>
+        <span class="np-breadcrumb-sep" aria-hidden="true">/</span>
+        <strong aria-current="page">{% block crumb %}Month{% endblock %}</strong>
+    </nav>
+    <div class="np-topbar-actions">
+        <div class="np-user-chip">
+            <span class="np-avatar" aria-hidden="true">{% if request.user.first_name %}{{ request.user.first_name|slice:":1"|upper }}{{ request.user.last_name|slice:":1"|upper }}{% else %}{{ request.user.username|slice:":1"|upper }}{% endif %}</span>
+            <span class="np-user-text">
+                <strong>{{ request.user.get_full_name|default:request.user.username }}</strong>
+                <small>Schedule workspace</small>
+            </span>
+        </div>
+    </div>
+</header>
+{% endblock %}
+
+{% block page_footer %}
+<footer class="np-footer no-print">
+    <span>Shifts, rest days and leave for the technical team.</span>
+    <span>WeaveTech Networks, Inc. · Technical Schedule</span>
+</footer>
+{% endblock %}
