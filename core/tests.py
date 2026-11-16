@@ -51,7 +51,7 @@ class SharedPlatformTests(TestCase):
 
     def test_theme_stays_attached_to_user_across_all_module_shells(self):
         self.assertEqual(
-            self.web.post("/records/settings/theme/", {"theme": "cyber"}).status_code,
+            self.web.post("/records/settings/theme/", {"theme": "notepad"}).status_code,
             200,
         )
         preference = UserPreference.objects.get(user=self.user)
@@ -65,7 +65,7 @@ class SharedPlatformTests(TestCase):
         ]:
             with self.subTest(route=name):
                 response = self.web.get(reverse(name))
-                self.assertContains(response, 'data-theme-current="cyber"')
+                self.assertContains(response, 'data-theme-current="notepad"')
                 if name == "dashboard":
                     self.assertContains(response, "records/css/requests.css")
                 else:
@@ -79,12 +79,18 @@ class SharedPlatformTests(TestCase):
             username="other", password="test-password"
         )
         self.web.force_login(other)
-        self.assertContains(self.web.get("/"), 'data-theme-current="standard-light"')
+        self.assertContains(self.web.get("/"), 'data-theme-current="light"')
 
     def test_theme_rejects_invalid_value_and_requires_post_with_csrf(self):
         self.assertEqual(self.web.get(reverse("save_theme")).status_code, 405)
+        for retired in ("unknown", "standard-light", "modern-light", "cyber"):
+            with self.subTest(theme=retired):
+                self.assertEqual(
+                    self.web.post(reverse("save_theme"), {"theme": retired}).status_code, 400
+                )
         self.assertEqual(
-            self.web.post(reverse("save_theme"), {"theme": "unknown"}).status_code, 400
+            [value for value, _label in UserPreference.Theme.choices],
+            ["notepad", "light", "dark"],
         )
         web = Client(enforce_csrf_checks=True)
         web.force_login(self.user)
@@ -308,8 +314,8 @@ class AccountSettingsTests(TestCase):
         self.assertEqual(self.web.get(reverse("user_create")).status_code, 403)
 
     def test_theme_change_ignores_forged_user_id(self):
-        UserPreference.objects.create(user=self.other, theme="cyber")
+        UserPreference.objects.create(user=self.other, theme="notepad")
         response = self.web.post(reverse("save_theme"), {"theme": "dark", "user": self.other.pk})
         self.assertEqual(response.status_code, 200)
         self.assertEqual(UserPreference.objects.get(user=self.user).theme, "dark")
-        self.assertEqual(UserPreference.objects.get(user=self.other).theme, "cyber")
+        self.assertEqual(UserPreference.objects.get(user=self.other).theme, "notepad")

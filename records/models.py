@@ -225,10 +225,9 @@ class RequestActivity(models.Model):
 class UserPreference(models.Model):
 
     class Theme(models.TextChoices):
-        STANDARD_LIGHT = "standard-light", "Standard Light"
-        MODERN_LIGHT = "modern-light", "Modern Light"
+        NOTEPAD = "notepad", "Notepad"
+        LIGHT = "light", "Light"
         DARK = "dark", "Dark"
-        CYBER = "cyber", "Cyber"
 
     user = models.OneToOneField(
         settings.AUTH_USER_MODEL,
@@ -239,7 +238,7 @@ class UserPreference(models.Model):
     theme = models.CharField(
         max_length=20,
         choices=Theme.choices,
-        default=Theme.STANDARD_LIGHT
+        default=Theme.LIGHT
     )
 
     def __str__(self):

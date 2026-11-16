@@ -10,8 +10,11 @@ def _users():
     return User.objects.filter(is_active=True).order_by("first_name", "username")
 
 
-# Django 6 replaces empty_label="" with "Select an option"; a nbsp stays visually blank.
-_BLANK = "\u00a0"
+# Empty choices read as a hint ("Select department") instead of Django's default
+# "Select an option"; the submitted value stays an empty string.
+_BLANK_ASSIGNEE = "Select assignee"
+_BLANK_DEPARTMENT = "Select department"
+_BLANK_CATEGORY = "Select category"
 
 
 class TicketForm(forms.ModelForm):
@@ -52,13 +55,13 @@ class TicketForm(forms.ModelForm):
             self.fields["requester"].initial = user.pk
         self.fields["assignee"].queryset = _users()
         self.fields["assignee"].required = False
-        self.fields["assignee"].empty_label = _BLANK
+        self.fields["assignee"].empty_label = _BLANK_ASSIGNEE
         self.fields["department"].queryset = Department.objects.filter(is_active=True)
         self.fields["department"].required = False
-        self.fields["department"].empty_label = _BLANK
+        self.fields["department"].empty_label = _BLANK_DEPARTMENT
         self.fields["category"].queryset = Category.objects.filter(is_active=True)
         self.fields["category"].required = False
-        self.fields["category"].empty_label = _BLANK
+        self.fields["category"].empty_label = _BLANK_CATEGORY
         self.fields["notify_email"].initial = True
         if self.instance.pk:
             self.fields["notify_email"].initial = self.instance.notify_email
@@ -83,13 +86,13 @@ class TicketPropertiesForm(forms.ModelForm):
         super().__init__(*args, **kwargs)
         self.fields["assignee"].queryset = _users()
         self.fields["assignee"].required = False
-        self.fields["assignee"].empty_label = _BLANK
+        self.fields["assignee"].empty_label = _BLANK_ASSIGNEE
         self.fields["department"].queryset = Department.objects.filter(is_active=True)
         self.fields["department"].required = False
-        self.fields["department"].empty_label = _BLANK
+        self.fields["department"].empty_label = _BLANK_DEPARTMENT
         self.fields["category"].queryset = Category.objects.filter(is_active=True)
         self.fields["category"].required = False
-        self.fields["category"].empty_label = _BLANK
+        self.fields["category"].empty_label = _BLANK_CATEGORY
 
 
 class TicketCommentForm(forms.Form):
@@ -142,4 +145,4 @@ class CategoryForm(forms.ModelForm):
         super().__init__(*args, **kwargs)
         self.fields["department"].queryset = Department.objects.filter(is_active=True)
         self.fields["department"].required = False
-        self.fields["department"].empty_label = _BLANK
+        self.fields["department"].empty_label = _BLANK_DEPARTMENT

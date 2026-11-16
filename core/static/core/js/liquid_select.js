@@ -1,8 +1,10 @@
+/* Liquid dropdown: replaces single-choice <select class="form-select"> controls
+   inside a .it-form-panel with an animated menu. The native select stays in the
+   form (hidden) and keeps its name, value and change events, so server-side
+   handling and other scripts listening to the select are unchanged. */
 (function () {
-    if (!document.body || document.body.getAttribute("data-module") !== "it_ticketing") return;
-
     function optionLabel(option) {
-        return (option.textContent || "").replace(/\u00a0/g, " ").trim();
+        return (option.textContent || "").replace(/ /g, " ").trim();
     }
 
     function closeAll(except) {
@@ -36,13 +38,14 @@
         if (!select || !label) return;
         var chosen = select.options[select.selectedIndex];
         label.textContent = chosen ? optionLabel(chosen) : "";
+        label.classList.toggle("is-placeholder", !select.value);
         wrap.querySelectorAll(".it-liquid-option").forEach(function (btn) {
             btn.setAttribute("aria-selected", btn.getAttribute("data-value") === select.value ? "true" : "false");
         });
     }
 
     function enhance(select) {
-        if (select.closest(".it-liquid-select") || select.multiple || select.hidden) return;
+        if (select.closest(".it-liquid-select") || select.multiple || select.hidden || select.disabled) return;
         var wrap = document.createElement("div");
         wrap.className = "it-liquid-select";
         select.parentNode.insertBefore(wrap, select);
@@ -56,19 +59,25 @@
         trigger.className = "it-liquid-trigger";
         trigger.setAttribute("aria-haspopup", "listbox");
         trigger.setAttribute("aria-expanded", "false");
+        var labelledBy = select.id && document.querySelector('label[for="' + select.id + '"]');
+        if (labelledBy) {
+            trigger.setAttribute("aria-label", (labelledBy.textContent || "").trim());
+        }
         trigger.innerHTML = '<span class="it-liquid-value"></span><span class="it-liquid-chevron" aria-hidden="true"></span>';
 
         var menu = document.createElement("div");
         menu.className = "it-liquid-menu";
         menu.setAttribute("role", "listbox");
         menu.hidden = true;
-        Array.prototype.forEach.call(select.options, function (option) {
+
+        function addOption(option) {
             var item = document.createElement("button");
             item.type = "button";
             item.className = "it-liquid-option";
             item.setAttribute("role", "option");
             item.setAttribute("data-value", option.value);
             item.textContent = optionLabel(option);
+            if (option.disabled) item.disabled = true;
             item.addEventListener("click", function () {
                 select.value = option.value;
                 select.dispatchEvent(new Event("change", { bubbles: true }));
@@ -77,6 +86,19 @@
                 trigger.focus();
             });
             menu.appendChild(item);
+        }
+
+        // Keep <optgroup> labels as section headings inside the menu.
+        Array.prototype.forEach.call(select.children, function (child) {
+            if (child.tagName === "OPTGROUP") {
+                var group = document.createElement("div");
+                group.className = "it-liquid-group";
+                group.textContent = child.label;
+                menu.appendChild(group);
+                Array.prototype.forEach.call(child.children, addOption);
+            } else if (child.tagName === "OPTION") {
+                addOption(child);
+            }
         });
 
         wrap.appendChild(trigger);

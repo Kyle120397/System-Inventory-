@@ -200,6 +200,9 @@ class TicketVisibilityTests(TicketingBase):
         self.assertNotContains(response, 'for="id_requester"')
         self.assertNotContains(response, "Select an option")
         self.assertNotContains(response, "---------")
+        self.assertContains(response, "Select department")
+        self.assertContains(response, "Select category")
+        self.assertContains(response, "core/js/liquid_select.js")
         self.assertNotContains(response, "Mailpit")
         self.assertNotContains(response, "Mailchimp")
 

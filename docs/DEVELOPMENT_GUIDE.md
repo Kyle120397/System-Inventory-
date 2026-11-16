@@ -114,8 +114,18 @@ and individual view checks, not by the layout or sidebar.
   module/access helpers. `core/middleware.py` applies module-level gates.
 - `core/views.py` and `core/media.py` participate in protected upload access.
 - `core/templates/core/_pagination.html` is the shared pagination fragment.
-- Shared CSS lives in `core/static/core/css/`; theme files are under `themes/`.
-  Module-specific CSS stays with its app.
+- Shared CSS lives in `core/static/core/css/`; theme files are under `themes/`
+  (`notepad.css`, `light.css`, `dark.css`). Each theme defines the shell
+  tokens (`--np-*`) and the shared palette (`--text`, `--card-bg`, ...).
+  `notepad.css` styles the shell for every theme (sidebar, topbar, hero,
+  cards) and `form_panel.css` the shared form look (`.it-form-panel`, liquid
+  dropdowns, drop zones) used by IT Ticketing and Circuit Profiling forms.
+  The portal keeps its own light/dark canvas (`landing.css`). Module-specific
+  CSS stays with its app.
+- `core/static/core/js/liquid_select.js` enhances single-choice selects inside
+  `.it-form-panel`; `dropzone.js` powers `[data-file-dropzone]` and
+  `[data-paste-screenshot]` zones and marks them so `paste_screenshot.js`
+  leaves them alone. The native inputs keep their names and events.
 
 Changing the shared shell, access helpers or shared CSS can affect every
 module. Check that scope before making a change for one page.
@@ -308,8 +318,9 @@ effective runtime paths configured by the host.
   that accidentally restyle other modules or the shared shell.
 - Reuse existing theme variables such as `var(--text)`, `var(--muted)`,
   `var(--accent)` and `var(--card-border)` rather than fixed light/dark colors.
-- Preserve dotted backgrounds, saved per-user themes, sidebar collapse,
-  account controls, logout confirmation and responsive navigation.
+- Preserve the portal's dotted background, saved per-user themes (`notepad`,
+  `light`, `dark` in `UserPreference.Theme`), sidebar collapse, account
+  controls, logout confirmation and responsive navigation.
 - Keep wide tables within their horizontal scroll container and allow long
   comments/names to wrap. Avoid whole-page horizontal overflow.
 - Keep full remarks in Details/history/print even when a table preview is short.

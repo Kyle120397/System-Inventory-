@@ -22,7 +22,19 @@ class MaxLengthCounterMixin:
                 field.widget.attrs["data-maxlength"] = str(max_len)
 
 
-class CorporateCircuitForm(MaxLengthCounterMixin, forms.ModelForm):
+class CircuitLocalHintMixin:
+    """Label the optional Local dropdown's empty choice as a hint."""
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        local = self.fields.get("local")
+        if local is not None:
+            local.choices = [("", "Select local")] + [
+                (value, label) for value, label in local.choices if value != ""
+            ]
+
+
+class CorporateCircuitForm(CircuitLocalHintMixin, MaxLengthCounterMixin, forms.ModelForm):
     class Meta:
         model = CorporateCircuit
         fields = [
@@ -80,7 +92,7 @@ class CorporateCircuitForm(MaxLengthCounterMixin, forms.ModelForm):
         return self.cleaned_data["circuit_id"].strip()
 
 
-class TransportCircuitForm(MaxLengthCounterMixin, forms.ModelForm):
+class TransportCircuitForm(CircuitLocalHintMixin, MaxLengthCounterMixin, forms.ModelForm):
     class Meta:
         model = TransportCircuit
         fields = [

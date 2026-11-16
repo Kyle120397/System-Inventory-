@@ -1,0 +1,68 @@
+/* Notepad: paper surfaces, ink outlines and one orange accent.
+   Every theme file defines the same two token sets:
+   --np-* tokens drive the shell (sidebar, topbar, hero, cards, form panels);
+   the shared palette (--text, --card-bg, --accent, ...) drives Bootstrap-based pages. */
+html[data-theme="notepad"] {
+    /* Shell tokens */
+    --np-paper: #f5eee3;
+    --np-sheet: #fbf8f2;
+    --np-band: #f6efe4;
+    --np-sidebar: #f3ebdf;
+    --np-ink: #221d17;
+    --np-ink-soft: #3b342b;
+    --np-muted: #756a5b;
+    --np-line: #2f2922;
+    --np-line-soft: #d9cdbb;
+    --np-rule: rgba(84, 62, 36, .055);
+    --np-accent: #f26b1d;
+    --np-accent-hover: #d95a10;
+    --np-accent-soft: #fde6d3;
+    --np-accent-ink: #b84a0b;
+    --np-signal: #f26b1d;
+    --np-signal-ink: #b84a0b;
+    --np-done: #2f7a4b;
+    --np-done-soft: #e2f0e4;
+    --np-shadow: 0 1px 0 rgba(47, 41, 34, .08);
+    --np-head-bg: var(--np-sheet);
+    --np-head-text: var(--np-ink);
+    --np-card-line: var(--np-line);
+    --np-card-radius: 14px;
+    --np-field-radius: 10px;
+    --np-select-radius: 999px;
+    --np-menu-radius: 22px;
+    --np-zone-radius: 16px;
+    --np-button-radius: 8px;
+    --np-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    --sidebar-bullet: var(--np-line-soft);
+
+    /* Shared palette */
+    --page-bg: var(--np-paper); --grid-line: transparent;
+    --text: var(--np-ink); --muted: var(--np-muted);
+    --sidebar-bg: var(--np-sidebar); --sidebar-link: var(--np-ink-soft);
+    --sidebar-link-hover: var(--np-ink); --sidebar-hover: var(--np-sheet);
+    --sidebar-border: var(--np-line-soft);
+    --card-bg: var(--np-sheet); --surface-raised: var(--np-band);
+    --card-border: var(--np-line-soft);
+    --card-shadow: var(--np-shadow);
+    --card-hover-shadow: 0 10px 24px rgba(47, 41, 34, .12);
+    --accent: var(--np-accent); --accent-hover: var(--np-accent-hover);
+    --accent-rgb: 242, 107, 29; --accent-contrast: #fff;
+    --canvas-base: var(--np-paper); --canvas-dot: transparent;
+    --canvas-glow-a: transparent; --canvas-glow-b: transparent;
+    --canvas-orbit: transparent; --dialog-bg: var(--np-sheet);
+    --feedback-success: #2f7a4b;
+    --header-bg: var(--np-band);
+    --table-row-bg: var(--np-sheet); --table-heading-bg: var(--np-band);
+    --table-heading-text: var(--np-ink-soft); --table-border: var(--np-line-soft);
+    --table-hover: #f3eadc;
+    --input-bg: #fffdf9; --input-border: #cbbda8;
+    --input-color-scheme: light; --placeholder: #9a8e7d;
+    --focus-glow: rgba(242, 107, 29, .2);
+    --summary-neutral: #f6efe4; --summary-success: #e2f0e4;
+    --summary-warning: #fdebd3; --summary-info: #e3eef3;
+    --warning-border: #e3a24a;
+    --badge-success-bg: #2f7a4b; --badge-success-text: #fff;
+    --badge-warning-bg: #f0b454; --badge-warning-text: #2d1f08;
+    --badge-info-bg: #cfe4ee; --badge-info-text: #1d4a5e;
+    --badge-secondary-bg: #756a5b; --badge-secondary-text: #fff;
+}

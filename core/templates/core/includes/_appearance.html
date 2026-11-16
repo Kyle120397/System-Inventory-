@@ -1,13 +1,12 @@
-<!-- Appearance: Four account-backed theme choices, without previews. -->
+<!-- Appearance: Three account-backed theme choices, without previews. -->
 <section class="settings-surface" id="appearance-settings" aria-labelledby="appearanceHeading">
     <h3 class="settings-section-title" id="appearanceHeading">Appearance</h3>
     <p class="settings-description">Choose your theme.</p>
     <form id="themePreferenceForm" class="d-none">{% csrf_token %}</form>
     <div class="settings-theme-list" role="group" aria-label="Choose your appearance theme">
-        <button type="button" class="theme-option settings-theme-option{% if user_theme == 'standard-light' %} is-selected{% endif %}" data-theme-option="standard-light" aria-pressed="{% if user_theme == 'standard-light' %}true{% else %}false{% endif %}"><i class="bi bi-sun" aria-hidden="true"></i><strong>Standard Light</strong><i class="bi bi-check-circle-fill settings-theme-check" aria-hidden="true"></i></button>
-        <button type="button" class="theme-option settings-theme-option{% if user_theme == 'modern-light' %} is-selected{% endif %}" data-theme-option="modern-light" aria-pressed="{% if user_theme == 'modern-light' %}true{% else %}false{% endif %}"><i class="bi bi-brightness-high" aria-hidden="true"></i><strong>Modern Light</strong><i class="bi bi-check-circle-fill settings-theme-check" aria-hidden="true"></i></button>
+        <button type="button" class="theme-option settings-theme-option{% if user_theme == 'notepad' %} is-selected{% endif %}" data-theme-option="notepad" aria-pressed="{% if user_theme == 'notepad' %}true{% else %}false{% endif %}"><i class="bi bi-journal-text" aria-hidden="true"></i><strong>Notepad</strong><i class="bi bi-check-circle-fill settings-theme-check" aria-hidden="true"></i></button>
+        <button type="button" class="theme-option settings-theme-option{% if user_theme == 'light' %} is-selected{% endif %}" data-theme-option="light" aria-pressed="{% if user_theme == 'light' %}true{% else %}false{% endif %}"><i class="bi bi-sun" aria-hidden="true"></i><strong>Light</strong><i class="bi bi-check-circle-fill settings-theme-check" aria-hidden="true"></i></button>
         <button type="button" class="theme-option settings-theme-option{% if user_theme == 'dark' %} is-selected{% endif %}" data-theme-option="dark" aria-pressed="{% if user_theme == 'dark' %}true{% else %}false{% endif %}"><i class="bi bi-moon" aria-hidden="true"></i><strong>Dark</strong><i class="bi bi-check-circle-fill settings-theme-check" aria-hidden="true"></i></button>
-        <button type="button" class="theme-option settings-theme-option{% if user_theme == 'cyber' %} is-selected{% endif %}" data-theme-option="cyber" aria-pressed="{% if user_theme == 'cyber' %}true{% else %}false{% endif %}"><i class="bi bi-stars" aria-hidden="true"></i><strong>Cyber</strong><i class="bi bi-check-circle-fill settings-theme-check" aria-hidden="true"></i></button>
     </div>
     <p class="settings-save-status" id="themePreferenceStatus" role="status" aria-live="polite">Changes save automatically to your account.</p>
 </section>

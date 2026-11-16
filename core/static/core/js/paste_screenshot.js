@@ -45,7 +45,8 @@
     }
 
     function bindArea(area) {
-        if (area.hasAttribute("data-file-dropzone")) return;
+        // Zones handled by dropzone.js (which loads first) keep their own paste handling.
+        if (area.hasAttribute("data-file-dropzone") || area.getAttribute("data-dropzone-bound") === "true") return;
         var input = document.querySelector(area.getAttribute("data-file-input") || "#ticket_attachments");
         var preview = document.querySelector(area.getAttribute("data-preview") || "#screenshotPreviewList");
         if (!input) return;

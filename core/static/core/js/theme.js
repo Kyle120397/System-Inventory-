@@ -2,24 +2,19 @@
     "use strict";
 
     const root = document.documentElement;
-    const allowed = ["standard-light", "modern-light", "dark", "cyber"];
-    const themeNames = {
-        "standard-light": "Standard Light", "modern-light": "Modern Light",
-        "dark": "Dark", "cyber": "Cyber"
-    };
+    const allowed = ["notepad", "light", "dark"];
+    const themeNames = { "notepad": "Notepad", "light": "Light", "dark": "Dark" };
     const saveUrl = root.dataset.themeSaveUrl;
     let saving = false;
 
     function normalizeTheme(theme) {
-        return allowed.includes(theme) ? theme : "standard-light";
+        return allowed.includes(theme) ? theme : "light";
     }
 
     function applyTheme(theme) {
         const validTheme = normalizeTheme(theme);
         root.dataset.theme = validTheme;
-        root.dataset.bsTheme = (validTheme === "dark" || validTheme === "cyber")
-            ? "dark"
-            : "light";
+        root.dataset.bsTheme = validTheme === "dark" ? "dark" : "light";
         syncPicker();
         return validTheme;
     }

@@ -382,3 +382,46 @@ class CircuitViewPackageTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response["Content-Type"], "application/pdf")
         self.assertTrue(response.content.startswith(b"%PDF"))
+
+
+class CircuitFormLookTests(TestCase):
+    """Circuit Profiling forms share the IT Ticketing panel, dropdown hints and drop zones."""
+
+    @classmethod
+    def setUpTestData(cls):
+        cls.user = get_user_model().objects.create_superuser(
+            username="circuit-designer", password="test-password"
+        )
+        cls.corporate = CorporateCircuit.objects.create(
+            company_name="Form Look", circuit_id="LOOK-1", activation_date="2026-01-01"
+        )
+
+    def setUp(self):
+        self.web = Client()
+        self.web.force_login(self.user)
+
+    def test_circuit_form_uses_shared_panel_and_select_hints(self):
+        response = self.web.get(reverse("circuits_profiling:circuit_create", args=["corporate"]))
+        self.assertContains(response, 'data-ui="notepad"')
+        self.assertContains(response, "it-form-panel")
+        self.assertContains(response, "core/css/form_panel.css")
+        self.assertContains(response, "core/js/liquid_select.js")
+        self.assertContains(response, "core/js/dropzone.js")
+        self.assertContains(response, "Select local")
+        self.assertContains(response, 'name="attachments"')
+        self.assertContains(response, "data-file-dropzone")
+        self.assertContains(response, 'id="map"')
+        self.assertContains(response, 'id="relatedSearchInput"')
+        self.assertContains(response, 'id="generateCircuitIdBtn"')
+
+    def test_ticket_form_keeps_names_and_shows_circuit_hint(self):
+        response = self.web.get(reverse("circuits_profiling:ticket_create"))
+        self.assertContains(response, "it-form-panel")
+        self.assertContains(response, "Select a circuit")
+        self.assertContains(response, 'name="circuit_id"')
+        self.assertContains(response, 'name="extra_circuit_id_1"')
+        self.assertContains(response, 'name="extra_circuit_type_1"')
+        self.assertContains(response, 'id="ticket_attachments"')
+        self.assertContains(response, "data-paste-screenshot")
+        self.assertContains(response, 'name="downtime_start_date"')
+        self.assertNotContains(response, "— Select a circuit —")

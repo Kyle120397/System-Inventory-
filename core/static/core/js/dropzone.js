@@ -1,7 +1,25 @@
+/* Drop zones: [data-file-dropzone] collects dropped or picked files and
+   [data-paste-screenshot] collects pasted images (converted to JPG). Both feed
+   one native file input (data-file-input) and render their own preview list
+   (data-preview). Attachments and screenshots stay in separate arrays per input
+   so a pasted image never appears in both lists. */
 (function () {
-    // Keep our own separate lists of files
-    var attachmentFiles = [];
-    var screenshotFiles = [];
+    var states = [];
+
+    function stateFor(input) {
+        for (var i = 0; i < states.length; i += 1) {
+            if (states[i].input === input) return states[i];
+        }
+        var state = {
+            input: input,
+            attachmentFiles: [],
+            screenshotFiles: [],
+            attachmentList: null,
+            screenshotList: null
+        };
+        states.push(state);
+        return state;
+    }
 
     function formatSize(bytes) {
         if (bytes < 1024) return bytes + " B";
@@ -27,23 +45,21 @@
         });
     }
 
-    function syncAndRender(input) {
-        if (!input) return;
-        
+    function syncAndRender(state) {
         // Rebuild the input's files from our arrays
         var data = new DataTransfer();
-        attachmentFiles.forEach(function (file) { data.items.add(file); });
-        screenshotFiles.forEach(function (file) { data.items.add(file); });
-        input.files = data.files;
+        state.attachmentFiles.forEach(function (file) { data.items.add(file); });
+        state.screenshotFiles.forEach(function (file) { data.items.add(file); });
+        state.input.files = data.files;
 
-        renderQueue(document.querySelector("#ticketAttachmentQueue"), attachmentFiles, false);
-        renderQueue(document.querySelector("#ticketScreenshotQueue"), screenshotFiles, true);
+        renderQueue(state, state.attachmentList, state.attachmentFiles, false);
+        renderQueue(state, state.screenshotList, state.screenshotFiles, true);
     }
 
-    function renderQueue(list, files, isScreenshot) {
+    function renderQueue(state, list, files, isScreenshot) {
         if (!list) return;
         list.innerHTML = "";
-        
+
         files.forEach(function (file, index) {
             var item = document.createElement("li");
             item.className = "it-dropzone-file";
@@ -69,12 +85,11 @@
             remove.innerHTML = '<i class="bi bi-x" aria-hidden="true"></i>';
             remove.addEventListener("click", function () {
                 if (isScreenshot) {
-                    screenshotFiles.splice(index, 1);
+                    state.screenshotFiles.splice(index, 1);
                 } else {
-                    attachmentFiles.splice(index, 1);
+                    state.attachmentFiles.splice(index, 1);
                 }
-                // Trigger sync with the closest input
-                syncAndRender(document.querySelector("#ticket_attachments"));
+                syncAndRender(state);
             });
             item.append(thumb, meta, remove);
             list.appendChild(item);
@@ -82,11 +97,21 @@
     }
 
     function bind(zone) {
-        var input = zone.querySelector(zone.getAttribute("data-file-input") || "input[type=file]")
-            || document.querySelector(zone.getAttribute("data-file-input") || "#ticket_attachments");
+        var inputSelector = zone.getAttribute("data-file-input");
+        var input = (inputSelector && zone.querySelector(inputSelector))
+            || zone.querySelector("input[type=file]")
+            || document.querySelector(inputSelector || "#ticket_attachments");
         if (!input) return;
-        
+
+        var state = stateFor(input);
         var isScreenshotZone = zone.hasAttribute("data-paste-screenshot");
+        var preview = document.querySelector(
+            zone.getAttribute("data-preview")
+            || (isScreenshotZone ? "#ticketScreenshotQueue" : "#ticketAttachmentQueue")
+        );
+        if (isScreenshotZone) state.screenshotList = preview;
+        else state.attachmentList = preview;
+
         var browse = zone.querySelector("[data-dropzone-browse]");
         var pasteCount = 0;
 
@@ -94,12 +119,12 @@
         function openFilePicker() {
             var tempInput = document.createElement("input");
             tempInput.type = "file";
-            tempInput.multiple = true;
+            tempInput.multiple = input.multiple;
             tempInput.accept = input.accept || "";
             tempInput.onchange = function () {
                 if (tempInput.files.length) {
-                    Array.prototype.forEach.call(tempInput.files, function(f) { attachmentFiles.push(f); });
-                    syncAndRender(input);
+                    Array.prototype.forEach.call(tempInput.files, function (f) { state.attachmentFiles.push(f); });
+                    syncAndRender(state);
                 }
             };
             tempInput.click();
@@ -118,15 +143,15 @@
                 zone.classList.remove("is-dragover");
             });
         });
-        
+
         zone.addEventListener("drop", function (event) {
             if (event.dataTransfer && event.dataTransfer.files.length) {
                 if (isScreenshotZone) {
-                    Array.prototype.forEach.call(event.dataTransfer.files, function(f) { screenshotFiles.push(f); });
+                    Array.prototype.forEach.call(event.dataTransfer.files, function (f) { state.screenshotFiles.push(f); });
                 } else {
-                    Array.prototype.forEach.call(event.dataTransfer.files, function(f) { attachmentFiles.push(f); });
+                    Array.prototype.forEach.call(event.dataTransfer.files, function (f) { state.attachmentFiles.push(f); });
                 }
-                syncAndRender(input);
+                syncAndRender(state);
             }
         });
 
@@ -157,13 +182,15 @@
             event.preventDefault();
             images.forEach(function (blob) {
                 blobToJpegFile(blob, ++pasteCount).then(function (file) {
-                    screenshotFiles.push(file);
-                    syncAndRender(input);
+                    state.screenshotFiles.push(file);
+                    syncAndRender(state);
                 });
             });
         });
 
         zone.setAttribute("tabindex", "0");
+        // paste_screenshot.js leaves zones that this script already handles alone.
+        zone.setAttribute("data-dropzone-bound", "true");
     }
 
     document.querySelectorAll("[data-file-dropzone], [data-paste-screenshot]").forEach(bind);

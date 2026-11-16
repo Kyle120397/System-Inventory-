@@ -2,222 +2,244 @@
 {% load static %}
 
 {% block title %}{% if is_edit %}Edit Ticket {{ ticket.ticket_number }}{% else %}Add Ticket{% endif %} | Circuit Profiling{% endblock %}
+{% block crumb %}{% if is_edit %}Edit Ticket {{ ticket.ticket_number }}{% else %}Add Ticket{% endif %}{% endblock %}
 
-{% block content %}
-<div class="edit-header mb-4">
-    <h2 class="mb-1">
-        <i class="bi {% if is_edit %}bi-ticket-detailed{% else %}bi-plus-square{% endif %} me-2" aria-hidden="true"></i>
-        {% if is_edit %}Edit Ticket {{ ticket.ticket_number }}{% else %}Add Ticket{% endif %}
-    </h2>
-    <p class="mb-0">
-        {% if circuit %}
-            {{ label }} circuit: <strong>{{ circuit.company_name }}</strong> — {{ circuit.circuit_id }}
-        {% else %}
-            Select a circuit below to create a ticket
-        {% endif %}
-    </p>
-</div>
+{% block page %}
+<section class="np-hero">
+    <div>
+        <p class="np-eyebrow"><span class="np-dot" aria-hidden="true"></span>Circuit ticket</p>
+        <h1 class="np-greeting">{% if is_edit %}Edit Ticket {{ ticket.ticket_number }}{% else %}Add Ticket{% endif %}</h1>
+        <p class="np-subtitle">
+            {% if circuit %}
+                {{ label }} circuit: <strong>{{ circuit.company_name }}</strong> — {{ circuit.circuit_id }}
+            {% else %}
+                Select a circuit below to create a ticket
+            {% endif %}
+        </p>
+    </div>
+</section>
 
-<div class="card edit-card shadow-sm w-100">
-    <div class="card-body">
-        <form method="POST" enctype="multipart/form-data" id="ticketForm">
-            {% csrf_token %}
+<section class="np-card it-form-panel">
+    <div class="np-card-head">
+        <h2 class="np-card-title">Ticket details</h2>
+    </div>
+    <form method="POST" enctype="multipart/form-data" id="ticketForm" class="ticket-form">
+        {% csrf_token %}
 
-            <fieldset class="ticket-form-fieldset {% if is_readonly %}readonly{% endif %}">
-            <div class="row g-3">
-                {% if form.non_field_errors %}
-                <div class="col-12">
-                    {% for error in form.non_field_errors %}
-                    <div class="alert alert-danger small">{{ error }}</div>
-                    {% endfor %}
-                </div>
-                {% endif %}
+        <fieldset class="ticket-form-fieldset {% if is_readonly %}readonly{% endif %}">
+        <div class="ticket-form-grid">
+            {% if form.non_field_errors %}
+            <div class="ticket-form-wide">
+                {% for error in form.non_field_errors %}
+                <div class="alert alert-danger small">{{ error }}</div>
+                {% endfor %}
+            </div>
+            {% endif %}
 
-                {% if not circuit %}
-                <div class="col-12">
-                    <label class="form-label text-muted small uppercase">Circuit</label>
-                    <select name="circuit_id" class="form-select" required>
-                        <option value="">— Select a circuit —</option>
+            {% if not circuit %}
+            <div class="ticket-form-wide">
+                <label class="form-label" for="ticketCircuitSelect">Circuit</label>
+                <select name="circuit_id" id="ticketCircuitSelect" class="form-select" required>
+                    <option value="">Select a circuit</option>
+                    <optgroup label="Corporate Circuits">
+                        {% for c in corporate_circuits %}
+                        <option value="{{ c.pk }}" data-type="corporate" {% if circuit_id == c.pk|stringformat:"s" %}selected{% endif %}>
+                            {{ c.company_name }} — {{ c.circuit_id }}
+                        </option>
+                        {% endfor %}
+                    </optgroup>
+                    <optgroup label="Transport Circuits">
+                        {% for c in transport_circuits %}
+                        <option value="{{ c.pk }}" data-type="transport" {% if circuit_id == c.pk|stringformat:"s" %}selected{% endif %}>
+                            {{ c.company_name }} — {{ c.circuit_id }}
+                        </option>
+                        {% endfor %}
+                    </optgroup>
+                </select>
+                <input type="hidden" name="circuit_type" id="circuitTypeInput" value="{{ circuit_type }}">
+                <small class="text-muted">Choose the circuit this ticket belongs to.</small>
+            </div>
+            {% endif %}
+
+            {% if not is_edit %}
+            <div class="ticket-form-wide">
+                <span class="form-label">Also file on other links (optional, max 2 extra)</span>
+                <p class="ticket-form-note mt-0 mb-2">Each extra circuit gets its own ticket number with the same description, remarks and downtime.</p>
+                {% for extra in "12" %}
+                <div class="extra-circuit-slot mb-2">
+                    <label class="visually-hidden" for="extraCircuitSelect{{ extra }}">Extra circuit {{ extra }}</label>
+                    <select name="extra_circuit_id_{{ extra }}" id="extraCircuitSelect{{ extra }}" class="form-select extra-circuit-select">
+                        <option value="">Select extra circuit {{ extra }} (optional)</option>
                         <optgroup label="Corporate Circuits">
                             {% for c in corporate_circuits %}
-                            <option value="{{ c.pk }}" data-type="corporate" {% if circuit_id == c.pk|stringformat:"s" %}selected{% endif %}>
-                                {{ c.company_name }} — {{ c.circuit_id }}
-                            </option>
+                            <option value="{{ c.pk }}" data-type="corporate">{{ c.company_name }} — {{ c.circuit_id }}</option>
                             {% endfor %}
                         </optgroup>
                         <optgroup label="Transport Circuits">
                             {% for c in transport_circuits %}
-                            <option value="{{ c.pk }}" data-type="transport" {% if circuit_id == c.pk|stringformat:"s" %}selected{% endif %}>
-                                {{ c.company_name }} — {{ c.circuit_id }}
-                            </option>
+                            <option value="{{ c.pk }}" data-type="transport">{{ c.company_name }} — {{ c.circuit_id }}</option>
                             {% endfor %}
                         </optgroup>
                     </select>
-                    <input type="hidden" name="circuit_type" id="circuitTypeInput" value="{{ circuit_type }}">
-                    <small class="text-muted">Choose the circuit this ticket belongs to.</small>
-                </div>
-                {% endif %}
-
-                {% if not is_edit %}
-                <div class="col-12">
-                    <label class="form-label text-muted small uppercase">Also file on other links (optional, max 2 extra)</label>
-                    <p class="small text-muted mb-2">Each extra circuit gets its own ticket number with the same description, remarks and downtime.</p>
-                    {% for extra in "12" %}
-                    <div class="row g-2 mb-2">
-                        <div class="col-12">
-                            <select name="extra_circuit_id_{{ extra }}" class="form-select extra-circuit-select">
-                                <option value="">— Extra circuit {{ extra }} —</option>
-                                <optgroup label="Corporate Circuits">
-                                    {% for c in corporate_circuits %}
-                                    <option value="{{ c.pk }}" data-type="corporate">{{ c.company_name }} — {{ c.circuit_id }}</option>
-                                    {% endfor %}
-                                </optgroup>
-                                <optgroup label="Transport Circuits">
-                                    {% for c in transport_circuits %}
-                                    <option value="{{ c.pk }}" data-type="transport">{{ c.company_name }} — {{ c.circuit_id }}</option>
-                                    {% endfor %}
-                                </optgroup>
-                            </select>
-                            <input type="hidden" name="extra_circuit_type_{{ extra }}" class="extra-circuit-type" value="">
-                        </div>
-                    </div>
-                    {% endfor %}
-                </div>
-                {% endif %}
-
-                {% for field in form %}
-                <div class="col-12">
-                    <label class="form-label text-muted small uppercase">{{ field.label }}</label>
-                    {{ field }}
-                    {% if field.help_text %}<small class="text-muted d-block">{{ field.help_text }}</small>{% endif %}
-                    {% for error in field.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+                    <input type="hidden" name="extra_circuit_type_{{ extra }}" class="extra-circuit-type" value="">
                 </div>
                 {% endfor %}
-
-                <div class="col-12 col-md-6">
-                    <label class="form-label text-muted small uppercase">Downtime Start</label>
-                    <div class="row g-2">
-                        <div class="col-7">
-                            <input type="date" name="downtime_start_date" class="form-control"
-                                   value="{% if ticket and ticket.downtime_start %}{{ ticket.downtime_start|date:'Y-m-d' }}{% endif %}">
-                        </div>
-                        <div class="col-5">
-                            <input type="time" name="downtime_start_time" class="form-control"
-                                   value="{% if ticket and ticket.downtime_start %}{{ ticket.downtime_start|time:'H:i' }}{% endif %}">
-                        </div>
-                    </div>
-                    <small class="text-muted">Date and time (HH:MM)</small>
-                </div>
-
-                <div class="col-12 col-md-6">
-                    <label class="form-label text-muted small uppercase">Downtime End</label>
-                    <div class="row g-2">
-                        <div class="col-7">
-                            <input type="date" name="downtime_end_date" class="form-control"
-                                   value="{% if ticket and ticket.downtime_end %}{{ ticket.downtime_end|date:'Y-m-d' }}{% endif %}">
-                        </div>
-                        <div class="col-5">
-                            <input type="time" name="downtime_end_time" class="form-control"
-                                   value="{% if ticket and ticket.downtime_end %}{{ ticket.downtime_end|time:'H:i' }}{% endif %}">
-                        </div>
-                    </div>
-                    <small class="text-muted">Date and time (HH:MM)</small>
-                </div>
-
-{% if not is_readonly and perms.circuits_profiling.add_circuitticketattachment %}                <div class="col-12 mt-4">
-                    <label class="form-label text-muted small uppercase">Attachments</label>
-                    <input id="ticket_attachments" type="file" name="ticket_attachments" class="form-control" accept="image/*,.pdf,application/pdf" multiple>
-                    <small class="text-muted d-block mt-1">Images and PDFs can be previewed on the ticket. No size/count limit.</small>
-                </div>
-
-                <div class="col-12 mt-4">
-                    <label class="form-label text-muted small uppercase">Paste Screenshot</label>
-                    <div id="screenshotPasteArea"
-                         class="form-control paste-shot"
-                         data-paste-screenshot
-                         data-file-input="#ticket_attachments"
-                         data-preview="#screenshotPreviewList"
-                         tabindex="0">
-                        Click here and press Ctrl+V (or Cmd+V) to paste a screenshot
-                    </div>
-                    <small class="text-muted d-block mt-1">Pasted images are converted to JPG attachments.</small>
-                    <div id="screenshotPreviewList" class="paste-shot-thumbs mt-2"></div>
-                </div>
-
-{% endif %}
-                {% if is_edit and ticket.attachments.exists %}
-                <div class="col-12 mt-4">
-                    <label class="form-label text-muted small uppercase">Existing Attachments</label>
-                    <div class="attachment-thumbs" id="ticketAttachmentList">
-                        {% for att in ticket.attachments.all %}
-                        <div class="attachment-thumb-wrap ticket-attachment-item"
-                             data-attachment-id="{{ att.pk }}"
-                             data-delete-url="{% url 'circuits_profiling:circuit_ticket_attachment_delete' circuit_type circuit.pk ticket.pk att.pk %}">
-                            <a class="attachment-thumb" href="{{ att.file.url }}" {% if att.kind == "image" or att.kind == "pdf" %}data-attachment-preview data-preview-kind="{{ att.kind }}" data-preview-url="{{ att.file.url }}" data-preview-name="{{ att.filename }}"{% else %}target="_blank" rel="noopener"{% endif %} title="{{ att.filename }}">
-                                <span class="attachment-thumb-media">
-                                    {% if att.kind == "image" %}
-                                    <img src="{{ att.file.url }}" alt="">
-                                    {% elif att.kind == "pdf" %}
-                                    <i class="bi bi-file-earmark-pdf" aria-hidden="true"></i>
-                                    <span>PDF</span>
-                                    {% else %}
-                                    <i class="bi bi-paperclip" aria-hidden="true"></i>
-                                    {% endif %}
-                                </span>
-                                <span class="attachment-thumb-name">{{ att.filename }}{% if att.is_screenshot %} · screenshot{% endif %}</span>
-                            </a>
-                            {% if perms.circuits_profiling.delete_circuitticketattachment %}<button type="button" class="btn btn-sm btn-outline-danger attachment-thumb-delete delete-ticket-attachment" aria-label="Delete {{ att.filename }}">
-                                <i class="bi bi-trash" aria-hidden="true"></i>
-                            </button>{% endif %}
-                        </div>
-                        {% endfor %}
-                    </div>
-                </div>
-                {% endif %}
-            </div>
-
-            {% if is_edit and ticket and is_closed %}
-            <div class="readonly-banner mt-4">
-                <span class="banner-text">
-                    <i class="bi bi-lock-fill" aria-hidden="true"></i>
-                    This ticket is closed. Re-open it to make changes.
-                </span>
             </div>
             {% endif %}
 
-            <div class="d-flex gap-2 mt-4">
-                {% if not is_readonly %}
-                <button type="submit" class="btn btn-primary">
-                    <i class="bi bi-check-circle me-1" aria-hidden="true"></i>
-                    {% if is_edit %}Save Changes{% else %}Create Ticket{% endif %}
+            {% for field in form %}
+            <div class="ticket-form-wide">
+                <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                <div class="ticket-field">{{ field }}</div>
+                {% if field.help_text %}<small class="text-muted d-block">{{ field.help_text }}</small>{% endif %}
+                {% for error in field.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+            </div>
+            {% endfor %}
+
+            <div>
+                <span class="form-label">Downtime Start</span>
+                <div class="row g-2">
+                    <div class="col-7">
+                        <input type="date" name="downtime_start_date" class="form-control" aria-label="Downtime start date"
+                               value="{% if ticket and ticket.downtime_start %}{{ ticket.downtime_start|date:'Y-m-d' }}{% endif %}">
+                    </div>
+                    <div class="col-5">
+                        <input type="time" name="downtime_start_time" class="form-control" aria-label="Downtime start time"
+                               value="{% if ticket and ticket.downtime_start %}{{ ticket.downtime_start|time:'H:i' }}{% endif %}">
+                    </div>
+                </div>
+                <small class="text-muted">Date and time (HH:MM)</small>
+            </div>
+
+            <div>
+                <span class="form-label">Downtime End</span>
+                <div class="row g-2">
+                    <div class="col-7">
+                        <input type="date" name="downtime_end_date" class="form-control" aria-label="Downtime end date"
+                               value="{% if ticket and ticket.downtime_end %}{{ ticket.downtime_end|date:'Y-m-d' }}{% endif %}">
+                    </div>
+                    <div class="col-5">
+                        <input type="time" name="downtime_end_time" class="form-control" aria-label="Downtime end time"
+                               value="{% if ticket and ticket.downtime_end %}{{ ticket.downtime_end|time:'H:i' }}{% endif %}">
+                    </div>
+                </div>
+                <small class="text-muted">Date and time (HH:MM)</small>
+            </div>
+
+            {% if not is_readonly and perms.circuits_profiling.add_circuitticketattachment %}
+            {# ── Attachments (files only, no paste) ───────────────────── #}
+            <div class="ticket-form-wide">
+                <span class="form-label">Attachments</span>
+                <div
+                    class="it-dropzone"
+                    data-file-dropzone
+                    data-file-input="#ticket_attachments"
+                    data-preview="#ticketAttachmentQueue"
+                >
+                    <input id="ticket_attachments" class="it-dropzone-input" type="file" name="ticket_attachments" accept="image/*,.pdf,application/pdf" multiple>
+                    <div class="it-dropzone-body">
+                        <i class="bi bi-cloud-arrow-up it-dropzone-icon" aria-hidden="true"></i>
+                        <p class="it-dropzone-title">Drop files here</p>
+                        <p class="it-dropzone-hint">Images and PDFs can be previewed on the ticket · multiple files</p>
+                        <button type="button" class="np-button" data-dropzone-browse>Add files</button>
+                    </div>
+                </div>
+                <ul id="ticketAttachmentQueue" class="it-dropzone-queue" aria-live="polite"></ul>
+            </div>
+
+            {# ── Screenshot (click, then Ctrl+V / ⌘+V) ─────────────────── #}
+            <div class="ticket-form-wide">
+                <span class="form-label">Paste Screenshot</span>
+                <div
+                    class="it-screenshot-zone"
+                    data-paste-screenshot
+                    data-file-input="#ticket_attachments"
+                    data-preview="#ticketScreenshotQueue"
+                    tabindex="0"
+                    role="button"
+                    aria-label="Click this box, then press Ctrl+V or Command+V to paste a screenshot from your clipboard"
+                >
+                    <i class="bi bi-clipboard-image it-dropzone-icon" aria-hidden="true"></i>
+                    <p class="it-dropzone-title">Paste a screenshot</p>
+                    <p class="it-dropzone-hint">Click this box, then press Ctrl+V (or ⌘+V) to paste an image from your clipboard. Pasted images are converted to JPG attachments.</p>
+                </div>
+                <ul id="ticketScreenshotQueue" class="it-dropzone-queue it-dropzone-queue-row" aria-live="polite"></ul>
+            </div>
+            {% endif %}
+
+            {% if is_edit and ticket.attachments.exists %}
+            <div class="ticket-form-wide">
+                <span class="form-label">Existing Attachments</span>
+                <div class="attachment-thumbs" id="ticketAttachmentList">
+                    {% for att in ticket.attachments.all %}
+                    <div class="attachment-thumb-wrap ticket-attachment-item"
+                         data-attachment-id="{{ att.pk }}"
+                         data-delete-url="{% url 'circuits_profiling:circuit_ticket_attachment_delete' circuit_type circuit.pk ticket.pk att.pk %}">
+                        <a class="attachment-thumb" href="{{ att.file.url }}" {% if att.kind == "image" or att.kind == "pdf" %}data-attachment-preview data-preview-kind="{{ att.kind }}" data-preview-url="{{ att.file.url }}" data-preview-name="{{ att.filename }}"{% else %}target="_blank" rel="noopener"{% endif %} title="{{ att.filename }}">
+                            <span class="attachment-thumb-media">
+                                {% if att.kind == "image" %}
+                                <img src="{{ att.file.url }}" alt="">
+                                {% elif att.kind == "pdf" %}
+                                <i class="bi bi-file-earmark-pdf" aria-hidden="true"></i>
+                                <span>PDF</span>
+                                {% else %}
+                                <i class="bi bi-paperclip" aria-hidden="true"></i>
+                                {% endif %}
+                            </span>
+                            <span class="attachment-thumb-name">{{ att.filename }}{% if att.is_screenshot %} · screenshot{% endif %}</span>
+                        </a>
+                        {% if perms.circuits_profiling.delete_circuitticketattachment %}<button type="button" class="btn btn-sm btn-outline-danger attachment-thumb-delete delete-ticket-attachment" aria-label="Delete {{ att.filename }}">
+                            <i class="bi bi-trash" aria-hidden="true"></i>
+                        </button>{% endif %}
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endif %}
+        </div>
+        </fieldset>
+
+        {% if is_edit and ticket and is_closed %}
+        <div class="readonly-banner">
+            <span class="banner-text">
+                <i class="bi bi-lock-fill" aria-hidden="true"></i>
+                This ticket is closed. Re-open it to make changes.
+            </span>
+        </div>
+        {% endif %}
+
+        <div class="ticket-form-actions">
+            {% if not is_readonly %}
+            <button type="submit" class="np-button np-button-primary">
+                <i class="bi bi-check-circle me-1" aria-hidden="true"></i>
+                {% if is_edit %}Save Changes{% else %}Create Ticket{% endif %}
+            </button>
+            {% endif %}
+
+            {% if is_edit %}
+                {% if ticket.status == 'open' %}
+                <button type="submit" name="ticket_action" value="close" class="np-button">
+                    <i class="bi bi-check2-all me-1" aria-hidden="true"></i> Close Ticket
+                </button>
+                {% else %}
+                <button type="submit" name="ticket_action" value="reopen" class="np-button">
+                    <i class="bi bi-arrow-counterclockwise me-1" aria-hidden="true"></i> Re-open Ticket
                 </button>
                 {% endif %}
+            {% endif %}
 
-                {% if is_edit %}
-                    {% if ticket.status == 'open' %}
-                    <button type="submit" name="ticket_action" value="close" class="btn btn-outline-secondary">
-                        <i class="bi bi-check2-all me-1" aria-hidden="true"></i> Close Ticket
-                    </button>
-                    {% else %}
-                    <button type="submit" name="ticket_action" value="reopen" class="btn btn-outline-warning">
-                        <i class="bi bi-arrow-counterclockwise me-1" aria-hidden="true"></i> Re-open Ticket
-                    </button>
-                    {% endif %}
-                {% endif %}
-
-                {% if circuit %}
-                <a href="{% url 'circuits_profiling:circuit_detail' circuit_type circuit.pk %}?tab=tickets" class="btn btn-outline-secondary">
-                    <i class="bi bi-x-circle me-1" aria-hidden="true"></i> Back
-                </a>
-                {% else %}
-                <a href="{% url 'circuits_profiling:ticket_list' %}" class="btn btn-outline-secondary">
-                    <i class="bi bi-x-circle me-1" aria-hidden="true"></i> Back
-                </a>
-                {% endif %}
-            </div>
-        </form>
-    </div>
-</div>
+            {% if circuit %}
+            <a href="{% url 'circuits_profiling:circuit_detail' circuit_type circuit.pk %}?tab=tickets" class="np-button">
+                <i class="bi bi-x-circle me-1" aria-hidden="true"></i> Back
+            </a>
+            {% else %}
+            <a href="{% url 'circuits_profiling:ticket_list' %}" class="np-button">
+                <i class="bi bi-x-circle me-1" aria-hidden="true"></i> Back
+            </a>
+            {% endif %}
+        </div>
+    </form>
+</section>
 {% endblock %}
 
 {% block extra_js %}
@@ -245,7 +267,7 @@
 <script>
 (function () {
     "use strict";
-    
+
     var circuitSelect = document.querySelector('select[name="circuit_id"]');
     var circuitTypeInput = document.getElementById("circuitTypeInput");
     if (circuitSelect && circuitTypeInput) {
@@ -258,7 +280,9 @@
     document.querySelectorAll(".extra-circuit-select").forEach(function (select) {
         select.addEventListener("change", function () {
             var option = select.options[select.selectedIndex];
-            var typeInput = select.parentElement.querySelector(".extra-circuit-type");
+            // The liquid dropdown wraps the select, so look up from the slot, not the parent.
+            var slot = select.closest(".extra-circuit-slot") || select.parentElement;
+            var typeInput = slot.querySelector(".extra-circuit-type");
             if (typeInput) typeInput.value = option.dataset.type || "";
         });
     });
@@ -280,7 +304,7 @@
 
         document.getElementById("confirmDeleteTicketBtn").addEventListener("click", async function () {
             if (!urlToDelete || !itemToDelete) return;
-            
+
             var confirmBtn = this;
             confirmBtn.disabled = true;
             confirmBtn.innerHTML = '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> Deleting...';
@@ -296,12 +320,12 @@
                     credentials: "same-origin"
                 });
                 var data = await response.json();
-                
+
                 if (!response.ok || !data.ok) throw new Error("Delete failed.");
-                
+
                 itemToDelete.remove();
                 deleteModal.hide();
-                
+
             } catch (err) {
                 alert(err.message);
             } finally {

@@ -8,7 +8,7 @@ def platform(request):
     """Read the existing preference table without moving models or user data."""
     from records.models import UserPreference
 
-    theme = UserPreference.Theme.STANDARD_LIGHT
+    theme = UserPreference.Theme.LIGHT
     if request.user.is_authenticated:
         theme = (
             UserPreference.objects.filter(user=request.user)

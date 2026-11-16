@@ -1,0 +1,66 @@
+/* Light: lavender canvas, an indigo floating sidebar and teal signal marks.
+   Same token sets as themes/notepad.css. */
+html[data-theme="light"] {
+    /* Shell tokens */
+    --np-paper: #eef0fa;
+    --np-sheet: #ffffff;
+    --np-band: #f4f5fd;
+    --np-sidebar: #1f2260;
+    --np-ink: #1c1e4e;
+    --np-ink-soft: #343772;
+    --np-muted: #6b6e9b;
+    --np-line: #b9bce6;
+    --np-line-soft: #d4d6f1;
+    --np-rule: transparent;
+    --np-accent: #3b3f9c;
+    --np-accent-hover: #2f3283;
+    --np-accent-soft: #e4e6f9;
+    --np-accent-ink: #2f3283;
+    --np-signal: #2bb3a3;
+    --np-signal-ink: #178a7c;
+    --np-done: #1f8a6d;
+    --np-done-soft: #dcf3ec;
+    --np-shadow: 0 6px 20px rgba(44, 47, 116, .08);
+    --np-head-bg: #2f3387;
+    --np-head-text: #ffffff;
+    --np-card-line: var(--np-line-soft);
+    --np-card-radius: 14px;
+    --np-field-radius: 8px;
+    --np-select-radius: 8px;
+    --np-menu-radius: 14px;
+    --np-zone-radius: 12px;
+    --np-button-radius: 999px;
+    --np-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    --sidebar-bullet: #6e72b8;
+
+    /* Shared palette */
+    --page-bg: var(--np-paper); --grid-line: transparent;
+    --text: var(--np-ink); --muted: var(--np-muted);
+    --sidebar-bg: var(--np-sidebar); --sidebar-link: #c3c6ee;
+    --sidebar-link-hover: #fff; --sidebar-hover: #2f3374;
+    --sidebar-border: #2a2d70;
+    --card-bg: var(--np-sheet); --surface-raised: var(--np-band);
+    --card-border: var(--np-line-soft);
+    --card-shadow: var(--np-shadow);
+    --card-hover-shadow: 0 14px 34px rgba(44, 47, 116, .16);
+    --accent: var(--np-accent); --accent-hover: var(--np-accent-hover);
+    --accent-rgb: 59, 63, 156; --accent-contrast: #fff;
+    --canvas-base: var(--np-paper); --canvas-dot: transparent;
+    --canvas-glow-a: rgba(59, 63, 156, .06); --canvas-glow-b: rgba(43, 179, 163, .06);
+    --canvas-orbit: rgba(59, 63, 156, .14); --dialog-bg: var(--np-sheet);
+    --feedback-success: #1f8a6d;
+    --header-bg: #e9ebf9;
+    --table-row-bg: var(--np-sheet); --table-heading-bg: #f0f1fb;
+    --table-heading-text: #2f3283; --table-border: #dadcf2;
+    --table-hover: #f4f5fd;
+    --input-bg: #fff; --input-border: #b9bce6;
+    --input-color-scheme: light; --placeholder: #8285b4;
+    --focus-glow: rgba(59, 63, 156, .18);
+    --summary-neutral: #f4f5fd; --summary-success: #dcf3ec;
+    --summary-warning: #fff1d6; --summary-info: #dfe9fb;
+    --warning-border: #e8b53f;
+    --badge-success-bg: #1f8a6d; --badge-success-text: #fff;
+    --badge-warning-bg: #f0c050; --badge-warning-text: #2d260f;
+    --badge-info-bg: #c9dcf7; --badge-info-text: #1f3f73;
+    --badge-secondary-bg: #6468a3; --badge-secondary-text: #fff;
+}

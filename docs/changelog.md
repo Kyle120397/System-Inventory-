@@ -1,5 +1,25 @@
 # Changelog
 
+## Three themes and the shared form panel — 16 November 2026
+
+- Replaced the four account themes with three: **Notepad** (the paper look
+  previously used by IT Ticketing), **Light** (lavender canvas, indigo floating
+  sidebar, teal marks) and **Dark** (navy canvas, same shell). Migration
+  `records.0011` maps saved values: standard-light and modern-light become
+  light, cyber becomes dark; the default is light.
+- The sidebar, canvas and card palette now follow the chosen theme in every
+  module. The Operations Portal keeps its existing light and dark look.
+- Moved the IT Ticketing form look into shared assets: `core/css/form_panel.css`,
+  `core/js/liquid_select.js` and `core/js/dropzone.js` load from the shell.
+  The liquid dropdown keeps `<optgroup>` headings and shows the empty choice as
+  a hint (Select department, Select local, Select a circuit).
+- Circuit Profiling uses the same breadcrumb topbar and footer as IT Ticketing;
+  the circuit and ticket forms use the shared panel, liquid dropdowns and drop
+  zones. Field names, IDs, permissions, validation and the map/related-link
+  widgets are unchanged.
+- `paste_screenshot.js` now skips zones that `dropzone.js` already handles, so a
+  pasted screenshot is attached once.
+
 ## Internal IT Ticketing module — 13 November 2026
 
 - Added the `it_ticketing` module with notepad UI, per-user dashboards, Zendesk-style

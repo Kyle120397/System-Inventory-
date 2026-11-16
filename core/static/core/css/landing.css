@@ -1,4 +1,41 @@
 /* Operations Portal: Existing Card Arrangement, Shared WeaveTech Identity */
+
+/* The portal keeps its own look in every theme: the light dotted canvas for
+   Notepad and Light, the charcoal canvas for Dark. Module cards keep their
+   per-module accent colours (see workspace.css). */
+body[data-module="portal"] {
+    --canvas-base: #f4f5f6; --canvas-dot: rgba(20, 30, 45, .14);
+    --canvas-glow-a: rgba(23, 20, 106, .045); --canvas-glow-b: rgba(22, 141, 210, .04);
+    --canvas-orbit: rgba(23, 20, 106, .065);
+    --text: #212529; --muted: #6c757d;
+    --card-bg: #fff; --surface-raised: #f8f9fa; --card-border: #dee2e6;
+    --card-shadow: 0 1px 4px rgba(15, 23, 42, .08);
+    --card-hover-shadow: 0 8px 25px rgba(15, 23, 42, .15);
+    --accent: #3b3594; --accent-hover: #2b2775;
+    --accent-rgb: 59, 53, 148; --accent-contrast: #fff;
+    --input-bg: #fff; --input-border: #ced4da; --placeholder: #788596;
+    --focus-glow: rgba(59, 53, 148, .18); --dialog-bg: #fff;
+    --module-accent: #4b45a5;
+    font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+}
+html[data-theme="notepad"] body[data-module="portal"] {
+    --canvas-base: #f5eee3; --canvas-dot: rgba(84, 62, 36, .2);
+    --canvas-glow-a: transparent; --canvas-glow-b: transparent;
+}
+html[data-bs-theme="dark"] body[data-module="portal"] {
+    --canvas-base: #141922; --canvas-dot: rgba(169, 185, 218, .17);
+    --canvas-glow-a: rgba(90, 78, 160, .10); --canvas-glow-b: rgba(30, 112, 160, .08);
+    --canvas-orbit: rgba(169, 185, 218, .09);
+    --text: #e7edf5; --muted: #a2b2c3;
+    --card-bg: #1d2734; --surface-raised: #263548; --card-border: #36475b;
+    --card-shadow: 0 5px 20px rgba(0, 0, 0, .17);
+    --card-hover-shadow: 0 9px 26px rgba(0, 0, 0, .30);
+    --accent: #9ab8f5; --accent-hover: #b5ccfa;
+    --accent-rgb: 154, 184, 245; --accent-contrast: #101b30;
+    --input-bg: #111d2b; --input-border: #486078; --placeholder: #a0b4c8;
+    --focus-glow: rgba(75, 159, 255, .25); --dialog-bg: #1d2734;
+    --module-accent: #b2aaff;
+}
 .selector-page {
     min-height: 100vh;
     min-height: 100svh;

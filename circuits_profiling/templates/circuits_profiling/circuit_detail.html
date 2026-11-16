@@ -10,7 +10,8 @@
 <link rel="stylesheet" href="{% static 'circuits_profiling/css/circuit_detail.css' %}">
 {% endblock %}
 
-{% block content %}
+{% block crumb %}{{ circuit.company_name }}{% endblock %}
+{% block page %}
 <div id="circuitDetail" data-can-change="{{ can_change|yesno:'true,false' }}"
      {% if tab == 'details' %}
      data-update-url="{% url 'circuits_profiling:circuit_field_update' circuit_type circuit.pk %}"

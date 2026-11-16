@@ -1,32 +1,66 @@
-/* Dark: a subdued dotted canvas with opaque reading surfaces. */
+/* Dark: deep navy canvas, an indigo floating sidebar and teal signal marks.
+   Same token sets as themes/notepad.css. */
 html[data-theme="dark"] {
-    --page-bg: #121922; --grid-line: transparent;
-    --text: #e7edf5; --muted: #a2b2c3;
-    --sidebar-bg: #0b111a; --sidebar-link: #a6b4c8;
-    --sidebar-link-hover: #fff; --sidebar-hover: #202b3b;
-    --sidebar-border: #273749;
-    --card-bg: #1d2734; --surface-raised: #263548;
-    --card-border: #36475b;
-    --card-shadow: 0 5px 20px rgba(0, 0, 0, .17);
-    --card-hover-shadow: 0 9px 26px rgba(0, 0, 0, .30);
-    --accent: #9ab8f5; --accent-hover: #b5ccfa;
-    --accent-rgb: 154, 184, 245; --accent-contrast: #101b30;
-    --canvas-base: #141922; --canvas-dot: rgba(169, 185, 218, .17);
-    --canvas-glow-a: rgba(90, 78, 160, .10); --canvas-glow-b: rgba(30, 112, 160, .08);
-    --canvas-orbit: rgba(169, 185, 218, .09); --dialog-bg: #1d2734;
-    --feedback-success: #8bf7bc;
-    --header-bg: #213247;
-    --table-row-bg: #1d2734; --table-heading-bg: #25384b;
-    --table-heading-text: #c2e0f7; --table-border: #384a5d;
-    --table-hover: #30445a;
-    --input-bg: #111d2b; --input-border: #486078;
-    --input-color-scheme: dark; --placeholder: #a0b4c8;
-    --focus-glow: rgba(75, 159, 255, .25);
-    --summary-neutral: #263544; --summary-success: #183d31;
-    --summary-warning: #45391a; --summary-info: #1c3b4a;
-    --warning-border: #cda83c;
-    --badge-success-bg: #164c37; --badge-success-text: #8bf7bc;
-    --badge-warning-bg: #50401a; --badge-warning-text: #ffe18a;
-    --badge-info-bg: #1a4354; --badge-info-text: #a0e6ff;
-    --badge-secondary-bg: #394f64; --badge-secondary-text: #e6f0f9;
+    /* Shell tokens */
+    --np-paper: #10112f;
+    --np-sheet: #171940;
+    --np-band: #1d1f4d;
+    --np-sidebar: #15173d;
+    --np-ink: #e8e9fb;
+    --np-ink-soft: #c9cbf0;
+    --np-muted: #9b9ec9;
+    --np-line: #3b3f8f;
+    --np-line-soft: #2f3277;
+    --np-rule: transparent;
+    --np-accent: #4f54c0;
+    --np-accent-hover: #6469d3;
+    --np-accent-soft: rgba(79, 84, 192, .24);
+    --np-accent-ink: #b3b7f7;
+    --np-signal: #4fd1c5;
+    --np-signal-ink: #4fd1c5;
+    --np-done: #7fe0c0;
+    --np-done-soft: rgba(127, 224, 192, .14);
+    --np-shadow: 0 10px 28px rgba(0, 0, 0, .28);
+    --np-head-bg: #2b2e7a;
+    --np-head-text: #ffffff;
+    --np-card-line: var(--np-line-soft);
+    --np-card-radius: 14px;
+    --np-field-radius: 8px;
+    --np-select-radius: 8px;
+    --np-menu-radius: 14px;
+    --np-zone-radius: 12px;
+    --np-button-radius: 999px;
+    --np-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    --sidebar-bullet: #4d5199;
+
+    /* Shared palette */
+    --page-bg: var(--np-paper); --grid-line: transparent;
+    --text: var(--np-ink); --muted: var(--np-muted);
+    --sidebar-bg: var(--np-sidebar); --sidebar-link: #aeb1dc;
+    --sidebar-link-hover: #fff; --sidebar-hover: #2a2d6e;
+    --sidebar-border: #2c2f70;
+    --card-bg: var(--np-sheet); --surface-raised: var(--np-band);
+    --card-border: var(--np-line-soft);
+    --card-shadow: var(--np-shadow);
+    --card-hover-shadow: 0 16px 40px rgba(0, 0, 0, .4);
+    --accent: #6267d6; --accent-hover: #7a7fe6;
+    --accent-rgb: 98, 103, 214; --accent-contrast: #fff;
+    --canvas-base: var(--np-paper); --canvas-dot: transparent;
+    --canvas-glow-a: rgba(79, 84, 192, .14); --canvas-glow-b: rgba(79, 209, 197, .07);
+    --canvas-orbit: rgba(120, 125, 220, .18); --dialog-bg: var(--np-sheet);
+    --feedback-success: #7fe0c0;
+    --header-bg: var(--np-band);
+    --table-row-bg: var(--np-sheet); --table-heading-bg: #1e2052;
+    --table-heading-text: #c9cbf5; --table-border: #2f3277;
+    --table-hover: #222463;
+    --input-bg: #1a1c48; --input-border: #3b3f8f;
+    --input-color-scheme: dark; --placeholder: #8a8dbb;
+    --focus-glow: rgba(98, 103, 214, .3);
+    --summary-neutral: #1d1f4d; --summary-success: #163f3b;
+    --summary-warning: #43381c; --summary-info: #1a3a55;
+    --warning-border: #d1ab3f;
+    --badge-success-bg: #1a6a56; --badge-success-text: #9ff2d9;
+    --badge-warning-bg: #5a4a1a; --badge-warning-text: #ffe08a;
+    --badge-info-bg: #1f4a63; --badge-info-text: #a6e4ff;
+    --badge-secondary-bg: #3f4390; --badge-secondary-text: #e6e7fb;
 }

@@ -1,7 +1,7 @@
 {% load static %}
 <!DOCTYPE html>
-<html lang="en" data-theme="standard-light" data-bs-theme="light"
-      data-theme-current="{{ user_theme|default:'standard-light' }}"
+<html lang="en" data-theme="light" data-bs-theme="light"
+      data-theme-current="{{ user_theme|default:'light' }}"
       data-theme-save-url="{% url 'save_theme' %}">
 <head>
     <meta charset="UTF-8">
@@ -10,11 +10,11 @@
     <script>
     (function () {
         const root = document.documentElement;
-        const allowed = ["standard-light", "modern-light", "dark", "cyber"];
+        const allowed = ["notepad", "light", "dark"];
         const saved = root.dataset.themeCurrent;
-        const theme = allowed.includes(saved) ? saved : "standard-light";
+        const theme = allowed.includes(saved) ? saved : "light";
         root.dataset.theme = theme;
-        root.dataset.bsTheme = ["dark", "cyber"].includes(theme) ? "dark" : "light";
+        root.dataset.bsTheme = theme === "dark" ? "dark" : "light";
     })();
     </script>
     <link rel="stylesheet" href="{% static 'core/vendor/bootstrap/bootstrap.min.css' %}">
@@ -22,10 +22,9 @@
     <link rel="stylesheet" href="{% static 'core/css/brand.css' %}">
     <link rel="stylesheet" href="{% static 'core/css/layout.css' %}">
     <link rel="stylesheet" href="{% static 'core/css/components.css' %}">
-    <link rel="stylesheet" href="{% static 'core/css/themes/standard-light.css' %}">
-    <link rel="stylesheet" href="{% static 'core/css/themes/modern-light.css' %}">
+    <link rel="stylesheet" href="{% static 'core/css/themes/notepad.css' %}">
+    <link rel="stylesheet" href="{% static 'core/css/themes/light.css' %}">
     <link rel="stylesheet" href="{% static 'core/css/themes/dark.css' %}">
-    <link rel="stylesheet" href="{% static 'core/css/themes/cyber.css' %}">
     {% block module_css %}{% endblock %}
     {% block extra_css %}{% endblock %}
     <link rel="stylesheet" href="{% static 'core/css/workspace.css' %}">
@@ -33,6 +32,7 @@
     <link rel="stylesheet" href="{% static 'core/css/account.css' %}">
     <link rel="stylesheet" href="{% static 'core/css/print.css' %}">
     <link rel="stylesheet" href="{% static 'core/css/notepad.css' %}">
+    <link rel="stylesheet" href="{% static 'core/css/form_panel.css' %}">
     <link rel="stylesheet" href="{% static 'core/css/attachment_preview.css' %}">
 </head>
 <body class="brand-background" data-module="{% block app_module %}portal{% endblock %}" data-ui="{% block ui_variant %}classic{% endblock %}">
@@ -70,11 +70,13 @@
 {% endblock %}
 <script src="{% static 'core/vendor/bootstrap/bootstrap.bundle.min.js' %}"></script>
 <script src="{% static 'core/js/account.js' %}"></script>
-<script src="{% static 'core/js/theme.js' %}"></script>
+<script src="{% static 'core/js/theme.js' %}?v=3themes"></script>
 <script src="{% static 'core/js/sidebar.js' %}"></script>
 <script src="{% static 'core/js/workspace.js' %}"></script>
 {% include "core/includes/_attachment_preview_modal.html" %}
 <script src="{% static 'core/js/attachment_preview.js' %}"></script>
+<script src="{% static 'core/js/liquid_select.js' %}"></script>
+<script src="{% static 'core/js/dropzone.js' %}"></script>
 <script src="{% static 'core/js/paste_screenshot.js' %}"></script>
 {% block module_js %}{% endblock %}
 {% block extra_js %}{% endblock %}

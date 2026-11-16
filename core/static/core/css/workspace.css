@@ -11,6 +11,13 @@ html[data-bs-theme="dark"] [data-module="schedule"] { --module-accent: #71d2c1; 
 html[data-bs-theme="dark"] [data-module="inventory"] { --module-accent: #ebc17a; }
 html[data-bs-theme="dark"] [data-module="circuits"] { --module-accent: #cfabf4; }
 html[data-bs-theme="dark"] [data-module="office_templates"] { --module-accent: #8dd4bb; }
+/* Inside a module every page shares the theme's signal colour, so the sidebar,
+   eyebrows and headings look the same from module to module. The portal cards
+   above keep their per-module colours. */
+html[data-theme] body:not([data-module="portal"]) {
+    --module-accent: var(--np-signal-ink, var(--accent));
+    --nav-accent: var(--np-signal, var(--accent));
+}
 
 /* Shared Typography and Navigation Context */
 body {
