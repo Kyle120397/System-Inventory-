@@ -1,11 +1,13 @@
 import csv
 from io import BytesIO, StringIO
+from xml.sax.saxutils import escape
 
 from django.contrib.auth.decorators import login_required
 from django.http import HttpResponse
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 from openpyxl import Workbook
+from openpyxl.cell.cell import ILLEGAL_CHARACTERS_RE
 from openpyxl.styles import Alignment, Font, PatternFill
 from reportlab.lib import colors
 from reportlab.lib.enums import TA_LEFT
@@ -64,6 +66,13 @@ def _row(ticket, keys):
     return [values.get(key, "") for key in keys]
 
 
+def _clean(value):
+    """Strip control characters that spreadsheet/PDF writers reject."""
+    if isinstance(value, str):
+        return ILLEGAL_CHARACTERS_RE.sub("", value)
+    return value
+
+
 def _selected_fields(request):
     allowed = {key: label for key, label in EXPORT_FIELDS}
     chosen = [key for key in request.POST.getlist("fields") if key in allowed]
@@ -96,7 +105,7 @@ def _xlsx_response(tickets, keys, labels):
         cell.fill = header_fill
         cell.alignment = Alignment(vertical="center")
     for ticket in tickets:
-        sheet.append(_row(ticket, keys))
+        sheet.append([_clean(item) for item in _row(ticket, keys)])
     for column in sheet.columns:
         width = min(max(len(str(cell.value or "")) for cell in column) + 4, 48)
         sheet.column_dimensions[column[0].column_letter].width = width
@@ -160,7 +169,7 @@ def _pdf_response(tickets, keys, labels):
     ]
     data = [[Paragraph(label, header_cell) for label in labels]]
     for ticket in tickets:
-        data.append([Paragraph(str(value).replace("\n", "<br/>") or "—", cell) for value in _row(ticket, keys)])
+        data.append([Paragraph(escape(_clean(str(value))).replace("\n", "<br/>") or "—", cell) for value in _row(ticket, keys)])
     width = landscape(A4)[0] - 24 * mm
     col_width = width / max(len(labels), 1)
     table = Table(data, colWidths=[col_width] * len(labels), repeatRows=1)

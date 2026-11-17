@@ -10,7 +10,7 @@ from ..forms import TicketCommentForm, TicketForm, TicketPropertiesForm
 from ..models import Category, Department, Ticket, TicketAttachment, TicketComment, TicketEvent
 from ..queries import apply_ticket_filters, can_manage_tickets, visible_tickets
 
-TICKETS_PER_PAGE = 25
+TICKETS_PER_PAGE = 10
 
 
 def _user_label(user):
@@ -42,7 +42,9 @@ def ticket_list(request):
     params = request.GET.copy()
     params["_user_id"] = request.user.pk
     qs, view, search = apply_ticket_filters(visible_tickets(request.user), params)
-    page = Paginator(qs, TICKETS_PER_PAGE).get_page(request.GET.get("page"))
+    paginator = Paginator(qs, TICKETS_PER_PAGE)
+    page = paginator.get_page(request.GET.get("page"))
+    page_range = paginator.get_elided_page_range(page.number, on_each_side=1, on_ends=1)
     query = request.GET.copy()
     query.pop("page", None)
     list_query = query.urlencode()
@@ -51,6 +53,7 @@ def ticket_list(request):
         "it_ticketing/ticket_list.html",
         {
             "page_obj": page,
+            "page_range": page_range,
             "view": view,
             "search_query": search,
             "selected_status": request.GET.get("status", ""),

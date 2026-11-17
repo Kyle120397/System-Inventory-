@@ -113,7 +113,32 @@
             </tbody>
         </table>
     </div>
-    {% include "core/_pagination.html" %}
+    <div class="list-table-footer">
+        <p class="list-table-count">{% if page_obj.paginator.count %}Showing {{ page_obj.start_index }}–{{ page_obj.end_index }} of {{ page_obj.paginator.count }} tickets{% else %}0 tickets{% endif %}</p>
+        {% if page_obj.has_other_pages %}
+        <nav class="custom-pagination" aria-label="Ticket list pages">
+            {% if page_obj.has_previous %}
+                <a href="?{{ list_query }}{% if list_query %}&{% endif %}page={{ page_obj.previous_page_number }}" class="page-btn" aria-label="Previous page"><i class="bi bi-chevron-left" aria-hidden="true"></i></a>
+            {% else %}
+                <span class="page-btn disabled"><i class="bi bi-chevron-left" aria-hidden="true"></i></span>
+            {% endif %}
+            {% for page_num in page_range %}
+                {% if page_num == page_obj.number %}
+                    <span class="page-btn active" aria-current="page">{{ page_num }}</span>
+                {% elif page_num == '…' %}
+                    <span class="page-btn disabled">…</span>
+                {% else %}
+                    <a href="?{{ list_query }}{% if list_query %}&{% endif %}page={{ page_num }}" class="page-btn">{{ page_num }}</a>
+                {% endif %}
+            {% endfor %}
+            {% if page_obj.has_next %}
+                <a href="?{{ list_query }}{% if list_query %}&{% endif %}page={{ page_obj.next_page_number }}" class="page-btn" aria-label="Next page"><i class="bi bi-chevron-right" aria-hidden="true"></i></a>
+            {% else %}
+                <span class="page-btn disabled"><i class="bi bi-chevron-right" aria-hidden="true"></i></span>
+            {% endif %}
+        </nav>
+        {% endif %}
+    </div>
 </section>
 </div>
 {% endblock %}
