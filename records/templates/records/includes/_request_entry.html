@@ -1,7 +1,9 @@
-<section class="card shadow-sm mb-4 no-print records-entry-card" id="request-entry" data-request-entry>
-    <div class="card-body">
-        <div class="records-entry-heading"><i class="bi bi-pencil-square" aria-hidden="true"></i><div><h5 class="mb-1">New request</h5><p class="text-muted small mb-0">Paste the client ID and name from Viber.</p></div></div>
-        <form method="post" action="{% url 'request_list' %}#request-entry" data-request-entry-form{% if entry_ready %} data-entry-ready{% endif %}>
+<section class="np-card it-form-panel mb-4 no-print records-entry-card" id="request-entry" data-request-entry>
+    <div class="np-card-head">
+        <div><h2 class="np-card-title">New request</h2><p class="np-card-sub">Paste the client ID and name from Viber.</p></div>
+    </div>
+    <div class="records-entry-body">
+        <form class="ticket-form" method="post" action="{% url 'request_list' %}#request-entry" data-request-entry-form{% if entry_ready %} data-entry-ready{% endif %}>
             {% csrf_token %}
             <input type="hidden" name="inline_entry" value="1">
             {% if entry_form.errors %}
@@ -21,7 +23,7 @@
             </div>
             <div class="records-entry-footer">
                 <small class="text-muted">Save keeps your choices and clears the client and remarks. <span class="records-entry-shortcut">Ctrl + Enter to save.</span></small>
-                <button type="submit" class="btn btn-primary"><i class="bi bi-check2 me-1" aria-hidden="true"></i>Save request</button>
+                <button type="submit" class="np-button np-button-primary"><i class="bi bi-check2 me-1" aria-hidden="true"></i>Save request</button>
             </div>
         </form>
     </div>

@@ -415,3 +415,42 @@
         text-decoration: none;
     }
 }
+
+/* Shared IT Ticketing form look (form_panel.css) applied to the Records request forms */
+.records-entry-card.np-card { padding: 0; overflow: visible; }
+.records-entry-card .records-entry-body { padding: 0; }
+.records-entry-card .ticket-form { padding-top: 22px; }
+.records-entry-card .records-entry-footer { margin-top: 6px; }
+.records-modal .modal-content.it-form-panel,
+.records-standalone .modal-content.it-form-panel {
+    background-color: var(--np-sheet, #fbf8f2);
+    background-image: linear-gradient(var(--np-rule, rgba(84, 62, 36, .055)) 1px, transparent 1px);
+    background-size: 100% 28px;
+    border-radius: 16px;
+    overflow: visible;
+}
+.records-modal .modal-content.it-form-panel > .modal-header,
+.records-standalone .modal-content.it-form-panel > .modal-header {
+    align-items: center;
+    background-color: var(--np-head-bg, transparent);
+    padding: 16px 22px;
+    border-radius: 16px 16px 0 0;
+}
+.records-modal .modal-content.it-form-panel .modal-title { margin: 0; }
+.records-modal .modal-content.it-form-panel .records-eyebrow { color: var(--np-head-text, var(--np-muted)); opacity: .75; }
+.records-form-inner.ticket-form {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    padding: 0;
+    min-height: 0;
+    flex: 1 1 auto;
+}
+.records-form-inner > .modal-body { flex: 1 1 auto; overflow-y: auto; }
+.records-form-inner > .modal-footer {
+    background: var(--np-band, transparent);
+    border-radius: 0 0 16px 16px;
+    border-top: 1px solid var(--np-line-soft, var(--card-border));
+}
+.it-form-panel .records-field .form-label { font-size: .68rem; font-weight: 600; }
+.it-form-panel .records-field.has-errors .it-liquid-trigger { border-color: var(--bs-danger); }

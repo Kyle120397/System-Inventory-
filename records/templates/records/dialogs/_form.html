@@ -1,12 +1,13 @@
 <!-- New and Edit Request: Shared Fields and Save Actions -->
 <form method="post" action="{% if creating %}{% url 'request_new' %}{% else %}{% url 'request_edit' request_record.pk %}{% endif %}"
-      class="modal-content records-dialog-card" data-records-form data-records-form-kind="{% if creating %}new{% else %}edit{% endif %}">
+      class="modal-content records-dialog-card it-form-panel" data-records-form data-records-form-kind="{% if creating %}new{% else %}edit{% endif %}">
     {% csrf_token %}
     <input type="hidden" name="return_to" value="{{ return_to }}">
-    <div class="modal-header">
-        <div><div class="records-eyebrow">Client requests</div><h2 class="modal-title fs-5" id="recordsDialogTitle">{% if creating %}New request{% else %}Edit request{% endif %}</h2></div>
+    <div class="modal-header np-card-head">
+        <div><div class="records-eyebrow">Client requests</div><h2 class="modal-title fs-5 np-card-title" id="recordsDialogTitle">{% if creating %}New request{% else %}Edit request{% endif %}</h2></div>
         {% include 'records/dialogs/_close_button.html' %}
     </div>
+    <div class="ticket-form records-form-inner">
     <div class="modal-body">
         {% include 'records/dialogs/_discard.html' %}
         <div class="alert alert-danger" data-records-form-error role="alert" hidden></div>
@@ -27,8 +28,9 @@
         <p class="records-field-help mt-3 mb-0">{% if creating %}Paste the client as <strong>Account ID - Client Name</strong>.{% else %}Changes apply to this request. Completion credit stays with the recorded processor unless the status changes.{% endif %}</p>
     </div>
     <div class="modal-footer records-form-footer">
-        {% if is_dialog %}<button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>{% else %}<a class="btn btn-outline-secondary" href="{{ return_to }}">Cancel</a>{% endif %}
-        <button type="submit" class="btn btn-primary records-primary-submit" name="save_action" value="close"><i class="bi bi-check2 me-1" aria-hidden="true"></i>{% if creating %}Save request{% else %}Save changes{% endif %}</button>
-        {% if creating and is_dialog %}<button type="submit" class="btn btn-outline-primary" name="save_action" value="another">Save and add another</button>{% endif %}
+        {% if is_dialog %}<button type="button" class="np-button" data-bs-dismiss="modal">Cancel</button>{% else %}<a class="np-button" href="{{ return_to }}">Cancel</a>{% endif %}
+        <button type="submit" class="np-button np-button-primary records-primary-submit" name="save_action" value="close"><i class="bi bi-check2 me-1" aria-hidden="true"></i>{% if creating %}Save request{% else %}Save changes{% endif %}</button>
+        {% if creating and is_dialog %}<button type="submit" class="np-button" name="save_action" value="another">Save and add another</button>{% endif %}
+    </div>
     </div>
 </form>

@@ -112,7 +112,11 @@
         select.addEventListener("change", function () { syncValue(wrap); });
     }
 
-    document.querySelectorAll(".it-form-panel select.form-select:not([multiple])").forEach(enhance);
+    // Re-runnable so dialogs that load their form later (Records) get the same dropdowns.
+    window.itLiquidSelectInit = function (root) {
+        (root || document).querySelectorAll(".it-form-panel select.form-select:not([multiple])").forEach(enhance);
+    };
+    window.itLiquidSelectInit(document);
 
     document.addEventListener("click", function (event) {
         if (!event.target.closest(".it-liquid-select")) closeAll();

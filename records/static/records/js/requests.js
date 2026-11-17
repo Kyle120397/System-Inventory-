@@ -55,6 +55,7 @@
     }
     function setContent(html, invalid) {
         dialogBody.innerHTML = html;
+        if (window.itLiquidSelectInit) window.itLiquidSelectInit(dialogBody);
         const card = dialogBody.querySelector(".modal-content");
         if (!card)
             throw new Error(
