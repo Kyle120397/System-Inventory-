@@ -1,0 +1,41 @@
+{% extends "chat_monitoring/base.html" %}
+{% block title %}CS accounts | Chat Monitoring{% endblock %}
+{% block crumb %}CS accounts{% endblock %}
+
+{% block content %}
+<div class="np-page">
+{% include "chat_monitoring/_messages.html" %}
+<section class="np-hero"><div><h1 class="np-greeting">CS accounts</h1></div></section>
+<div class="cm-settings-grid">
+    <section class="np-card">
+        <div class="np-card-head"><h2 class="np-card-title">Agents</h2></div>
+        <div class="table-responsive cm-table-wrap">
+            <table class="table cm-table">
+                <thead><tr><th>CS number</th><th>Name</th><th>Username</th><th>Active</th><th></th></tr></thead>
+                <tbody>
+                {% for p in profiles %}
+                <tr><td>{{ p.cs_number }}</td><td>{{ p.display_name }}</td><td>{{ p.user.username }}</td><td>{{ p.user.is_active|yesno:"Yes,No" }}</td>
+                    <td><a class="np-link" href="?edit={{ p.pk }}">Edit</a></td></tr>
+                {% empty %}<tr><td colspan="5" class="np-muted cm-empty">No CS accounts yet.</td></tr>{% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+    <section class="np-card">
+        <div class="np-card-head"><h2 class="np-card-title">{% if editing %}Edit {{ editing.label }}{% else %}New CS account{% endif %}</h2></div>
+        <form method="post" class="cm-form">
+            {% csrf_token %}
+            {% if editing %}<input type="hidden" name="id" value="{{ editing.pk }}">{% endif %}
+            {{ form.non_field_errors }}
+            {% for field in form %}
+            <div class="cm-field"><label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{% for e in field.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}</div>
+            {% endfor %}
+            <div class="cm-form-actions">
+                <button class="np-button np-button-primary" type="submit">Save</button>
+                {% if editing %}<a class="np-link" href="{% url 'chat_monitoring:settings_agents' %}">Cancel</a>{% endif %}
+            </div>
+        </form>
+    </section>
+</div>
+</div>
+{% endblock %}

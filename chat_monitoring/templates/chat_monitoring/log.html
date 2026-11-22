@@ -1,0 +1,100 @@
+{% extends "chat_monitoring/base.html" %}
+{% load static %}
+{% block title %}Log chats | Chat Monitoring{% endblock %}
+{% block crumb %}Log chats{% endblock %}
+{% block module_js %}<script src="{% static 'chat_monitoring/js/grid.js' %}" defer></script>{% endblock %}
+
+{% block content %}
+<div class="np-page">
+{% include "chat_monitoring/_messages.html" %}
+<section class="np-hero">
+    <div>
+        <p class="np-eyebrow"><span class="np-dot" aria-hidden="true"></span>{{ agent_label }}</p>
+        <h1 class="np-greeting">Log a chat</h1>
+    </div>
+</section>
+
+<section class="np-card it-form-panel cm-log-panel">
+    <div class="np-card-head">
+        <h2 class="np-card-title">New chat</h2>
+    </div>
+    <form id="cmLogForm" class="ticket-form cm-log-form" data-save-url="{% url 'chat_monitoring:row_save' %}" data-delete-url="{% url 'chat_monitoring:row_delete' 0 %}" novalidate>
+        {% csrf_token %}
+        <div class="cm-log-row">
+            <div class="cm-c-name">
+                <label for="cmName" class="form-label">Facebook name</label>
+                <input id="cmName" type="text" name="facebook_name" maxlength="200" class="form-control" autocomplete="off" placeholder="Customer's Facebook name" autofocus>
+            </div>
+            <div class="cm-c-local">
+                <label for="cmLocal" class="form-label">Local</label>
+                <select id="cmLocal" name="local" class="form-select"><option value="">No local</option>{% for item in locals %}<option value="{{ item.pk }}">{{ item.name }}</option>{% endfor %}</select>
+            </div>
+            <div class="cm-c-concern">
+                <label for="cmConcernSearch" class="form-label">Concern</label>
+                <div class="cm-combo" id="cmConcernCombo">
+                    <input type="hidden" name="concern" id="cmConcern">
+                    <input id="cmConcernSearch" type="text" class="form-control cm-combo-input" role="combobox" aria-expanded="false" aria-controls="cmConcernList" aria-autocomplete="list" autocomplete="off" placeholder="Search concern…">
+                    <i class="bi bi-search cm-combo-icon" aria-hidden="true"></i>
+                    <div class="cm-combo-menu" id="cmConcernList" role="listbox" hidden>
+                        {% for group in concern_groups %}
+                        <div class="cm-combo-group" data-group>
+                            <div class="cm-combo-group-label">{{ group.label }}</div>
+                            {% for item in group.items %}<button type="button" role="option" class="cm-combo-option" data-value="{{ item.pk }}" data-label="{{ item.name }}">{{ item.name }}</button>{% endfor %}
+                        </div>
+                        {% endfor %}
+                        <p class="cm-combo-empty" hidden>No matching concern.</p>
+                    </div>
+                </div>
+            </div>
+            <div class="cm-c-time">
+                <label for="cmTime" class="form-label">Time</label>
+                <input id="cmTime" type="time" name="time" class="form-control" value="{{ now_time }}" required>
+            </div>
+            <div class="cm-c-date">
+                <label for="cmDate" class="form-label">Date</label>
+                <input id="cmDate" type="date" name="date" class="form-control" value="{{ today|date:'Y-m-d' }}" required>
+            </div>
+        </div>
+        <div class="cm-log-foot">
+            <div class="cm-c-remarks">
+                <label for="cmRemarks" class="form-label">Remarks <span class="cm-optional">optional</span></label>
+                <textarea id="cmRemarks" name="remarks" maxlength="500" rows="3" class="form-control" placeholder="Anything worth noting about this chat"></textarea>
+            </div>
+            <div class="cm-log-submit">
+                <span id="cmGridStatus" class="cm-status-inline" role="status" aria-live="polite"></span>
+                <button type="submit" class="np-button np-button-primary"><i class="bi bi-plus-lg" aria-hidden="true"></i> Log chat</button>
+            </div>
+        </div>
+    </form>
+</section>
+
+<section class="np-card cm-recent">
+    <div class="cm-recent-head">
+        <h2 class="np-card-title">Your recent chats</h2>
+        {% if recent %}<a href="{{ see_more_url }}" class="np-link">See more <i class="bi bi-arrow-right" aria-hidden="true"></i></a>{% endif %}
+    </div>
+    {% if recent %}
+    <div class="table-responsive cm-table-wrap">
+        <table class="table cm-table">
+            <thead><tr><th>Date</th><th>Time</th><th>Local</th><th>Facebook name</th><th>Concern</th><th>Remarks</th>{% if can_delete %}<th><span class="visually-hidden">Delete</span></th>{% endif %}</tr></thead>
+            <tbody>
+            {% for item in recent %}
+            <tr data-id="{{ item.obj.pk }}">
+                <td>{{ item.at|date:"M j, Y" }}</td>
+                <td>{% if item.obj.time_known %}{{ item.at|time:"g:i A" }}{% else %}<span class="np-muted">n/a</span>{% endif %}</td>
+                <td>{{ item.obj.local.name|default:"-" }}</td>
+                <td>{{ item.obj.facebook_name|default:"-" }}</td>
+                <td>{% if item.obj.concern %}<span class="cm-tag cm-tag-{{ item.obj.concern.group }}">{{ item.obj.concern.name }}</span>{% else %}-{% endif %}</td>
+                <td>{{ item.obj.remarks }}</td>
+                {% if can_delete %}<td class="cm-row-actions"><button type="button" class="cm-row-delete" title="Delete this chat" aria-label="Delete this chat"><i class="bi bi-trash" aria-hidden="true"></i></button></td>{% endif %}
+            </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <p class="np-muted cm-empty cm-recent-empty">You haven't logged any chats yet.</p>
+    {% endif %}
+</section>
+</div>
+{% endblock %}

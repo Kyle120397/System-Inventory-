@@ -1,0 +1,22 @@
+{% if rows %}
+<div data-expand>
+    <ol class="cm-rank">
+        {% for row in rows %}
+        <li{% if forloop.counter > 8 %}{% if top_only %} hidden{% else %} class="cm-extra" hidden{% endif %}{% endif %}>
+            <span class="cm-rank-no">{{ forloop.counter }}</span>
+            <span class="cm-rank-main">
+                {% if row.url %}<a class="cm-rank-label cm-rank-link" href="{{ row.url }}" title="Show these reports: {{ row.label }}">{{ row.label }}</a>{% else %}<span class="cm-rank-label" title="{{ row.label }}">{{ row.label }}</span>{% endif %}
+                <span class="cm-rank-track"><span class="cm-rank-fill{% if grouped %} cm-seg-{{ row.group }}{% endif %}" style="width: {{ row.pct }}%"></span></span>
+            </span>
+            {% if row.url %}<a class="cm-rank-value cm-rank-link" href="{{ row.url }}" aria-label="{{ row.n }} reports, show them"><b>{{ row.n }}</b></a>{% else %}<b class="cm-rank-value">{{ row.n }}</b>{% endif %}
+        </li>
+        {% endfor %}
+    </ol>
+    <div class="cm-rank-foot">
+        <span class="cm-rank-count" data-total="{{ rows|length }}" data-noun="{{ noun }}">Showing {% if rows|length > 8 %}8{% else %}{{ rows|length }}{% endif %} of {{ rows|length }} {{ noun }}</span>
+        {% if rows|length > 8 and not top_only %}<button type="button" class="cm-link-btn" data-toggle-all>View all {{ rows|length }}</button>{% endif %}
+    </div>
+</div>
+{% else %}
+<p class="np-muted cm-empty">Nothing to show for this range.</p>
+{% endif %}

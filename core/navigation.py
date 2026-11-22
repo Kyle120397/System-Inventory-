@@ -37,6 +37,7 @@ def settings_return(request, candidate):
             "settings_departments",
             "settings_categories",
         },
+        "chat_monitoring": {"dashboard", "log", "report_list", "settings_agents", "settings_locals", "settings_concerns", "import_workbook"},
     }
     if key and can_access_module(request.user, key):
         label = "Technical Schedule" if key == "schedule" else MODULES[key]["label"]

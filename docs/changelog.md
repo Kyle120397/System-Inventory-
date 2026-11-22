@@ -1,5 +1,20 @@
 # Changelog
 
+## Chat Monitoring module — 22 November 2026
+
+- Added the `chat_monitoring` module for CS Facebook chat logging. Agents enter chats
+  in an Excel-style grid (Local, Facebook name, Concern, Date, Time) under their own
+  account; pasting rows copied from Excel works. Each login has a CS number
+  (`CSProfile`), for example "Erica 218".
+- Dashboard: total reports, network outages, Network / Service / Other concern
+  groups, top concerns, per local, per agent, hourly and daily charts, with date,
+  local, agent, group and concern filters. Reports list with Excel export.
+- Managers maintain CS accounts, locals and concern types (with group and outage flag).
+  The one-time workbook import (`import_chat_monitoring` or the Import page) fixes
+  typos and free-text times and is safe to re-run.
+- After deploying run `migrate`, then `setup_module_roles --sync` so TSR and TSR view
+  get the new module. The "Chat Monitoring Agent" group is created with the first CS account.
+
 ## Three themes and the shared form panel — 16 November 2026
 
 - Replaced the four account themes with three: **Notepad** (the paper look

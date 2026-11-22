@@ -10,4 +10,5 @@ urlpatterns = [
     path("inventory/", include("inventory.urls")),
     path("templates/", include("office_templates.urls")),
     path("ticketing/", include("it_ticketing.urls")),
+    path("chat-monitoring/", include("chat_monitoring.urls")),
 ]

@@ -1,0 +1,36 @@
+{% extends "core/base_app.html" %}
+{% load static %}
+{% block app_module %}chat_monitoring{% endblock %}
+{% block ui_variant %}notepad{% endblock %}
+{% block module_label %}Chat Monitoring{% endblock %}
+{% block title %}Chat Monitoring{% endblock %}
+{% block sidebar_title %}Chat Monitoring{% endblock %}
+{% block sidebar_nav %}{% include "chat_monitoring/_sidebar_nav.html" %}{% endblock %}
+{% block module_css %}<link rel="stylesheet" href="{% static 'chat_monitoring/css/chat_monitoring.css' %}">{% endblock %}
+{% block module_js %}{% endblock %}
+
+{% block topbar %}
+<header class="np-topbar">
+    <nav class="np-breadcrumb" aria-label="Breadcrumb">
+        <span>Chat Monitoring</span>
+        <span class="np-breadcrumb-sep" aria-hidden="true">/</span>
+        <strong aria-current="page">{% block crumb %}Dashboard{% endblock %}</strong>
+    </nav>
+    <div class="np-topbar-actions">
+        <div class="np-user-chip">
+            <span class="np-avatar" aria-hidden="true">{% if request.user.first_name %}{{ request.user.first_name|slice:":1"|upper }}{% else %}{{ request.user.username|slice:":1"|upper }}{% endif %}</span>
+            <span class="np-user-text">
+                <strong>{{ request.user.get_full_name|default:request.user.username }}</strong>
+                <small>{% if request.user.cs_profile %}CS {{ request.user.cs_profile.cs_number }}{% else %}Chat monitoring{% endif %}</small>
+            </span>
+        </div>
+    </div>
+</header>
+{% endblock %}
+
+{% block page_footer %}
+<footer class="np-footer">
+    <span>Every Facebook chat, logged once.</span>
+    <span>WeaveTech Networks, Inc. · Chat Monitoring</span>
+</footer>
+{% endblock %}

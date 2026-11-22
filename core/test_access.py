@@ -76,7 +76,7 @@ class ModuleAccessTests(TestCase):
         self.assertContains(response, "No modules assigned")
         self.assertNotContains(response, 'class="selector-card"')
         self.assertEqual(self.web.get("/settings/").status_code, 200)
-        for route in ("/records/", "/schedule/", "/inventory/", "/circuits/", "/ticketing/"):
+        for route in ("/records/", "/schedule/", "/inventory/", "/circuits/", "/ticketing/", "/chat-monitoring/"):
             with self.subTest(route=route):
                 self.assertEqual(self.web.get(route).status_code, 403)
 
@@ -115,8 +115,8 @@ class ModuleAccessTests(TestCase):
 
     def test_superuser_keeps_all_modules_without_new_groups(self):
         self.web.force_login(self.admin)
-        self.assertContains(self.web.get("/"), 'class="selector-card"', count=6)
-        for route in ("/records/", "/schedule/", "/inventory/", "/circuits/", "/templates/list/", "/ticketing/"):
+        self.assertContains(self.web.get("/"), 'class="selector-card"', count=7)
+        for route in ("/records/", "/schedule/", "/inventory/", "/circuits/", "/templates/list/", "/ticketing/", "/chat-monitoring/"):
             self.assertEqual(self.web.get(route).status_code, 200)
 
     def test_groups_are_additive_and_staff_flag_does_not_grant_module_access(self):

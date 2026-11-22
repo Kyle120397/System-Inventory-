@@ -1,0 +1,38 @@
+{% extends "chat_monitoring/base.html" %}
+{% block title %}Concerns | Chat Monitoring{% endblock %}
+{% block crumb %}Concerns{% endblock %}
+
+{% block content %}
+<div class="np-page">
+{% include "chat_monitoring/_messages.html" %}
+<section class="np-hero"><div><h1 class="np-greeting">Concerns</h1></div></section>
+<div class="cm-settings-grid">
+    <section class="np-card">
+        <div class="table-responsive cm-table-wrap">
+            <table class="table cm-table">
+                <thead><tr><th>Name</th><th>Group</th><th>Outage</th><th>Active</th><th></th></tr></thead>
+                <tbody>
+                {% for item in items %}<tr><td>{{ item.name }}</td><td>{{ item.get_group_display }}</td><td>{{ item.is_outage|yesno:"Yes," }}</td><td>{{ item.is_active|yesno:"Yes,No" }}</td><td><a class="np-link" href="?edit={{ item.pk }}">Edit</a></td></tr>{% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+    <section class="np-card">
+        <div class="np-card-head"><h2 class="np-card-title">{% if editing %}Edit {{ editing.name }}{% else %}Add new{% endif %}</h2></div>
+        <form method="post" class="cm-form">
+            {% csrf_token %}
+            {% if editing %}<input type="hidden" name="id" value="{{ editing.pk }}">{% endif %}
+            {{ form.non_field_errors }}
+            {% for field in form %}
+            <div class="cm-field{% if field.field.widget.input_type == 'checkbox' %} cm-field-check{% endif %}">{% if field.field.widget.input_type == 'checkbox' %}{{ field }} <label for="{{ field.id_for_label }}">{{ field.label }}</label>{% else %}<label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{% endif %}{% for e in field.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}</div>
+            {% endfor %}
+            <div class="cm-form-actions">
+                <button class="np-button np-button-primary" type="submit">Save</button>
+                {% if editing %}<a class="np-link" href="?">Cancel</a>{% endif %}
+            </div>
+            <p class="np-muted small">Items are deactivated, never deleted, so past reports keep their data.</p>
+        </form>
+    </section>
+</div>
+</div>
+{% endblock %}

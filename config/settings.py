@@ -60,6 +60,7 @@ INSTALLED_APPS = [
     "dbfiles",
     "office_templates",
     "it_ticketing.apps.ItTicketingConfig",
+    "chat_monitoring.apps.ChatMonitoringConfig",
 ]
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",

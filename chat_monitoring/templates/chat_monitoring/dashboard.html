@@ -1,0 +1,138 @@
+{% extends "chat_monitoring/base.html" %}
+{% load static %}
+{% block title %}Dashboard | Chat Monitoring{% endblock %}
+{% block module_js %}<script src="{% static 'chat_monitoring/js/dashboard.js' %}" defer></script>{% endblock %}
+{% block crumb %}Dashboard{% endblock %}
+
+{% block content %}
+<div class="np-page">
+{% include "chat_monitoring/_messages.html" %}
+<section class="np-hero">
+    <div>
+        <p class="np-eyebrow"><span class="np-dot" aria-hidden="true"></span>{{ filters.date_from|date:"M j, Y" }} to {{ filters.date_to|date:"M j, Y" }}</p>
+        <h1 class="np-greeting">Chat monitoring</h1>
+    </div>
+    {% if perms.chat_monitoring.add_chatreport %}
+    <a href="{% url 'chat_monitoring:log' %}" class="np-button np-button-primary"><i class="bi bi-plus-lg" aria-hidden="true"></i> Log chats</a>
+    {% endif %}
+</section>
+
+<section class="np-card"><div class="cm-filter-wrap">{% include "chat_monitoring/_filters.html" %}</div></section>
+
+<section class="cm-kpis" aria-label="Totals">
+    <div class="np-card cm-kpi cm-kpi-total">
+        <span class="cm-kpi-label">Total reports</span>
+        <strong class="cm-kpi-number">{{ data.total }}</strong>
+        <span class="cm-kpi-sub">{% if data.total %}About {{ data.per_day }} report{{ data.per_day|pluralize }} a day across the {{ data.days }} day{{ data.days|pluralize }}{% else %}No reports in this range{% endif %}</span>
+        {% if data.total %}
+        <div class="cm-split" role="img" aria-label="Reports by concern group">
+            {% for g in data.by_group %}{% if g.n %}<span class="cm-split-seg cm-seg-{{ g.key }}" style="flex-grow: {{ g.n }}" title="{{ g.label }}: {{ g.n }}"></span>{% endif %}{% endfor %}
+        </div>
+        <ul class="cm-split-legend">
+            {% for g in data.by_group %}<li><span class="cm-dot cm-seg-{{ g.key }}" aria-hidden="true"></span><span>{{ g.label }}</span><strong>{{ g.n }}</strong><small>{{ g.pct }}%</small></li>{% endfor %}
+        </ul>
+        {% endif %}
+    </div>
+    <div class="np-card cm-kpi cm-kpi-outage">
+        <span class="cm-kpi-label"><i class="bi bi-exclamation-octagon" aria-hidden="true"></i> Network outage</span>
+        <strong class="cm-kpi-number">{{ data.outage_count }}</strong>
+        <span class="cm-kpi-sub">{{ data.outage_pct }}% of all reports</span>
+    </div>
+</section>
+
+<h2 class="cm-section-title">Breakdown</h2>
+<div class="cm-grid">
+    <section class="np-card">
+        <div class="np-card-head"><div><h2 class="np-card-title">Top concerns</h2><p class="cm-card-sub">Reports by concern, largest first</p></div>
+            <ul class="cm-legend"><li><span class="cm-dot cm-seg-network"></span>Network</li><li><span class="cm-dot cm-seg-service"></span>Service</li></ul></div>
+        <div class="cm-card-body">{% include "chat_monitoring/_ranked.html" with rows=data.concerns noun="concerns" grouped=True %}</div>
+    </section>
+    <section class="np-card">
+        <div class="np-card-head"><div><h2 class="np-card-title">By local</h2><p class="cm-card-sub">Report volume and how many were network outages</p></div></div>
+        <div class="cm-card-body" data-expand>
+            {% if data.by_local %}
+            <table class="cm-local-table">
+                <thead><tr><th>Local</th><th>Reports</th><th class="num">Outages</th><th class="num">Outage rate</th></tr></thead>
+                <tbody>
+                {% for row in data.by_local %}
+                <tr{% if forloop.counter > 8 %} class="cm-extra" hidden{% endif %}>
+                    <td class="cm-local-name"><a class="cm-rank-link" href="{{ row.url }}" title="Show these reports">{{ row.label }}</a></td>
+                    <td><span class="cm-rank-bar"><span class="cm-rank-track"><span class="cm-rank-fill" style="width: {{ row.pct }}%"></span></span><a class="cm-rank-link" href="{{ row.url }}"><b>{{ row.n }}</b></a></span></td>
+                    <td class="num{% if row.alert %} is-alert{% endif %}">{{ row.outages }}</td>
+                    <td class="num{% if row.alert %} is-alert{% endif %}">{{ row.rate }}%</td>
+                </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+            <div class="cm-rank-foot">
+                <span class="cm-rank-count" data-total="{{ data.by_local|length }}" data-noun="locals">Showing {% if data.by_local|length > 8 %}8{% else %}{{ data.by_local|length }}{% endif %} of {{ data.by_local|length }} locals</span>
+                {% if data.by_local|length > 8 %}<button type="button" class="cm-link-btn" data-toggle-all>View all {{ data.by_local|length }}</button>{% endif %}
+            </div>
+            {% else %}<p class="np-muted cm-empty">No reports in this range.</p>{% endif %}
+        </div>
+    </section>
+    <section class="np-card">
+        <div class="np-card-head"><div><h2 class="np-card-title">Reports per CS agent</h2><p class="cm-card-sub">Agent codes shown after the name</p></div></div>
+        <div class="cm-card-body">{% include "chat_monitoring/_ranked.html" with rows=data.by_agent noun="agents" %}</div>
+    </section>
+    <section class="np-card">
+        <div class="np-card-head"><div><h2 class="np-card-title">Repeat chatters</h2><p class="cm-card-sub">Customers with 3 or more chats</p></div></div>
+        <div class="cm-card-body">{% include "chat_monitoring/_ranked.html" with rows=data.repeat_names noun="customers" top_only=True %}</div>
+    </section>
+</div>
+
+<h2 class="cm-section-title">Activity over time</h2>
+<section class="np-card cm-activity">
+    <div class="np-card-head">
+        <div><h2 class="np-card-title">Busiest hours</h2><p class="cm-card-sub">Chats by hour of day, {{ data.hours_window }}</p></div>
+        {% if data.peak_hour %}<span class="np-pill">Peak {{ data.peak_hour.range }}</span>{% endif %}
+    </div>
+    <div class="cm-card-body">
+        {% if data.peak_hour %}
+        <div class="cm-stats">
+            <div><span class="cm-stat-label">Busiest hour</span><strong>{{ data.peak_hour.range }}</strong></div>
+            <div><span class="cm-stat-label">Chats in that hour</span><strong>{{ data.peak_hour.n }}</strong></div>
+            {% if data.busiest_slot %}<div><span class="cm-stat-label">Single busiest hour</span><strong>{{ data.busiest_slot.day|date:"D, M j, Y" }} · {{ data.busiest_slot.range }}</strong><span class="cm-stat-sub">{{ data.busiest_slot.n }} chat{{ data.busiest_slot.n|pluralize }} on that day and time</span></div>{% endif %}
+        </div>
+        <div class="cm-chart-scroll">
+            <div class="cm-chart cm-chart-hours" role="img" aria-label="Chats by hour of day. Busiest: {{ data.peak_hour.range }} with {{ data.peak_hour.n }} chats.">
+                {% for h in data.hours %}
+                <div class="cm-col{% if h.is_peak %} is-peak{% endif %}{% if not h.n %} is-zero{% endif %}" title="{{ h.range }} · {{ h.n }} chat{{ h.n|pluralize }}">
+                    <div class="cm-col-track"><span class="cm-col-val">{% if h.n %}{{ h.n }}{% endif %}</span><span class="cm-col-fill" style="--p: {{ h.pct }}"></span></div>
+                    <span class="cm-col-label">{{ h.short }}</span>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        <p class="cm-chart-note">{% if data.hours_outside %}The other {{ data.hours_outside }} chat{{ data.hours_outside|pluralize }} happened outside {{ data.hours_window }}. {% endif %}Chats saved without a time are not counted here.</p>
+        {% else %}<p class="np-muted cm-empty">No reports with a time in this range.</p>{% endif %}
+    </div>
+</section>
+
+<section class="np-card cm-activity">
+    <div class="np-card-head">
+        <h2 class="np-card-title">Reports per day</h2>
+        {% if data.top_day %}<span class="np-pill">Avg {{ data.daily_average }} a day</span>{% endif %}
+    </div>
+    <div class="cm-card-body">
+        {% if data.daily %}
+        <div class="cm-stats">
+            {% if data.top_day %}<div><span class="cm-stat-label">Busiest day</span><strong>{{ data.top_day.day|date:"D, M j" }}</strong></div>
+            <div><span class="cm-stat-label">Chats that day</span><strong>{{ data.top_day.n }}</strong></div>{% endif %}
+            <div><span class="cm-stat-label">Daily average</span><strong>{{ data.daily_average }}</strong></div>
+        </div>
+        <div class="cm-chart-scroll">
+            <div class="cm-chart cm-chart-days" role="img" aria-label="Chats per day">
+                {% for d in data.daily %}
+                <div class="cm-col{% if d.is_peak %} is-peak{% endif %}{% if not d.n %} is-zero{% endif %}" title="{{ d.day|date:'D, M j, Y' }} · {{ d.n }} chat{{ d.n|pluralize }}">
+                    <div class="cm-col-track"><span class="cm-col-val">{% if d.show_value and d.n %}{{ d.n }}{% endif %}</span><span class="cm-col-fill" style="--p: {{ d.pct }}"></span></div>
+                    <span class="cm-col-label"><b>{{ d.day|date:"j" }}</b><em>{{ d.day|date:"D" }}</em>{% if d.new_month %}<em class="cm-month">{{ d.day|date:"M" }}</em>{% endif %}</span>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        {% else %}<p class="np-muted cm-empty">No reports in this range.</p>{% endif %}
+    </div>
+</section>
+</div>
+{% endblock %}

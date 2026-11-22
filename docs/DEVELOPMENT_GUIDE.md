@@ -80,6 +80,7 @@ Paths below are relative to the project root: the directory containing
 | `inventory/` | Stockroom, releases, collections and inventory reports. |
 | `office_templates/` | Shared office document templates. |
 | `it_ticketing/` | Internal helpdesk tickets, departments, categories and local Mailpit mail. |
+| `chat_monitoring/` | CS Facebook chat log (Excel-style grid per agent), dashboard by local and Network/Service/Other concern group, CS accounts with CS numbers, xlsx import and export. Normalization of typos and free-text times lives in `services/normalize.py`; the import is `services/importer.py` and the `import_chat_monitoring` command. Concerns and locals are deactivated, never deleted. |
 | `templates/` | Existing project-level templates where still referenced; app templates normally belong inside their owning app. |
 | `scripts/linux/` | `start_local.sh` starts Mailpit (if installed) and Django via `runlocal`. |
 | `scripts/windows/` | Waitress launch, database backup/restore and reviewed cleanup helpers. |

@@ -1,0 +1,38 @@
+{% extends "chat_monitoring/base.html" %}
+{% block title %}Import Excel | Chat Monitoring{% endblock %}
+{% block crumb %}Import Excel{% endblock %}
+
+{% block content %}
+<div class="np-page">
+{% include "chat_monitoring/_messages.html" %}
+<section class="np-hero"><div><h1 class="np-greeting">Import chat monitoring workbook</h1></div></section>
+<section class="np-card cm-import">
+    <p class="np-muted">Upload the yearly workbook (one sheet per month: AGENT, LOCAL, FACEBOOK NAME, CONCERN, DATE, TIME). Typos in concerns and locals are corrected. Rows already imported are skipped, so re-uploading is safe. Use Preview first to see what would happen.</p>
+    <form method="post" enctype="multipart/form-data" class="cm-form">
+        {% csrf_token %}
+        {{ form.non_field_errors }}
+        <div class="cm-field"><label for="{{ form.workbook.id_for_label }}">Workbook (.xlsx)</label><input type="file" name="workbook" id="{{ form.workbook.id_for_label }}" accept=".xlsx" class="form-control" required>{% for e in form.workbook.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}</div>
+        <div class="cm-form-actions">
+            <button class="np-button" type="submit" name="dry_run" value="1">Preview</button>
+            <button class="np-button np-button-primary" type="submit">Import</button>
+        </div>
+    </form>
+    {% if result %}
+    <div class="cm-result">
+        <h2 class="np-card-title">{% if result.dry_run %}Preview{% else %}Result{% endif %}</h2>
+        <ul>
+            <li>Sheets read: {{ result.sheets }}</li>
+            <li>{% if result.dry_run %}Would import{% else %}Imported{% endif %}: {{ result.created }}</li>
+            <li>Already imported (skipped): {{ result.duplicates }}</li>
+            <li>Empty rows ignored: {{ result.blank }}</li>
+            <li>Rows with no usable time (kept, left out of the hourly chart): {{ result.time_missing }}</li>
+            <li>Unreadable rows skipped: {{ result.skipped }}</li>
+            {% if result.new_locals %}<li>New locals: {{ result.new_locals|join:", " }}</li>{% endif %}
+            {% if result.new_concerns %}<li>New concerns (filed under Other, review in Concerns): {{ result.new_concerns|join:", " }}</li>{% endif %}
+        </ul>
+        {% if result.errors %}<details><summary>First problems</summary><ul>{% for line in result.errors %}<li>{{ line }}</li>{% endfor %}</ul></details>{% endif %}
+    </div>
+    {% endif %}
+</section>
+</div>
+{% endblock %}

@@ -1,0 +1,33 @@
+{% with url_name=request.resolver_match.url_name %}
+<a href="{% url 'chat_monitoring:dashboard' %}" class="sidebar-link {% if url_name == 'dashboard' %}active{% endif %}" title="Dashboard" {% if url_name == 'dashboard' %}aria-current="page"{% endif %}>
+    <i class="bi bi-speedometer2 sidebar-icon" aria-hidden="true"></i><span class="sidebar-label">Dashboard</span>
+</a>
+{% if perms.chat_monitoring.add_chatreport %}
+<a href="{% url 'chat_monitoring:log' %}" class="sidebar-link {% if url_name == 'log' %}active{% endif %}" title="Log chats" {% if url_name == 'log' %}aria-current="page"{% endif %}>
+    <i class="bi bi-table sidebar-icon" aria-hidden="true"></i><span class="sidebar-label">Log chats</span>
+</a>
+{% endif %}
+<a href="{% url 'chat_monitoring:report_list' %}" class="sidebar-link {% if url_name == 'report_list' %}active{% endif %}" title="All reports" {% if url_name == 'report_list' %}aria-current="page"{% endif %}>
+    <i class="bi bi-list-ul sidebar-icon" aria-hidden="true"></i><span class="sidebar-label">All reports</span>
+</a>
+{% if perms.chat_monitoring.change_csprofile %}
+<a href="{% url 'chat_monitoring:settings_agents' %}" class="sidebar-link {% if url_name == 'settings_agents' %}active{% endif %}" title="CS accounts">
+    <i class="bi bi-people sidebar-icon" aria-hidden="true"></i><span class="sidebar-label">CS accounts</span>
+</a>
+{% endif %}
+{% if perms.chat_monitoring.change_local %}
+<a href="{% url 'chat_monitoring:settings_locals' %}" class="sidebar-link {% if url_name == 'settings_locals' %}active{% endif %}" title="Locals">
+    <i class="bi bi-geo-alt sidebar-icon" aria-hidden="true"></i><span class="sidebar-label">Locals</span>
+</a>
+{% endif %}
+{% if perms.chat_monitoring.change_concerntype %}
+<a href="{% url 'chat_monitoring:settings_concerns' %}" class="sidebar-link {% if url_name == 'settings_concerns' %}active{% endif %}" title="Concerns">
+    <i class="bi bi-tags sidebar-icon" aria-hidden="true"></i><span class="sidebar-label">Concerns</span>
+</a>
+{% endif %}
+{% if perms.chat_monitoring.change_csprofile and perms.chat_monitoring.add_chatreport %}
+<a href="{% url 'chat_monitoring:import_workbook' %}" class="sidebar-link {% if url_name == 'import_workbook' %}active{% endif %}" title="Import Excel">
+    <i class="bi bi-file-earmark-arrow-up sidebar-icon" aria-hidden="true"></i><span class="sidebar-label">Import Excel</span>
+</a>
+{% endif %}
+{% endwith %}

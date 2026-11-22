@@ -41,6 +41,10 @@ Effective access after the navigation and module-permissions update. The same mo
 | Edit ticket / change properties | Ticketing read access + `it_ticketing.change_ticket` |
 | Departments and categories | `it_ticketing.change_department` (managers; TSR has add/change on settings models) |
 | Delete department or category | Matching delete permission |
+| Chat Monitoring dashboard, reports list and Excel export | `chat_monitoring.view_chatreport` plus read access to all four module models |
+| Log, edit or delete chats in the grid | `chat_monitoring.add_chatreport` (+ `change_chatreport` to edit/delete); the agent is always the logged-in user, and agents only touch their own rows unless they hold `change_csprofile` |
+| CS accounts, locals, concerns | `change_csprofile` / `change_local` / `change_concerntype`; creating a login also needs `auth.add_user` |
+| Import Excel workbook | `add_chatreport` + `change_csprofile`, POST + CSRF |
 | Django admin | Staff login plus Django's own model permissions; superusers have full access |
 
 Create the three business groups using `python manage.py setup_module_roles`, then assign them in Django admin → Users → Groups. See `docs/roles-and-access.md` for the complete instructions and required View sets.

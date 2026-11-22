@@ -56,6 +56,16 @@ MODULES = {
         "read": ("ticket", "department", "category"),
         "write": ("ticket", "department", "category"),
     },
+    "chat_monitoring": {
+        "app": "chat_monitoring",
+        "label": "Chat Monitoring",
+        "route": "chat_monitoring:dashboard",
+        "icon": "bi-chat-dots",
+        "entry": "Open chat monitoring",
+        "description": "Log Facebook chats per CS agent and track concerns by local",
+        "read": ("chatreport", "local", "concerntype", "csprofile"),
+        "write": ("chatreport", "local", "concerntype", "csprofile"),
+    },
 }
 
 
@@ -107,6 +117,7 @@ def standard_roles():
         "circuits": "Circuits",
         "office_templates": "Office Templates",
         "ticketing": "Ticketing",
+        "chat_monitoring": "Chat Monitoring",
     }
     for key, module in MODULES.items():
         read = set(module_permissions(key))
