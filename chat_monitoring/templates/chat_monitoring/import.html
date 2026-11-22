@@ -28,6 +28,7 @@
             <li>Rows with no usable time (kept, left out of the hourly chart): {{ result.time_missing }}</li>
             <li>Unreadable rows skipped: {{ result.skipped }}</li>
             {% if result.new_locals %}<li>New locals: {{ result.new_locals|join:", " }}</li>{% endif %}
+            {% if result.new_agents %}<li>CS agents {% if result.dry_run %}to be {% endif %}added (no password yet, set one in CS agents): {{ result.new_agents|join:", " }}</li>{% endif %}
             {% if result.new_concerns %}<li>New concerns (filed under Other, review in Concerns): {{ result.new_concerns|join:", " }}</li>{% endif %}
         </ul>
         {% if result.errors %}<details><summary>First problems</summary><ul>{% for line in result.errors %}<li>{{ line }}</li>{% endfor %}</ul></details>{% endif %}

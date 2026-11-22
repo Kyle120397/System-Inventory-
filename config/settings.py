@@ -120,6 +120,11 @@ STATIC_ROOT = _env_path("STATIC_ROOT", "staticfiles")
 MEDIA_URL = "/media/"
 MEDIA_ROOT = _env_path("MEDIA_ROOT", "media")
 
+# Chat Monitoring: `migrate` imports this workbook once, into an empty database, if the file exists.
+# Set CHAT_MONITORING_AUTO_IMPORT=0 to turn it off. It never runs during tests.
+CHAT_MONITORING_IMPORT_FILE = _env_path("CHAT_MONITORING_IMPORT_FILE", "chat-mon/Chat Monitoring 2026.xlsx")
+CHAT_MONITORING_AUTO_IMPORT = "test" not in sys.argv and _env_bool("CHAT_MONITORING_AUTO_IMPORT", True)
+
 STORAGES = {
     "default": {
         "BACKEND": "dbfiles.storage.DBStorage", 

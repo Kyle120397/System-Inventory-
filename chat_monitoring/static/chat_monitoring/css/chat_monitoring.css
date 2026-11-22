@@ -64,7 +64,8 @@
     .cm-log-foot { grid-template-columns: 1fr; }
     .cm-log-submit { align-items: stretch; }
 }
-.cm-log-panel { overflow: visible; position: relative; z-index: 5; }
+.np-card.cm-log-panel { overflow: visible !important; position: relative; z-index: 50; }
+.cm-log-panel .it-liquid-menu { max-height: none; overflow: visible; z-index: 60; }
 .cm-log-panel .np-card-head { border-radius: 16px 16px 0 0; }
 
 /* Time charts */

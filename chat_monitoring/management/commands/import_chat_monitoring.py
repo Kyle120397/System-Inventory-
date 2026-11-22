@@ -18,6 +18,7 @@ class Command(BaseCommand):
         for name in ("sheets", "created", "duplicates", "blank", "skipped", "time_missing"):
             self.stdout.write(f"{name}: {result.get(name, 0)}")
         self.stdout.write("new locals: " + (", ".join(result["new_locals"]) or "none"))
+        self.stdout.write("new agents: " + (", ".join(result["new_agents"]) or "none"))
         self.stdout.write("new concerns: " + (", ".join(result["new_concerns"]) or "none"))
         for line in result["errors"]:
             self.stdout.write(line)

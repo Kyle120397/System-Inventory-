@@ -333,6 +333,23 @@ class ImportTests(Base):
         self.assertEqual(again["duplicates"], 7)
         self.assertEqual(ChatReport.objects.count(), 7)
 
+    def test_import_creates_agents_without_a_usable_password(self):
+        rows = [["Ally 241", "SBC", f"C{i}", "Billing", datetime(2026, 11, 2), time(8, i)] for i in range(4)]
+        rows += [["Allyzia 241", "SBC", "C4", "Billing", datetime(2026, 11, 2), time(9, 0)]]
+        rows += [["Typo 99", "SBC", "T", "Billing", datetime(2026, 11, 2), time(9, 5)]]
+        preview = import_workbook(make_workbook(rows), dry_run=True)
+        self.assertEqual(preview["new_agents"], ["Ally 241"])
+        self.assertFalse(CSProfile.objects.filter(cs_number=241).exists())
+        result = import_workbook(make_workbook(rows))
+        profile = CSProfile.objects.get(cs_number=241)
+        self.assertEqual(profile.label, "Ally 241")
+        self.assertFalse(profile.user.has_usable_password())
+        self.assertTrue(profile.user.groups.filter(name=accounts.AGENT_GROUP).exists())
+        self.assertFalse(CSProfile.objects.filter(cs_number=99).exists())
+        self.assertEqual(ChatReport.objects.filter(agent=profile.user).count(), 5)
+        self.assertEqual(set(ChatReport.objects.filter(agent=profile.user).values_list("agent_label", flat=True)), {"Ally 241"})
+        self.assertEqual(import_workbook(make_workbook(rows))["created"], 0)
+
     def test_other_sheets_are_ignored(self):
         self.assertEqual(import_workbook(make_workbook(self.rows, title="Notes"))["created"], 0)
 

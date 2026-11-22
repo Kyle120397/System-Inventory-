@@ -39,6 +39,7 @@ def update_agent(profile, *, display_name, cs_number, email="", password=""):
     if password:
         user.set_password(password)
     user.save()
+    user.groups.add(agent_group())
     if profile.label != old_label:
         profile.user.chat_reports.update(agent_label=profile.label)
     return profile
