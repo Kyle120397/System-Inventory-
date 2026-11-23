@@ -1,15 +1,20 @@
 from django.contrib.auth.decorators import login_required, permission_required
 from django.core.paginator import Paginator
-from django.http import HttpResponse
-from django.shortcuts import render
+from datetime import datetime
+
+from django.contrib import messages
+from django.db import transaction
+from django.http import HttpResponse, HttpResponseForbidden
+from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from openpyxl import Workbook
 
 from core.utils import csv_safe
 
-from ..models import ChatReport
+from ..forms import ChatReportForm
+from ..models import ChatReport, ConcernType, Local
 from ..queries import apply_filters
-from ._common import filter_context, remembered_params
+from ._common import concern_groups, editable_by, filter_context, remembered_params
 
 REPORTS_PER_PAGE = 25
 EXPORT_LIMIT = 100000
@@ -31,6 +36,7 @@ def _filtered(request, remember=True):
 @permission_required("chat_monitoring.view_chatreport", raise_exception=True)
 def report_list(request):
     (qs, filters), params = _filtered(request)
+    can_change = request.user.has_perm("chat_monitoring.change_chatreport")
     paginator = Paginator(qs, REPORTS_PER_PAGE)
     page = paginator.get_page(request.GET.get("page"))
     query = params.copy()
@@ -44,8 +50,10 @@ def report_list(request):
         "export_query": query.urlencode(),
         "clear_name_query": _without(query, "name"),
         "reports": [
-            {"obj": r, "at": timezone.localtime(r.reported_at)} for r in page.object_list
+            {"obj": r, "at": timezone.localtime(r.reported_at), "can_edit": can_change and editable_by(request.user, r)}
+            for r in page.object_list
         ],
+        "can_change": can_change,
         **filter_context(filters),
     }
     return render(request, "chat_monitoring/report_list.html", context)
@@ -74,3 +82,35 @@ def report_export(request):
     response["Content-Disposition"] = f'attachment; filename="chat-reports-{filters["date_from"]}-{filters["date_to"]}.xlsx"'
     workbook.save(response)
     return response
+
+
+
+@login_required
+@permission_required("chat_monitoring.change_chatreport", raise_exception=True)
+def report_edit(request, pk):
+    with transaction.atomic():
+        report = get_object_or_404(ChatReport.objects.select_for_update(), pk=pk)
+        if not editable_by(request.user, report):
+            return HttpResponseForbidden("You can only edit your own chats.")
+        at = timezone.localtime(report.reported_at)
+        if request.method == "POST":
+            form = ChatReportForm(request.POST)
+            if form.is_valid():
+                data = form.cleaned_data
+                report.local, report.concern = data["local"], data["concern"]
+                report.facebook_name, report.remarks = data["facebook_name"], data["remarks"]
+                report.reported_at = timezone.make_aware(datetime.combine(data["date"], data["time"]))
+                report.time_known = True
+                report.save()
+                messages.success(request, "Chat updated.")
+                return redirect("chat_monitoring:report_list")
+        else:
+            form = ChatReportForm(initial={
+                "local": report.local_id, "concern": report.concern_id, "facebook_name": report.facebook_name,
+                "date": at.date(), "time": at.strftime("%H:%M") if report.time_known else "", "remarks": report.remarks,
+            })
+    return render(request, "chat_monitoring/report_edit.html", {
+        "form": form, "report": report,
+        "selected_concern": ConcernType.objects.filter(pk=str(form["concern"].value() or "")).first() if str(form["concern"].value() or "").isdigit() else None, "locals": Local.objects.filter(is_active=True),
+        "concern_groups": concern_groups(),
+    })

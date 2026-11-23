@@ -358,3 +358,41 @@ class ImportTests(Base):
         self.assertEqual(self.client.get(reverse("chat_monitoring:import_workbook")).status_code, 403)
         self.client.force_login(self.manager)
         self.assertEqual(self.client.get(reverse("chat_monitoring:import_workbook")).status_code, 200)
+
+
+class PasteAndEditTests(TestCase):
+    def setUp(self):
+        from django.contrib.auth import get_user_model
+        from django.contrib.auth.models import Permission
+
+        self.user = get_user_model().objects.create_superuser("pasteuser", password="x")
+        self.user.user_permissions.set(Permission.objects.filter(
+            content_type__app_label="chat_monitoring",
+            codename__in=["add_chatreport", "change_chatreport", "view_chatreport", "change_csprofile"],
+        ))
+        self.client.force_login(self.user)
+        self.local = Local.objects.create(name="TESTLOCAL")
+        self.concern = ConcernType.objects.create(name="TEST CONCERN")
+
+    def test_paste_skips_duplicates(self):
+        from .services.paste import paste_reports
+
+        text = "TESTLOCAL\tJuan Dela Cruz\tTEST CONCERN\t2026-01-05\t10:30\nTESTLOCAL\tjuan  dela cruz\tTEST CONCERN\t2026-01-05\t10:30\nTESTLOCAL\tMaria\tTEST CONCERN\t2026-01-05\t10:30"
+        first = paste_reports(text, self.user, "X 1")
+        self.assertEqual((first["created"], first["duplicates"]), (2, 1))
+        again = paste_reports(text, self.user, "X 1")
+        self.assertEqual((again["created"], again["duplicates"]), (0, 3))
+
+    def test_edit(self):
+        from django.utils import timezone
+
+        report = ChatReport.objects.create(
+            agent=self.user, local=self.local, concern=self.concern, facebook_name="Old", reported_at=timezone.now()
+        )
+        response = self.client.post(f"/chat-monitoring/reports/{report.pk}/edit/", {
+            "facebook_name": "New", "local": self.local.pk, "concern": self.concern.pk,
+            "date": "2026-02-01", "time": "09:15", "remarks": "r",
+        })
+        self.assertEqual(response.status_code, 302)
+        report.refresh_from_db()
+        self.assertEqual(report.facebook_name, "New")

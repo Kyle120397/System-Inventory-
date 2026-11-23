@@ -1,0 +1,43 @@
+{% extends "chat_monitoring/base.html" %}
+{% load static %}
+{% block title %}Edit chat | Chat Monitoring{% endblock %}
+{% block crumb %}Edit chat{% endblock %}
+{% block module_js %}<script src="{% static 'chat_monitoring/js/grid.js' %}" defer></script>{% endblock %}
+
+{% block content %}
+<div class="np-page">
+{% include "chat_monitoring/_messages.html" %}
+<section class="np-hero"><div><h1 class="np-greeting">Edit chat</h1></div></section>
+<section class="np-card cm-import">
+    <form method="post" class="cm-form">
+        {% csrf_token %}
+        {{ form.non_field_errors }}
+        <div class="cm-field"><label for="id_facebook_name">Facebook name</label><input type="text" id="id_facebook_name" name="facebook_name" maxlength="200" class="form-control" value="{{ form.facebook_name.value|default:'' }}">{% for e in form.facebook_name.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}</div>
+        <div class="cm-field"><label for="id_local">Local</label>
+            <select id="id_local" name="local" class="form-select"><option value="">No local</option>{% for item in locals %}<option value="{{ item.pk }}" {% if form.local.value|stringformat:"s" == item.pk|stringformat:"s" %}selected{% endif %}>{{ item.name }}</option>{% endfor %}</select>{% for e in form.local.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}</div>
+        <div class="cm-field"><label for="cmConcernSearch">Concern</label>
+            <div class="cm-combo" id="cmConcernCombo">
+                <input type="hidden" name="concern" id="cmConcern" value="{{ form.concern.value|default:'' }}"{% if selected_concern %} data-label="{{ selected_concern.name }}"{% endif %}>
+                <input id="cmConcernSearch" type="text" class="form-control cm-combo-input" role="combobox" aria-expanded="false" aria-controls="cmConcernList" aria-autocomplete="list" autocomplete="off" placeholder="Search concern…" value="{{ selected_concern.name|default:'' }}">
+                <i class="bi bi-search cm-combo-icon" aria-hidden="true"></i>
+                <div class="cm-combo-menu" id="cmConcernList" role="listbox" hidden>
+                    {% for group in concern_groups %}
+                    <div class="cm-combo-group" data-group>
+                        <div class="cm-combo-group-label">{{ group.label }}</div>
+                        {% for item in group.items %}<button type="button" role="option" class="cm-combo-option" data-value="{{ item.pk }}" data-label="{{ item.name }}">{{ item.name }}</button>{% endfor %}
+                    </div>
+                    {% endfor %}
+                    <p class="cm-combo-empty" hidden>No matching concern.</p>
+                </div>
+            </div>{% for e in form.concern.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}</div>
+        <div class="cm-field"><label for="id_date">Date</label><input type="date" id="id_date" name="date" class="form-control" value="{{ form.date.value|date:'Y-m-d'|default:form.date.value }}" required>{% for e in form.date.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}</div>
+        <div class="cm-field"><label for="id_time">Time</label><input type="time" id="id_time" name="time" class="form-control" value="{{ form.time.value|default:'' }}" required>{% for e in form.time.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}</div>
+        <div class="cm-field"><label for="id_remarks">Remarks</label><textarea id="id_remarks" name="remarks" rows="3" maxlength="500" class="form-control">{{ form.remarks.value|default:'' }}</textarea>{% for e in form.remarks.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}</div>
+        <div class="cm-form-actions">
+            <a href="{% url 'chat_monitoring:report_list' %}" class="np-button">Cancel</a>
+            <button class="np-button np-button-primary" type="submit">Save changes</button>
+        </div>
+    </form>
+</section>
+</div>
+{% endblock %}

@@ -35,5 +35,29 @@
     </div>
     {% endif %}
 </section>
+<section class="np-card cm-import">
+    <h2 class="np-card-title">Paste from Excel</h2>
+    <p class="np-muted">Copy rows from Excel with these columns in order: LOCAL, FACEBOOK NAME, CONCERN, DATE, TIME, then paste them here. A row is skipped when a chat with the same Facebook name, local, date and time already exists; only the unique rows are added.</p>
+    <form method="post" class="cm-form">
+        {% csrf_token %}
+        <div class="cm-field"><label for="cmPasteText">Rows</label><textarea id="cmPasteText" name="paste_text" rows="8" class="form-control" placeholder="Paste copied Excel rows here" required>{{ paste_text }}</textarea></div>
+        <div class="cm-form-actions">
+            <button class="np-button" type="submit" name="dry_run" value="1">Preview</button>
+            <button class="np-button np-button-primary" type="submit">Add chats</button>
+        </div>
+    </form>
+    {% if paste_result %}
+    <div class="cm-result">
+        <h2 class="np-card-title">{% if paste_result.dry_run %}Preview{% else %}Result{% endif %}</h2>
+        <ul>
+            <li>Rows read: {{ paste_result.rows }}</li>
+            <li>{% if paste_result.dry_run %}Would add{% else %}Added{% endif %}: {{ paste_result.created }}</li>
+            <li>Already logged (skipped): {{ paste_result.duplicates }}</li>
+            <li>Unreadable rows skipped: {{ paste_result.skipped }}</li>
+        </ul>
+        {% if paste_result.errors %}<details open><summary>Problems</summary><ul>{% for line in paste_result.errors %}<li>{{ line }}</li>{% endfor %}</ul></details>{% endif %}
+    </div>
+    {% endif %}
+</section>
 </div>
 {% endblock %}

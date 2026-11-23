@@ -1,15 +1,15 @@
 /* Chat log form: saves one chat at a time, then reloads so the recent list updates. */
 (function () {
     var form = document.getElementById("cmLogForm");
-    if (!form) return;
     var statusEl = document.getElementById("cmGridStatus");
-    var csrf = form.querySelector("input[name=csrfmiddlewaretoken]").value;
-    var submitBtn = form.querySelector("button[type=submit]");
+    var csrf = form ? form.querySelector("input[name=csrfmiddlewaretoken]").value : "";
+    var submitBtn = form ? form.querySelector("button[type=submit]") : null;
 
-    function say(text) { statusEl.textContent = text || ""; }
+    function say(text) { if (statusEl) statusEl.textContent = text || ""; }
 
     // Searchable concern picker: a text box filters the list, the hidden input holds the id.
     var combo = document.getElementById("cmConcernCombo");
+    if (!combo) return;
     var concernInput = document.getElementById("cmConcern");
     var search = document.getElementById("cmConcernSearch");
     var menu = document.getElementById("cmConcernList");
@@ -58,6 +58,12 @@
     document.addEventListener("click", function (e) { if (!combo.contains(e.target) && !menu.hidden) closeMenu(); });
     search.addEventListener("blur", function () { if (!menu.hidden) closeMenu(); });
 
+    // The edit page has the picker but saves with a normal form post.
+    if (!form) {
+        var editForm = combo.closest("form");
+        if (editForm) editForm.addEventListener("submit", function (e) { if (!concernInput.value) { e.preventDefault(); search.focus(); search.setCustomValidity("Choose a concern from the list."); search.reportValidity(); search.setCustomValidity(""); } });
+        return;
+    }
     form.addEventListener("submit", function (e) {
         e.preventDefault();
         if (!concernInput.value) { say("Choose a concern from the list."); search.focus(); return; }

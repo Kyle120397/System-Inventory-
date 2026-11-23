@@ -13,7 +13,7 @@
     <div class="cm-filter-wrap">{% include "chat_monitoring/_filters.html" with show_search=True %}</div>
     <div class="table-responsive cm-table-wrap">
         <table class="table cm-table">
-            <thead><tr><th>Date</th><th>Time</th><th>Agent</th><th>Local</th><th>Facebook name</th><th>Concern</th><th>Remarks</th></tr></thead>
+            <thead><tr><th>Date</th><th>Time</th><th>Agent</th><th>Local</th><th>Facebook name</th><th>Concern</th><th>Remarks</th>{% if can_change %}<th><span class="visually-hidden">Edit</span></th>{% endif %}</tr></thead>
             <tbody>
             {% for item in reports %}
             <tr>
@@ -24,9 +24,10 @@
                 <td>{{ item.obj.facebook_name|default:"-" }}</td>
                 <td>{% if item.obj.concern %}<span class="cm-tag cm-tag-{{ item.obj.concern.group }}">{{ item.obj.concern.name }}</span>{% else %}-{% endif %}</td>
                 <td>{{ item.obj.remarks }}</td>
+                {% if can_change %}<td class="cm-row-actions">{% if item.can_edit %}<a href="{% url 'chat_monitoring:report_edit' item.obj.pk %}" class="np-button"><i class="bi bi-pencil" aria-hidden="true"></i> Edit</a>{% endif %}</td>{% endif %}
             </tr>
             {% empty %}
-            <tr><td colspan="7" class="np-muted cm-empty">No reports match these filters.</td></tr>
+            <tr><td colspan="{% if can_change %}8{% else %}7{% endif %}" class="np-muted cm-empty">No reports match these filters.</td></tr>
             {% endfor %}
             </tbody>
         </table>
