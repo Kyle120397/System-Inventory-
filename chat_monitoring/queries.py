@@ -34,7 +34,7 @@ def apply_filters(qs, params):
     date_from = _parse_date(params.get("date_from")) or start
     date_to = _parse_date(params.get("date_to")) or end
     qs = qs.filter(reported_at__date__gte=date_from, reported_at__date__lte=date_to)
-    cleaned = {"date_from": date_from, "date_to": date_to, "local": "", "agent": "", "group": "", "concern": "", "search": "", "name": ""}
+    cleaned = {"date_from": date_from, "date_to": date_to, "local": "", "agent": "", "group": "", "concern": "", "search": "", "name": "", "hour": "", "outage": ""}
     local = params.get("local", "")
     if local.isdigit():
         qs = qs.filter(local_id=int(local))
@@ -58,6 +58,13 @@ def apply_filters(qs, params):
     if name:
         qs = qs.filter(facebook_name__iexact=name)
         cleaned["name"] = name
+    hour = params.get("hour", "")
+    if hour.isdigit() and int(hour) < 24:
+        qs = qs.filter(time_known=True, reported_at__hour=int(hour))
+        cleaned["hour"] = hour
+    if params.get("outage") == "1":
+        qs = qs.filter(concern__is_outage=True)
+        cleaned["outage"] = "1"
     search = params.get("search", "").strip()
     if search:
         qs = qs.filter(facebook_name__icontains=search)
@@ -148,7 +155,7 @@ def dashboard_data(qs, start=None, end=None):
     )
     if busiest_slot:
         slot = timezone.localtime(busiest_slot["slot"])
-        busiest_slot = {"day": slot.date(), "range": _hour_range(slot.hour), "n": busiest_slot["n"]}
+        busiest_slot = {"day": slot.date(), "hour": slot.hour, "range": _hour_range(slot.hour), "n": busiest_slot["n"]}
     average = round(sum(row["n"] for row in daily) / len(daily), 1) if daily else 0
     agent_rows = _with_pct([
         {"label": row["agent_label"] or "Unassigned", "n": row["n"]}

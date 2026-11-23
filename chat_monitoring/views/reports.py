@@ -13,7 +13,7 @@ from core.utils import csv_safe
 
 from ..forms import ChatReportForm
 from ..models import ChatReport, ConcernType, Local
-from ..queries import apply_filters
+from ..queries import _hour_range, apply_filters
 from ._common import concern_groups, editable_by, filter_context, remembered_params
 
 REPORTS_PER_PAGE = 25
@@ -49,6 +49,9 @@ def report_list(request):
         "list_query": query.urlencode(),
         "export_query": query.urlencode(),
         "clear_name_query": _without(query, "name"),
+        "clear_outage_query": _without(query, "outage"),
+        "clear_hour_query": _without(query, "hour"),
+        "hour_label": _hour_range(int(filters["hour"])) if filters["hour"] else "",
         "reports": [
             {"obj": r, "at": timezone.localtime(r.reported_at), "can_edit": can_change and editable_by(request.user, r)}
             for r in page.object_list

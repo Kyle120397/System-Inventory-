@@ -28,6 +28,8 @@
     </label>
     {% if show_search %}<label>Facebook name<input type="search" name="search" value="{{ filters.search }}" class="form-control form-control-sm" placeholder="Search"></label>{% endif %}
     {% if filters.name %}<input type="hidden" name="name" value="{{ filters.name }}"><div class="cm-name-chip">Customer: <strong>{{ filters.name }}</strong> <a href="?{{ clear_name_query }}" aria-label="Remove customer filter">&times;</a></div>{% endif %}
+    {% if filters.outage %}<input type="hidden" name="outage" value="1"><div class="cm-name-chip">Network outage only <a href="?{{ clear_outage_query }}" aria-label="Remove network outage filter">&times;</a></div>{% endif %}
+    {% if filters.hour %}<input type="hidden" name="hour" value="{{ filters.hour }}"><div class="cm-name-chip">Hour: <strong>{{ hour_label }}</strong> <a href="?{{ clear_hour_query }}" aria-label="Remove hour filter">&times;</a></div>{% endif %}
     <div class="cm-filter-actions">
         <button type="submit" class="np-button np-button-primary">Apply</button>
         <a href="?reset=1" class="np-link">Reset</a>

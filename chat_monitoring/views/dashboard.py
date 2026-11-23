@@ -19,12 +19,20 @@ def _report_links(filters, data):
         params = {**base, **override}
         return f"{target}?{urlencode(params)}"
 
+    data["total_url"] = link()
+    data["outage_url"] = link(outage=1)
     for row in data["concerns"]:
         row["url"] = link(concern=row["id"]) if row["id"] else None
     for row in data["by_local"]:
         row["url"] = link(local=row["local_id"] or "none")
     for row in data["by_agent"]:
         row["url"] = link(agent=row["label"]) if row["label"] != "Unassigned" else None
+    for row in data["hours"]:
+        row["url"] = link(hour=row["hour"]) if row["n"] else None
+    slot = data["busiest_slot"]
+    if slot:
+        day = slot["day"].isoformat()
+        slot["url"] = link(date_from=day, date_to=day, hour=slot["hour"])
     for row in data["repeat_names"]:
         row["url"] = link(name=row["label"])
 

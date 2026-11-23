@@ -152,3 +152,12 @@ html[data-theme="dark"] [data-module="chat_monitoring"] { --cm-network: #6267d6;
 .cm-name-chip { display: inline-flex; align-items: center; gap: 8px; align-self: end; padding: 6px 12px; border: 1px solid var(--card-border); border-radius: 999px; font-size: .8rem; }
 .cm-name-chip a { color: var(--muted); text-decoration: none; font-size: 1.1rem; line-height: 1; }
 .cm-row-actions .np-button { padding: .25rem .6rem; font-size: .78rem; min-height: 0; gap: .3rem; line-height: 1.2; }
+a.cm-col { color: inherit; text-decoration: none; cursor: pointer; }
+.cm-title-row { display: flex; align-items: center; gap: 10px; }
+.cm-copy-btn { display: inline-flex; align-items: center; gap: 4px; padding: 1px 8px; font-size: .7rem; line-height: 1.5; font-weight: 600; color: var(--muted); background: transparent; border: 1px solid var(--card-border); border-radius: 999px; cursor: pointer; }
+.cm-copy-btn:hover { color: var(--accent); border-color: var(--accent); }
+.cm-kpi-link { color: inherit; text-decoration: none; }
+.cm-kpi-link:hover, .cm-kpi-link:focus-visible { text-decoration: underline; text-underline-offset: 6px; text-decoration-thickness: 3px; }
+.cm-table tr.cm-row-link { cursor: pointer; }
+.cm-table tr.cm-row-link:hover > td { background: color-mix(in srgb, var(--accent) 7%, transparent); }
+.cm-table tr.cm-row-link:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }

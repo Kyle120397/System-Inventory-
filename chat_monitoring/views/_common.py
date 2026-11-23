@@ -11,7 +11,7 @@ def agent_label_for(user):
     return user.get_full_name() or user.get_username()
 
 
-FILTER_KEYS = ("date_from", "date_to", "local", "group", "concern", "agent", "search", "name")
+FILTER_KEYS = ("date_from", "date_to", "local", "group", "concern", "agent", "search", "name", "hour", "outage")
 
 
 def remembered_params(request, key):

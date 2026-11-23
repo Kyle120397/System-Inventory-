@@ -396,3 +396,30 @@ class PasteAndEditTests(TestCase):
         self.assertEqual(response.status_code, 302)
         report.refresh_from_db()
         self.assertEqual(report.facebook_name, "New")
+
+
+class HourFilterTests(TestCase):
+    def test_hour_filter(self):
+        from .queries import apply_filters
+
+        at = timezone.make_aware(datetime(2026, 1, 5, 13, 30))
+        ChatReport.objects.create(reported_at=at, facebook_name="A")
+        ChatReport.objects.create(reported_at=at.replace(hour=9), facebook_name="B")
+        params = {"date_from": "2026-01-01", "date_to": "2026-01-31", "hour": "13"}
+        qs, cleaned = apply_filters(ChatReport.objects.all(), params)
+        self.assertEqual([r.facebook_name for r in qs], ["A"])
+        self.assertEqual(cleaned["hour"], "13")
+
+
+class OutageFilterTests(TestCase):
+    def test_outage_filter(self):
+        from .queries import apply_filters
+
+        at = timezone.make_aware(datetime(2026, 1, 5, 13, 30))
+        out = ConcernType.objects.create(name="OUT", is_outage=True)
+        other = ConcernType.objects.create(name="OTH")
+        ChatReport.objects.create(reported_at=at, concern=out)
+        ChatReport.objects.create(reported_at=at, concern=other)
+        qs, cleaned = apply_filters(ChatReport.objects.all(), {"date_from": "2026-01-01", "date_to": "2026-01-31", "outage": "1"})
+        self.assertEqual(qs.count(), 1)
+        self.assertEqual(cleaned["outage"], "1")

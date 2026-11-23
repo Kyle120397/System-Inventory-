@@ -15,3 +15,37 @@
         });
     });
 })();
+
+/* "Copy all": every row of the ranked list as "Label: count", one per line (including rows hidden by View all). */
+(function () {
+    document.querySelectorAll("[data-copy-ranked]").forEach(function (button) {
+        button.addEventListener("click", function () {
+            var card = button.closest("section");
+            var lines = Array.prototype.map.call(card.querySelectorAll(".cm-rank li"), function (li) {
+                var label = li.querySelector(".cm-rank-label").textContent.trim();
+                var value = li.querySelector(".cm-rank-value").textContent.trim();
+                return label + ": " + value;
+            });
+            var text = lines.join("\n");
+            var label = button.querySelector("span");
+            function done(ok) {
+                label.textContent = ok ? "Copied!" : "Copy failed";
+                setTimeout(function () { label.textContent = "Copy all"; }, 1800);
+            }
+            function fallback() {
+                var area = document.createElement("textarea");
+                area.value = text;
+                area.style.position = "fixed";
+                area.style.opacity = "0";
+                document.body.appendChild(area);
+                area.select();
+                var ok = false;
+                try { ok = document.execCommand("copy"); } catch (e) { ok = false; }
+                document.body.removeChild(area);
+                done(ok);
+            }
+            if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(text).then(function () { done(true); }, fallback);
+            else fallback();
+        });
+    });
+})();

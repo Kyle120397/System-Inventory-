@@ -22,7 +22,7 @@
 <section class="cm-kpis" aria-label="Totals">
     <div class="np-card cm-kpi cm-kpi-total">
         <span class="cm-kpi-label">Total reports</span>
-        <strong class="cm-kpi-number">{{ data.total }}</strong>
+        <strong class="cm-kpi-number">{% if data.total %}<a class="cm-kpi-link" href="{{ data.total_url }}" title="Show these reports">{{ data.total }}</a>{% else %}{{ data.total }}{% endif %}</strong>
         <span class="cm-kpi-sub">{% if data.total %}About {{ data.per_day }} report{{ data.per_day|pluralize }} a day across the {{ data.days }} day{{ data.days|pluralize }}{% else %}No reports in this range{% endif %}</span>
         {% if data.total %}
         <div class="cm-split" role="img" aria-label="Reports by concern group">
@@ -35,7 +35,7 @@
     </div>
     <div class="np-card cm-kpi cm-kpi-outage">
         <span class="cm-kpi-label"><i class="bi bi-exclamation-octagon" aria-hidden="true"></i> Network outage</span>
-        <strong class="cm-kpi-number">{{ data.outage_count }}</strong>
+        <strong class="cm-kpi-number">{% if data.outage_count %}<a class="cm-kpi-link" href="{{ data.outage_url }}" title="Show the network outage reports">{{ data.outage_count }}</a>{% else %}{{ data.outage_count }}{% endif %}</strong>
         <span class="cm-kpi-sub">{{ data.outage_pct }}% of all reports</span>
     </div>
 </section>
@@ -43,7 +43,7 @@
 <h2 class="cm-section-title">Breakdown</h2>
 <div class="cm-grid">
     <section class="np-card">
-        <div class="np-card-head"><div><h2 class="np-card-title">Top concerns</h2><p class="cm-card-sub">Reports by concern, largest first</p></div>
+        <div class="np-card-head"><div><div class="cm-title-row"><h2 class="np-card-title">Top concerns</h2><button type="button" class="cm-copy-btn" data-copy-ranked aria-live="polite" title="Copy every concern and its count"><i class="bi bi-clipboard" aria-hidden="true"></i> <span>Copy all</span></button></div><p class="cm-card-sub">Reports by concern, largest first</p></div>
             <ul class="cm-legend"><li><span class="cm-dot cm-seg-network"></span>Network</li><li><span class="cm-dot cm-seg-service"></span>Service</li></ul></div>
         <div class="cm-card-body">{% include "chat_monitoring/_ranked.html" with rows=data.concerns noun="concerns" grouped=True %}</div>
     </section>
@@ -92,15 +92,15 @@
         <div class="cm-stats">
             <div><span class="cm-stat-label">Busiest hour</span><strong>{{ data.peak_hour.range }}</strong></div>
             <div><span class="cm-stat-label">Chats in that hour</span><strong>{{ data.peak_hour.n }}</strong></div>
-            {% if data.busiest_slot %}<div><span class="cm-stat-label">Single busiest hour</span><strong>{{ data.busiest_slot.day|date:"D, M j, Y" }} · {{ data.busiest_slot.range }}</strong><span class="cm-stat-sub">{{ data.busiest_slot.n }} chat{{ data.busiest_slot.n|pluralize }} on that day and time</span></div>{% endif %}
+            {% if data.busiest_slot %}<div><span class="cm-stat-label">Single busiest hour</span><a class="cm-rank-link" href="{{ data.busiest_slot.url }}" title="Show these reports"><strong>{{ data.busiest_slot.day|date:"D, M j, Y" }} · {{ data.busiest_slot.range }}</strong></a><span class="cm-stat-sub">{{ data.busiest_slot.n }} chat{{ data.busiest_slot.n|pluralize }} on that day and time</span></div>{% endif %}
         </div>
         <div class="cm-chart-scroll">
             <div class="cm-chart cm-chart-hours" role="img" aria-label="Chats by hour of day. Busiest: {{ data.peak_hour.range }} with {{ data.peak_hour.n }} chats.">
                 {% for h in data.hours %}
-                <div class="cm-col{% if h.is_peak %} is-peak{% endif %}{% if not h.n %} is-zero{% endif %}" title="{{ h.range }} · {{ h.n }} chat{{ h.n|pluralize }}">
+                <{% if h.url %}a href="{{ h.url }}"{% else %}div{% endif %} class="cm-col{% if h.is_peak %} is-peak{% endif %}{% if not h.n %} is-zero{% endif %}" title="{{ h.range }} · {{ h.n }} chat{{ h.n|pluralize }}{% if h.url %} · show these reports{% endif %}">
                     <div class="cm-col-track"><span class="cm-col-val">{% if h.n %}{{ h.n }}{% endif %}</span><span class="cm-col-fill" style="--p: {{ h.pct }}"></span></div>
                     <span class="cm-col-label">{{ h.short }}</span>
-                </div>
+                </{% if h.url %}a{% else %}div{% endif %}>
                 {% endfor %}
             </div>
         </div>
