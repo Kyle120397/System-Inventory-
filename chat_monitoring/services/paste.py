@@ -5,7 +5,7 @@ from datetime import datetime, time
 from django.db import transaction
 from django.utils import timezone
 
-from ..models import ChatReport, ConcernType, Local
+from ..models import ChatReport, ConcernType, CSProfile, Local
 from . import normalize
 
 MAX_ROWS = 2000
@@ -17,7 +17,11 @@ def _key(name, local_id, reported_at):
 
 
 def paste_reports(text, user, agent_label, *, dry_run=False):
-    """Columns: Local, Facebook Name, Concern, Date, Time (tab separated, as copied from Excel).
+    """Columns: Agent, Local, Facebook Name, Concern, Date, Time (tab separated, as copied from Excel).
+
+    Agent is a label such as "Vernize 212". A manager (change_csprofile) may paste rows for any
+    existing CS agent; everyone else may only paste rows for their own agent label. A blank agent
+    cell means the person pasting. An unknown CS number rejects the row.
 
     A row is a duplicate when the Facebook name, local, date and time match a saved chat
     or an earlier pasted row. Only the unique rows are created.
@@ -31,6 +35,9 @@ def paste_reports(text, user, agent_label, *, dry_run=False):
         return result
     locals_ = {obj.name: obj for obj in Local.objects.filter(is_active=True)}
     concerns = {obj.name: obj for obj in ConcernType.objects.filter(is_active=True)}
+    manager = user.has_perm("chat_monitoring.change_csprofile")
+    profiles = {p.cs_number: p for p in CSProfile.objects.select_related("user")} if manager else {}
+    own_number = normalize.parse_agent(agent_label)[1]
     parsed = []
 
     def fail(number, reason):
@@ -40,8 +47,20 @@ def paste_reports(text, user, agent_label, *, dry_run=False):
 
     for number, line in enumerate(lines, start=1):
         cells = [c.strip() for c in line.split("\t")]
-        cells += [""] * (5 - len(cells))
-        local_raw, fb, concern_raw, date_raw, time_raw = cells[:5]
+        cells += [""] * (6 - len(cells))
+        agent_raw, local_raw, fb, concern_raw, date_raw, time_raw = cells[:6]
+        row_user, row_label = user, agent_label
+        if agent_raw:
+            label, cs_number = normalize.parse_agent(agent_raw)
+            if manager:
+                profile = profiles.get(cs_number) if cs_number else None
+                if profile is None:
+                    fail(number, f"unknown agent '{agent_raw}'.")
+                    continue
+                row_user, row_label = profile.user, profile.label
+            elif cs_number != own_number or (own_number is None and label != agent_label):
+                fail(number, f"you can only paste your own chats, not '{agent_raw}'.")
+                continue
         local_name, _ = normalize.normalize_local(local_raw)
         concern_name, _ = normalize.normalize_concern(concern_raw)
         local = locals_.get(local_name) if local_name else None
@@ -58,7 +77,7 @@ def paste_reports(text, user, agent_label, *, dry_run=False):
                 continue
             reported_at = timezone.make_aware(datetime.combine(day, at or time(0, 0)))
             parsed.append(ChatReport(
-                agent=user, agent_label=agent_label, local=local, concern=concern,
+                agent=row_user, agent_label=row_label, local=local, concern=concern,
                 facebook_name=normalize.clean_text(fb, 200), reported_at=reported_at, time_known=at is not None,
             ))
     if not parsed:

@@ -172,11 +172,25 @@ class GridTests(Base):
 
     def test_paste_creates_rows_and_is_all_or_nothing(self):
         self.client.force_login(self.erica.user)
-        good = "PADECO\tAna\tNo internet- Network Outage\t2026-11-20\t8:31 PM\nSBC\tBen\tPayment Posting\t\t"
+        good = "Erica 218\tPADECO\tAna\tNo internet- Network Outage\tNovember 20, 2026\t8:31 PM\nErica 218\tSBC\tBen\tPayment Posting\t2026-11-20\t"
         self.assertEqual(self.client.post(reverse("chat_monitoring:row_paste"), {"text": good}).json()["created"], 2)
-        bad = "PADECO\tCy\tPayment Posting\t\t\nNOWHERE\tDi\tPayment Posting\t\t"
+        bad = "Erica 218\tPADECO\tCy\tPayment Posting\t2026-11-20\t\nErica 218\tNOWHERE\tDi\tPayment Posting\t2026-11-20\t"
         self.assertEqual(self.client.post(reverse("chat_monitoring:row_paste"), {"text": bad}).status_code, 400)
         self.assertEqual(ChatReport.objects.count(), 2)
+
+    def test_paste_agent_column_rules(self):
+        row = "Vernize 212\tPADECO\tEli\tPayment Posting\t2026-11-20\t9:00 AM"
+        self.client.force_login(self.erica.user)
+        self.assertEqual(self.client.post(reverse("chat_monitoring:row_paste"), {"text": row}).status_code, 400)
+        blank = "\tPADECO\tEli\tPayment Posting\t2026-11-20\t9:00 AM"
+        self.assertEqual(self.client.post(reverse("chat_monitoring:row_paste"), {"text": blank}).json()["created"], 1)
+        self.assertEqual(ChatReport.objects.get().agent, self.erica.user)
+        self.client.force_login(self.manager)
+        self.assertEqual(self.client.post(reverse("chat_monitoring:row_paste"), {"text": row}).json()["created"], 1)
+        mine = ChatReport.objects.get(facebook_name="Eli", agent_label="Vernize 212")
+        self.assertEqual(mine.agent, self.vernize.user)
+        unknown = "Nobody 999\tPADECO\tZed\tPayment Posting\t2026-11-20\t9:00 AM"
+        self.assertEqual(self.client.post(reverse("chat_monitoring:row_paste"), {"text": unknown}).status_code, 400)
 
     def test_log_page_renders(self):
         self.client.force_login(self.erica.user)
@@ -377,7 +391,10 @@ class PasteAndEditTests(TestCase):
     def test_paste_skips_duplicates(self):
         from .services.paste import paste_reports
 
-        text = "TESTLOCAL\tJuan Dela Cruz\tTEST CONCERN\t2026-01-05\t10:30\nTESTLOCAL\tjuan  dela cruz\tTEST CONCERN\t2026-01-05\t10:30\nTESTLOCAL\tMaria\tTEST CONCERN\t2026-01-05\t10:30"
+        from .services import accounts
+
+        accounts.create_agent(username="x901", password="pass-Word-123", display_name="X", cs_number=901)
+        text = "X 901\tTESTLOCAL\tJuan Dela Cruz\tTEST CONCERN\tJanuary 5, 2026\t10:30 AM\nX 901\tTESTLOCAL\tjuan  dela cruz\tTEST CONCERN\t2026-01-05\t10:30\nX 901\tTESTLOCAL\tMaria\tTEST CONCERN\t2026-01-05\t10:30"
         first = paste_reports(text, self.user, "X 1")
         self.assertEqual((first["created"], first["duplicates"]), (2, 1))
         again = paste_reports(text, self.user, "X 1")
