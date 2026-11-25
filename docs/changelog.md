@@ -1,5 +1,85 @@
 # Changelog
 
+## Technical Inventory: releases use units, new dashboard — 25 November 2026
+
+- **Release equipment:** choose the equipment, then the exact unit by serial or MAC
+  (typed, scanned, or picked from the list of In Stock units). The unit becomes Released
+  and its serial, MAC and GPON fill in. Two people cannot release the same unit.
+  Equipment still waiting for its physical count keeps the typed Serial/MAC.
+- **Returns:** "Return" on a release (or setting status Returned) brings the unit back
+  In Stock, or For Checking if chosen. A note can be added to the unit.
+- **Unit taken from the customer** (change modem, replacement, pull-out): recorded as
+  Pulled Out. A unit the system has never seen is created under an existing product or
+  a new one (e.g. "Old modems (pulled out)").
+- **Unit page:** details, notes and history (received, released, returned, taken back).
+- **Dashboard** rebuilt from the mock-up: needs-attention cards, month activity,
+  F.E. collections with remitted share, stock by product, recent releases, and
+  **Trace a unit** (serial, MAC or GPON across all units and releases).
+- All inventory pages use one style set built on the portal theme colours (Light,
+  Dark, Notepad). The printable monthly report keeps its workbook layout.
+- Deploy: `migrate` (inventory `0012`–`0013`: release links; old releases are linked
+  to units by matching serial/MAC, unit statuses unchanged), `collectstatic --noinput`,
+  restart. No permission changes.
+
+## Technical Inventory stock units — 25 November 2026
+
+- A stockroom row (product, e.g. MERCUSYS MR30G) now opens a page listing its **units**:
+  one per physical item, with serial, MAC, GPON, status and remarks/notes for issues.
+  Statuses: In Stock, Released, Pulled Out, For Checking, Defective, Disposed.
+- **Add units**: paste a box of units (Serial, MAC, GPON per line, straight from Excel)
+  and save them in one click, on the product page or together with a new product. Every
+  problem is listed by line and nothing is saved until all lines are valid.
+- Modems and switches need a serial and a MAC for every unit. Other items may leave
+  them empty or be added by count.
+- New products count their In Stock units. Existing products keep their typed quantity
+  and show "count pending" until someone enters the counted units and clicks
+  **Finish count**.
+- The product "Serial" is now an optional "Item code". Products with units can't be
+  deleted; mark units Disposed instead.
+- Deploy: `migrate` (inventory `0010`–`0011`), `collectstatic --noinput`, restart, then
+  `setup_module_roles --sync` so TSR and TSR view include stock units. Migration `0011`
+  copies each product permission to stock units, so existing users keep access.
+
+## Technical Inventory fixes (batch 1) — 25 November 2026
+
+From the [inventory review](inventory-review.md), items A1–A5, A7, A11, B1, B2, B5.
+
+- Equipment Releases: a search now covers all dates, so a serial or MAC can be traced
+  across months. Without a search or date range the list still shows the current month,
+  with a "Show all dates" link. An invalid date in the filter shows a notice instead of
+  a server error, and the default month is no longer written into the date boxes.
+- Stockroom, Releases and Collections use the shared pagination
+  (`core/_pagination.html`). Filters such as the **L & S** local are kept on every page.
+- Stockroom: the **New World** filter works. Migration `0007` removes the trailing space
+  from stored values. Price is now optional, and quantity and price cannot be negative
+  (migration `0009`). Products without a price show "—" and are left out of Total Value.
+- Collections: new statuses **No Collection** (amounts must be zero) and **Not Yet
+  Remitted** (migration `0008`). Dates must follow collection → received → remitted.
+  "Prep by F.E." is no longer prefilled with the signed-in office user.
+- Inventory pages now show their success and notice messages. Before, messages queued
+  in inventory appeared later on another module's page.
+- Both inventory CSV exports start with a UTF-8 BOM so Excel shows names correctly
+  (same as Records).
+- Replaced the "Notes" placeholder text on the dashboard and release form.
+- `inventory/tests.py` grows from 5 to 41 tests: read gate, filters, pagination, CSV
+  content and escaping, reports, product and collection rules.
+- Deploy: `migrate` (inventory `0007`–`0009`, data-safe) and `collectstatic --noinput`.
+  No permission or role changes.
+
+## Workbooks removed from Git — 25 November 2026
+
+- Stopped tracking the team workbooks, which contain staff, customer and payment data:
+  `INVENTORY_ F.E COLLECTION_ OFFICE SUPPLIES_ NYLAN ORDERS 2026.xlsx`,
+  `chat-mon/Chat Monitoring 2026.xlsx` and a LibreOffice lock file. `.gitignore` now
+  ignores `*.xlsx`, `*.xls`, `*.xlsm` and `.~lock.*#`. Share workbooks on the team
+  drive instead. Git history still contains the earlier copies (commit `ea43e59`).
+- **Before `git pull` on the server, copy both workbooks somewhere safe.** Pulling this
+  change deletes them from the server's project folder.
+- Chat Monitoring's first-run import (`chat_monitoring` migration `0003`) reads
+  `chat-mon/Chat Monitoring 2026.xlsx` by default (`CHAT_MONITORING_IMPORT_FILE`). On a
+  new server, put the workbook at that path before `migrate`, or use Chat Monitoring >
+  Import afterwards. Servers that already have chats are unaffected.
+
 ## Chat Monitoring module — 22 November 2026
 
 - Added the `chat_monitoring` module for CS Facebook chat logging. Agents enter chats

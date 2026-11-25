@@ -19,9 +19,15 @@ Effective access after the navigation and module-permissions update. The same mo
 | Rename/reorder/soft-remove/restore staff | Schedule editing access + `technical_schedule.change_staffmember` |
 | Add/restore staff via Add member | Above + `technical_schedule.add_staffmember` |
 | Rename team headings in schedule save | Schedule editing access + `technical_schedule.change_team` |
-| Inventory dashboards, lists, reports and CSV exports | View permissions for Product, Equipment Release and Collection Record |
+| Inventory dashboards, lists, product pages, reports and CSV exports | View permissions for Product, Stock Unit, Equipment Release and Collection Record |
 | Create/edit inventory records | Inventory read access + the corresponding model's Add/Change permission |
-| Delete a stock Product | Inventory read access + `inventory.delete_product` |
+| Add units (bulk, or with a new product) | Inventory read access + `inventory.add_stockunit` (the new-product form also needs `add_product`) |
+| Edit a unit (status, remarks, serial, MAC) | Inventory read access + `inventory.change_stockunit` |
+| Finish a product's physical count | Inventory read access + `inventory.change_product`, POST and CSRF |
+| Release a unit / take back a customer unit | Inventory read access + `inventory.add_equipmentrelease` (or `change_` when editing); unit statuses change with the release |
+| Record return | Inventory read access + `inventory.change_equipmentrelease`, plus `inventory.change_stockunit` when the release has a unit |
+| Unit page, Trace a unit, unit picker search | Inventory read access |
+| Delete a stock Product | Inventory read access + `inventory.delete_product`; refused while the product has units |
 | Circuit workspace, lists, details, ticket lists/search and related-circuit search | View permissions for Corporate Circuit, Transport Circuit, Circuit Ticket, Circuit Attachment, Circuit Ticket Attachment and Circuit Related Link |
 | Create/edit/inline-edit/status-change circuit | Circuit read access + the relevant circuit model's Add/Change permission |
 | Delete circuit | Circuit read access + the relevant circuit model's Delete permission |

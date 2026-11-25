@@ -1,0 +1,49 @@
+{% extends 'inventory/base.html' %}
+{% block title %}{{ unit.serial_number|default:unit.mac_address|default:"Unit" }} — {{ product.name }} — Technical Inventory{% endblock %}
+{% block content %}
+<div class="inv-page">
+    <header class="inv-header">
+        <div>
+            <a href="{% url 'inventory:product_detail' product.pk %}" class="inv-back"><i class="bi bi-arrow-left" aria-hidden="true"></i> {{ product.name }}</a>
+            <h1 class="inv-mono inv-h1-mono">{{ unit.serial_number|default:unit.mac_address|default:"Unit without serial" }}</h1>
+            <p class="inv-sub inv-sub--pill"><span class="inv-pill inv-pill--{{ unit.status }}">{{ unit.get_status_display }}</span> {{ product.name }}{% if unit.mac_address and unit.serial_number %} · <span class="inv-mono">{{ unit.mac_address }}</span>{% endif %}</p>
+        </div>
+        {% if perms.inventory.change_stockunit %}
+        <div class="inv-actions"><a href="{% url 'inventory:unit_update' unit.pk %}" class="btn btn-outline-primary"><i class="bi bi-pencil-square" aria-hidden="true"></i> Edit unit</a></div>
+        {% endif %}
+    </header>
+
+    <div class="inv-grid inv-grid--unit">
+        <section class="inv-card" aria-labelledby="unit-info">
+            <div class="inv-card-head"><h2 id="unit-info">Details</h2></div>
+            <dl class="inv-dl">
+                <div><dt>Serial #</dt><dd class="inv-mono">{{ unit.serial_number|default:"—" }}</dd></div>
+                <div><dt>MAC address</dt><dd class="inv-mono">{{ unit.mac_address|default:"—" }}</dd></div>
+                <div><dt>GPON</dt><dd class="inv-mono">{{ unit.gpon|default:"—" }}</dd></div>
+                <div><dt>Status</dt><dd><span class="inv-pill inv-pill--{{ unit.status }}">{{ unit.get_status_display }}</span></dd></div>
+                <div><dt>Received</dt><dd>{{ unit.date_received|date:"M j, Y" }}</dd></div>
+                <div><dt>Added by</dt><dd>{% if unit.created_by %}{{ unit.created_by.get_full_name|default:unit.created_by.username }}{% else %}—{% endif %}</dd></div>
+                <div><dt>Last change</dt><dd>{{ unit.updated_at|date:"M j, Y" }}{% if unit.updated_by %} · {{ unit.updated_by.get_full_name|default:unit.updated_by.username }}{% endif %}</dd></div>
+                <div><dt>Product</dt><dd><a href="{% url 'inventory:product_detail' product.pk %}">{{ product.name }}</a></dd></div>
+                <div class="inv-dl-wide"><dt>Remarks / notes</dt><dd>{{ unit.remarks|default:"No notes."|linebreaksbr }}</dd></div>
+            </dl>
+        </section>
+
+        <section class="inv-card" aria-labelledby="unit-history">
+            <div class="inv-card-head"><h2 id="unit-history">History</h2><span class="inv-meta">Newest first</span></div>
+            <ol class="inv-timeline">
+                {% for event in events %}
+                <li>
+                    <time datetime="{{ event.date|date:'Y-m-d' }}">{{ event.date|date:"M j, Y" }}</time>
+                    <div>
+                        <strong>{{ event.title }}</strong>
+                        {% if event.detail %}<span class="inv-subline">{{ event.detail }}</span>{% endif %}
+                        {% if event.release and perms.inventory.change_equipmentrelease %}<a href="{% url 'inventory:release_update' event.release.pk %}" class="small">Open release</a>{% endif %}
+                    </div>
+                </li>
+                {% endfor %}
+            </ol>
+        </section>
+    </div>
+</div>
+{% endblock %}

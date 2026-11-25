@@ -26,8 +26,10 @@ MODULES = {
         "app": "inventory", "label": "Technical Inventory", "route": "inventory:dashboard",
         "icon": "bi-box-seam", "entry": "Open inventory",
         "description": "Track stockroom releases, returns, equipment stock, and collections",
-        "read": ("product", "equipmentrelease", "collectionrecord"),
-        "write": ("product", "equipmentrelease", "collectionrecord"),
+        # stockunit was added in inventory migration 0011, which also grants it to
+        # everyone holding the matching product permission.
+        "read": ("product", "stockunit", "equipmentrelease", "collectionrecord"),
+        "write": ("product", "stockunit", "equipmentrelease", "collectionrecord"),
     },
     "circuits": {
         "app": "circuits_profiling", "label": "Circuit Profiling",

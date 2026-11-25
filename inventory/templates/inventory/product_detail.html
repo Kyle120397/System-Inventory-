@@ -1,0 +1,126 @@
+{% extends 'inventory/base.html' %}
+{% block title %}{{ product.name }} — Technical Inventory{% endblock %}
+{% block content %}
+<div class="inv-page">
+    <header class="inv-header">
+        <div>
+            <a href="{% url 'inventory:product_list' %}" class="inv-back"><i class="bi bi-arrow-left" aria-hidden="true"></i> Stockroom</a>
+            <h1>{{ product.name }}</h1>
+            <p class="inv-sub">
+                {{ product.get_category_display }}{% if product.local %} · {{ product.local }}{% endif %}{% if product.requires_serial %} · Serial and MAC required for each unit{% endif %}
+            </p>
+        </div>
+        <div class="inv-actions">
+            {% if perms.inventory.add_stockunit %}<a href="{% url 'inventory:unit_bulk_add' product.pk %}" class="btn btn-primary"><i class="bi bi-plus-circle" aria-hidden="true"></i> Add units</a>{% endif %}
+            {% if perms.inventory.change_product %}<a href="{% url 'inventory:product_update' product.pk %}" class="btn btn-outline-secondary"><i class="bi bi-pencil-square" aria-hidden="true"></i> Edit product</a>{% endif %}
+            {% if can_delete and perms.inventory.delete_product %}<a href="{% url 'inventory:product_delete' product.pk %}" class="btn btn-outline-secondary inv-icon-btn" aria-label="Delete {{ product.name }}" title="Delete product"><i class="bi bi-trash" aria-hidden="true"></i></a>{% endif %}
+        </div>
+    </header>
+
+    {% if not product.tracks_units %}
+    <div class="inv-notice inv-notice--warning">
+        <div><strong>Physical count pending.</strong> Recorded quantity {{ product.quantity }}; units entered so far: {{ in_stock_units }} in stock. Add a unit for every item found, then finish the count.</div>
+        {% if perms.inventory.change_product %}
+        <form method="POST" action="{% url 'inventory:product_finish_count' product.pk %}" class="m-0">
+            {% csrf_token %}
+            <button class="btn btn-sm btn-primary" onclick="return confirm('Finish the count? On hand will become the number of In Stock units ({{ in_stock_units }}).');">Finish count</button>
+        </form>
+        {% endif %}
+    </div>
+    {% endif %}
+
+    <div class="inv-grid inv-grid--product">
+        <section class="inv-card" aria-labelledby="stock-title">
+            <div class="inv-card-head">
+                <h2 id="stock-title">Stock</h2>
+                <span class="inv-meta">{{ total_units }} unit{{ total_units|pluralize }} recorded</span>
+            </div>
+            <div class="inv-onhand">
+                <div>
+                    <span class="inv-stat-value">{{ product.quantity }}</span>
+                    <span class="inv-meta">on hand{% if not product.tracks_units %} (typed, count pending){% endif %}</span>
+                </div>
+                {% if product.stock_status == 'ok' %}<span class="inv-pill inv-pill--ok">OK</span>
+                {% elif product.stock_status == 'low' %}<span class="inv-pill inv-pill--low">LOW · below {{ low_stock_below }}</span>
+                {% else %}<span class="inv-pill inv-pill--out">OUT</span>{% endif %}
+            </div>
+            {% if total_units %}
+            <div class="inv-split" role="img" aria-label="{% for item in status_counts %}{% if item.count %}{{ item.label|title }} {{ item.count }}{% if not forloop.last %}, {% endif %}{% endif %}{% endfor %}">
+                {% for item in status_counts %}{% if item.count %}<span class="inv-split-seg inv-split--{{ item.value }}" style="width: {{ item.pct }}%"></span>{% endif %}{% endfor %}
+            </div>
+            {% endif %}
+            <nav class="inv-legend" aria-label="Filter units by status">
+                <a href="?{% if search_query %}search={{ search_query|urlencode }}{% endif %}" class="inv-legend-item{% if not selected_status %} active{% endif %}"{% if not selected_status %} aria-current="true"{% endif %}>
+                    <span>All units</span><strong>{{ total_units }}</strong>
+                </a>
+                {% for item in status_counts %}
+                <a href="?status={{ item.value }}{% if search_query %}&amp;search={{ search_query|urlencode }}{% endif %}" class="inv-legend-item{% if selected_status == item.value %} active{% endif %}{% if not item.count %} is-zero{% endif %}"{% if selected_status == item.value %} aria-current="true"{% endif %}>
+                    <span><i class="inv-dot inv-split--{{ item.value }}" aria-hidden="true"></i>{{ item.label|title }}</span><strong>{{ item.count }}</strong>
+                </a>
+                {% endfor %}
+            </nav>
+        </section>
+
+        <section class="inv-card" aria-labelledby="info-title">
+            <div class="inv-card-head">
+                <h2 id="info-title">Product details</h2>
+                {% if perms.inventory.change_product %}<a href="{% url 'inventory:product_update' product.pk %}" class="small">Edit</a>{% endif %}
+            </div>
+            <dl class="inv-dl">
+                <div><dt>Category</dt><dd>{{ product.get_category_display }}</dd></div>
+                <div><dt>Local</dt><dd>{{ product.local|default:"—" }}</dd></div>
+                <div><dt>Item code</dt><dd class="inv-mono">{{ product.serial|default:"—" }}</dd></div>
+                <div><dt>Received</dt><dd>{{ product.date|date:"M j, Y" }}</dd></div>
+                <div><dt>Price each</dt><dd>{% if product.price is not None %}₱{{ product.price|floatformat:"2g" }}{% else %}—{% endif %}</dd></div>
+                <div><dt>On-hand value</dt><dd>{% if product.price is not None %}₱{{ product.total_value|floatformat:"2g" }}{% else %}—{% endif %}</dd></div>
+                <div class="inv-dl-wide"><dt>Description</dt><dd>{{ product.description|default:"No description."|linebreaksbr }}</dd></div>
+                {% if product.attachment %}
+                <div class="inv-dl-wide"><dt>Attachment</dt><dd><a href="{{ product.attachment.url }}" target="_blank" rel="noopener"><i class="bi bi-paperclip" aria-hidden="true"></i> {{ product.attachment.name|cut:"inventory_attachments/" }}</a></dd></div>
+                {% endif %}
+            </dl>
+        </section>
+    </div>
+
+    <section class="inv-card inv-card--flush" aria-labelledby="units-title">
+        <div class="inv-card-head">
+            <h2 id="units-title">Units{% if selected_status %} · {% for value, label in statuses %}{% if value == selected_status %}{{ label|title }}{% endif %}{% endfor %}{% endif %}</h2>
+            <span class="inv-meta">{{ page_obj.paginator.count }} shown</span>
+        </div>
+        <form method="GET" class="inv-filter inv-filter--units">
+            {% if selected_status %}<input type="hidden" name="status" value="{{ selected_status }}">{% endif %}
+            <div class="inv-filter-search">
+                <label for="unit-search">Search units</label>
+                <div class="inv-search">
+                    <i class="bi bi-search" aria-hidden="true"></i>
+                    <input id="unit-search" type="search" name="search" value="{{ search_query }}" class="form-control" placeholder="Serial, MAC, GPON or remarks">
+                </div>
+            </div>
+            <div class="inv-filter-buttons">
+                <button class="btn btn-outline-primary">Search</button>
+                {% if search_query or selected_status %}<a href="?" class="btn btn-link">Clear</a>{% endif %}
+            </div>
+        </form>
+        <div class="inv-table-wrap">
+            <table class="inv-table">
+                <thead><tr><th scope="col">Serial #</th><th scope="col">MAC address</th><th scope="col">GPON</th><th scope="col">Status</th><th scope="col">Received</th><th scope="col">Remarks / notes</th><th scope="col" class="end"><span class="visually-hidden">Actions</span></th></tr></thead>
+                <tbody>
+                {% for unit in page_obj %}
+                    <tr>
+                        <td><a href="{% url 'inventory:unit_detail' unit.pk %}" class="inv-mono inv-link-strong">{{ unit.serial_number|default:"(no serial)" }}</a></td>
+                        <td class="inv-mono">{{ unit.mac_address|default:"—" }}</td>
+                        <td class="inv-mono">{{ unit.gpon|default:"—" }}</td>
+                        <td><span class="inv-pill inv-pill--{{ unit.status }}">{{ unit.get_status_display }}</span></td>
+                        <td class="text-nowrap">{{ unit.date_received|date:"M j, Y" }}</td>
+                        <td class="wrap">{{ unit.remarks|default:"—"|linebreaksbr }}</td>
+                        <td class="end">{% if perms.inventory.change_stockunit %}<a href="{% url 'inventory:unit_update' unit.pk %}" class="btn btn-sm btn-outline-primary inv-icon-btn" aria-label="Edit unit {{ unit.serial_number|default:unit.pk }}" title="Edit unit"><i class="bi bi-pencil" aria-hidden="true"></i></a>{% endif %}</td>
+                    </tr>
+                {% empty %}
+                    <tr><td colspan="7" class="inv-empty">{% if search_query or selected_status %}No units match these filters. <a href="?">Show all units</a>{% else %}No units recorded yet.{% if perms.inventory.add_stockunit %} Use <strong>Add units</strong> to paste a box of serials and MACs.{% endif %}{% endif %}</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+    {% include "core/_pagination.html" %}
+</div>
+{% endblock %}

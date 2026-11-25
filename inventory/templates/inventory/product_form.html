@@ -1,38 +1,69 @@
 {% extends 'inventory/base.html' %}
 {% load static %}
-
-{% block title %}{{ title }} | Inventory{% endblock %}
-
+{% block title %}{{ title }} — Technical Inventory{% endblock %}
+{% block module_js %}{% if units_form %}<script src="{% static 'inventory/js/unit_bulk.js' %}"></script>{% endif %}{% endblock %}
 {% block content %}
-<div class="edit-header mb-4">
-    <h2 class="mb-1"><i class="bi bi-box-seam me-2"></i>{{ title }}</h2>
-    <p class="mb-0">Enter the product details below.</p>
-</div>
-
-<div class="card edit-card shadow-sm w-100">
-    <div class="card-body">
-        <form method="POST" enctype="multipart/form-data">
-            {% csrf_token %}
-            <div class="row g-3">
-                {% for field in form %}
-                    <div class="col-12">
-                        <label class="form-label text-muted small uppercase">{{ field.label }}</label>
-                        {{ field }}
-                        {% if field.help_text %}<small class="text-muted d-block">{{ field.help_text }}</small>{% endif %}
-                        {% for error in field.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
-                    </div>
-                {% endfor %}
+<div class="inv-page inv-form">
+    <header class="inv-header">
+        <div>
+            {% if form.instance.pk %}
+            <a href="{% url 'inventory:product_detail' form.instance.pk %}" class="inv-back"><i class="bi bi-arrow-left" aria-hidden="true"></i> {{ form.instance.name }}</a>
+            {% else %}
+            <a href="{% url 'inventory:product_list' %}" class="inv-back"><i class="bi bi-arrow-left" aria-hidden="true"></i> Stockroom</a>
+            {% endif %}
+            <h1>{{ title }}</h1>
+            <p class="inv-sub">{% if units_form %}Add the product and paste the units from the box in one save.{% else %}Change the product details. Units are edited on the product page.{% endif %}</p>
+        </div>
+    </header>
+    <form method="POST" enctype="multipart/form-data" class="inv-card">
+        {% csrf_token %}
+        {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
+        <fieldset class="inv-section">
+            <legend>Product</legend>
+            <div class="inv-form-grid">
+                {% include "inventory/_field.html" with field=form.name %}
+                {% include "inventory/_field.html" with field=form.category %}
+                {% include "inventory/_field.html" with field=form.local %}
+                {% include "inventory/_field.html" with field=form.serial %}
             </div>
-
-            <div class="d-flex gap-2 mt-4">
-                <button type="submit" class="btn btn-primary">
-                    <i class="bi bi-check-circle me-1"></i> Save Product
-                </button>
-                <a href="{% url 'inventory:product_list' %}" class="btn btn-outline-secondary">
-                    <i class="bi bi-x-circle me-1"></i> Cancel
-                </a>
+        </fieldset>
+        <fieldset class="inv-section">
+            <legend>Stock and price</legend>
+            <div class="inv-form-grid">
+                {% if form.quantity %}{% include "inventory/_field.html" with field=form.quantity %}{% endif %}
+                <div class="inv-field">
+                    <label class="form-label" for="{{ form.price.id_for_label }}">{{ form.price.label }}</label>
+                    <div class="inv-prefix"><span aria-hidden="true">₱</span>{{ form.price }}</div>
+                    <div class="inv-help">{{ form.price.help_text|default:"Price per unit. Optional." }}</div>
+                    {% for error in form.price.errors %}<div class="inv-error">{{ error }}</div>{% endfor %}
+                </div>
+                {% include "inventory/_field.html" with field=form.date %}
             </div>
-        </form>
-    </div>
+        </fieldset>
+        <fieldset class="inv-section">
+            <legend>Notes and file</legend>
+            <div class="inv-form-grid">
+                {% include "inventory/_field.html" with field=form.description wide=True %}
+                <div class="inv-field inv-span-all">
+                    <label class="form-label" for="{{ form.attachment.id_for_label }}">{{ form.attachment.label }}</label>
+                    {% if form.instance.attachment %}<div class="inv-current-file"><i class="bi bi-paperclip" aria-hidden="true"></i> Current file: <a href="{{ form.instance.attachment.url }}" target="_blank" rel="noopener">{{ form.instance.attachment.name|cut:"inventory_attachments/" }}</a></div>{% endif %}
+                    {{ form.attachment }}
+                    <div class="inv-help">{% if form.instance.attachment %}Choosing a new file replaces the current one.{% else %}Delivery receipt, quotation or photo. Optional.{% endif %}</div>
+                    {% for error in form.attachment.errors %}<div class="inv-error">{{ error }}</div>{% endfor %}
+                </div>
+            </div>
+        </fieldset>
+        {% if units_form %}
+        <fieldset class="inv-section">
+            <legend>Units in this delivery <span class="inv-meta fw-normal">(optional)</span></legend>
+            <p>Paste the serial numbers and MAC addresses from the box. You can also add units later from the product page.</p>
+            {% include "inventory/_unit_bulk_fields.html" %}
+        </fieldset>
+        {% endif %}
+        <div class="inv-form-actions">
+            <button type="submit" class="btn btn-primary"><i class="bi bi-check-circle" aria-hidden="true"></i> Save product</button>
+            <a href="{% if form.instance.pk %}{% url 'inventory:product_detail' form.instance.pk %}{% else %}{% url 'inventory:product_list' %}{% endif %}" class="btn btn-outline-secondary">Cancel</a>
+        </div>
+    </form>
 </div>
 {% endblock %}

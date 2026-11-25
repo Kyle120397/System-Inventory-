@@ -1,0 +1,22 @@
+{% extends 'inventory/base.html' %}
+{% load static %}
+{% block title %}Add units — {{ product.name }} — Technical Inventory{% endblock %}
+{% block module_js %}<script src="{% static 'inventory/js/unit_bulk.js' %}"></script>{% endblock %}
+{% block content %}
+<div class="inv-page inv-form">
+    <header class="inv-header">
+        <div>
+            <a href="{% url 'inventory:product_detail' product.pk %}" class="inv-back"><i class="bi bi-arrow-left" aria-hidden="true"></i> {{ product.name }}</a>
+            <h1>Add units</h1>
+            <p class="inv-sub">Paste a whole box at once.{% if product.requires_serial %} Serial and MAC are required for every unit.{% endif %}</p>
+        </div>
+    </header>
+    <form method="POST" class="inv-card">{% csrf_token %}
+        {% with units_form=form %}{% include "inventory/_unit_bulk_fields.html" %}{% endwith %}
+        <div class="inv-form-actions">
+            <button class="btn btn-primary"><i class="bi bi-plus-circle" aria-hidden="true"></i> Add units</button>
+            <a href="{% url 'inventory:product_detail' product.pk %}" class="btn btn-outline-secondary">Cancel</a>
+        </div>
+    </form>
+</div>
+{% endblock %}

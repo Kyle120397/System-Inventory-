@@ -1,16 +1,33 @@
 from django.contrib import admin
 
-from .models import CollectionRecord, EquipmentRelease, Product
+from .models import CollectionRecord, EquipmentRelease, Product, StockUnit
+
+
+class StockUnitInline(admin.TabularInline):
+    model = StockUnit
+    extra = 0
+    fields = ("serial_number", "mac_address", "gpon", "status", "date_received", "remarks")
+    show_change_link = True
+
+
+@admin.register(StockUnit)
+class StockUnitAdmin(admin.ModelAdmin):
+    list_display = ("product", "serial_number", "mac_address", "gpon", "status", "date_received")
+    list_filter = ("status", "product__category", "date_received")
+    search_fields = ("serial_number", "mac_address", "gpon", "remarks", "product__name")
+    list_select_related = ("product",)
 
 
 @admin.register(Product)
 class ProductAdmin(admin.ModelAdmin):
+    inlines = [StockUnitInline]
     list_display = (
         "name",
         "serial",
         "category",
         "local",
         "quantity",
+        "tracks_units",
         "price",
         "date",
         "created_at",

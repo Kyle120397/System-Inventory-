@@ -1,6 +1,7 @@
 from decimal import Decimal
 
 from django.conf import settings
+from django.core.validators import MinValueValidator
 from django.db import models
 from django.utils import timezone
 
@@ -12,11 +13,18 @@ LOCAL_CHOICES = [
     ("L & S", "L & S"),
     ("Terraserv Inc", "Terraserv Inc"),
     ("SBC", "SBC"),
-    ("New World ", "New World"),
+    ("New World", "New World"),
 ]
 
 
 class Product(models.Model):
+    """A stockroom row: one product line such as "MERCUSYS MR30G".
+
+    Its physical items are ``StockUnit`` rows. When ``tracks_units`` is on, the
+    quantity is the number of IN STOCK units. Rows created before units existed keep
+    their typed quantity until the team finishes the physical count.
+    """
+
     CATEGORY_CHOICES = [
         ("modem", "Modem"),
         ("keyboard", "Keyboard"),
@@ -24,9 +32,14 @@ class Product(models.Model):
         ("switch", "Switch"),
         ("other", "Other"),
     ]
+    # Units of these categories cannot be saved without a serial and a MAC address.
+    SERIALIZED_CATEGORIES = {"modem", "switch"}
 
     name = models.CharField(max_length=200)
-    serial = models.CharField(max_length=50, unique=True)
+    # Started as a SKU (migration 0003). Optional now; the unit serials live on StockUnit.
+    serial = models.CharField(
+        "Item code", max_length=50, unique=True, null=True, blank=True
+    )
     category = models.CharField(
         max_length=50, choices=CATEGORY_CHOICES, default="other"
     )
@@ -37,8 +50,21 @@ class Product(models.Model):
         null=True,
         help_text="Assigned branch / local",
     )
-    quantity = models.IntegerField(default=0)
-    price = models.DecimalField(max_digits=10, decimal_places=2)
+    quantity = models.IntegerField(default=0, validators=[MinValueValidator(0)])
+    tracks_units = models.BooleanField(
+        "Quantity from units",
+        default=True,
+        help_text="On: quantity is the number of In Stock units. Off: the typed quantity "
+        "is used until the physical count is finished.",
+    )
+    # Optional until the team records prices for every item.
+    price = models.DecimalField(
+        max_digits=10,
+        decimal_places=2,
+        null=True,
+        blank=True,
+        validators=[MinValueValidator(Decimal("0.00"))],
+    )
     date = models.DateField(
         default=timezone.now,
         help_text="Date the item was received",
@@ -56,10 +82,26 @@ class Product(models.Model):
         verbose_name_plural = "Products"
 
     def __str__(self):
-        return f"{self.name} ({self.serial})"
+        return f"{self.name} ({self.serial})" if self.serial else self.name
+
+    @property
+    def requires_serial(self):
+        return self.category in self.SERIALIZED_CATEGORIES
+
+    def in_stock_units(self):
+        return self.units.filter(status=StockUnit.Status.IN_STOCK).count()
+
+    def refresh_quantity(self):
+        """Set quantity from the units; no-op while the physical count is pending."""
+        if not self.tracks_units:
+            return
+        self.quantity = self.in_stock_units()
+        self.save(update_fields=["quantity", "updated_at"])
 
     @property
     def total_value(self):
+        if self.price is None:
+            return None
         return self.quantity * self.price
 
     @property
@@ -69,6 +111,55 @@ class Product(models.Model):
         if self.quantity < 10:
             return "low"
         return "ok"
+
+
+class StockUnit(models.Model):
+    """One physical item of a Product, e.g. one MR30G with its own serial and MAC.
+
+    Units are never hard-deleted from the app; use DISPOSED instead. Empty serial and
+    MAC values are stored as NULL so the unique constraints ignore them.
+    """
+
+    class Status(models.TextChoices):
+        IN_STOCK = "in_stock", "IN STOCK"
+        RELEASED = "released", "RELEASED"
+        PULLED_OUT = "pulled_out", "PULLED OUT"
+        FOR_CHECKING = "for_checking", "FOR CHECKING"
+        DEFECTIVE = "defective", "DEFECTIVE"
+        DISPOSED = "disposed", "DISPOSED"
+
+    product = models.ForeignKey(Product, on_delete=models.PROTECT, related_name="units")
+    serial_number = models.CharField("Serial #", max_length=100, unique=True, null=True, blank=True)
+    mac_address = models.CharField(
+        "MAC Address", max_length=17, unique=True, null=True, blank=True,
+        help_text="Saved as AA:BB:CC:DD:EE:FF",
+    )
+    gpon = models.CharField("GPON", max_length=100, blank=True)
+    status = models.CharField(max_length=20, choices=Status.choices, default=Status.IN_STOCK)
+    remarks = models.TextField(
+        "Remarks / notes", blank=True,
+        help_text="Issues found on this unit, e.g. no power or a damaged port",
+    )
+    date_received = models.DateField(default=timezone.localdate)
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
+        related_name="inventory_units_created",
+    )
+    updated_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
+        related_name="inventory_units_updated",
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["product__name", "status", "serial_number", "pk"]
+        verbose_name = "Stock unit"
+        verbose_name_plural = "Stock units"
+        indexes = [models.Index(fields=["product", "status"], name="inv_unit_prod_status_idx")]
+
+    def __str__(self):
+        return f"{self.product.name} {self.serial_number or self.mac_address or f'#{self.pk}'}"
 
 
 class EquipmentRelease(models.Model):
@@ -127,6 +218,17 @@ class EquipmentRelease(models.Model):
         blank=True,
         default="",
     )
+    # The stock unit that went out, and the customer's unit that came back (change
+    # modem, replacement, pull-out). The text fields above stay as the snapshot.
+    unit = models.ForeignKey(
+        "StockUnit", on_delete=models.SET_NULL, null=True, blank=True,
+        related_name="releases", verbose_name="Unit released",
+    )
+    pulled_unit = models.ForeignKey(
+        "StockUnit", on_delete=models.SET_NULL, null=True, blank=True,
+        related_name="pull_outs", verbose_name="Unit taken from customer",
+    )
+    returned_on = models.DateField("Returned on", null=True, blank=True)
     technical_in_charge = models.CharField(max_length=150)
     endorsed_to = models.CharField(
         "Endorsed To",
@@ -166,7 +268,9 @@ class CollectionRecord(models.Model):
     class Status(models.TextChoices):
         PENDING = "pending", "PENDING"
         RECEIVED = "received", "RECEIVED"
+        NOT_YET_REMITTED = "not_yet_remitted", "NOT YET REMITTED"
         REMITTED = "remitted", "REMITTED"
+        NO_COLLECTION = "no_collection", "NO COLLECTION"
 
     collection_date = models.DateField(default=timezone.localdate)
     cash_amount = models.DecimalField(
