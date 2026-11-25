@@ -1,0 +1,65 @@
+{% extends 'inventory/base.html' %}
+{% block title %}Trace a unit — Technical Inventory{% endblock %}
+{% block content %}
+<div class="inv-page">
+    <header class="inv-header">
+        <div>
+            <a href="{% url 'inventory:dashboard' %}" class="inv-back"><i class="bi bi-arrow-left" aria-hidden="true"></i> Dashboard</a>
+            <h1>Trace a unit</h1>
+            <p class="inv-sub">Search every product and every release, all dates.</p>
+        </div>
+        <form method="GET" class="inv-header-tools" role="search">
+            <div><label for="trace-q">Serial, GPON or MAC address</label><input id="trace-q" type="search" name="q" value="{{ query }}" class="form-control inv-trace-input" autofocus></div>
+            <button class="btn btn-primary" style="min-height:42px">Search</button>
+        </form>
+    </header>
+
+    {% if query %}
+    <section class="inv-card inv-card--flush" aria-labelledby="trace-units">
+        <div class="inv-card-head"><h2 id="trace-units">Units</h2><span class="inv-meta">{{ units|length }} found</span></div>
+        <div class="inv-table-wrap">
+            <table class="inv-table">
+                <thead><tr><th>Serial #</th><th>MAC address</th><th>GPON</th><th>Product</th><th>Status</th><th>Remarks / notes</th></tr></thead>
+                <tbody>
+                {% for unit in units %}
+                    <tr>
+                        <td><a href="{% url 'inventory:unit_detail' unit.pk %}" class="inv-mono inv-link-strong">{{ unit.serial_number|default:"(no serial)" }}</a></td>
+                        <td class="inv-mono">{{ unit.mac_address|default:"—" }}</td>
+                        <td class="inv-mono">{{ unit.gpon|default:"—" }}</td>
+                        <td><a href="{% url 'inventory:product_detail' unit.product_id %}">{{ unit.product.name }}</a></td>
+                        <td><span class="inv-pill inv-pill--{{ unit.status }}">{{ unit.get_status_display }}</span></td>
+                        <td class="wrap">{{ unit.remarks|default:"—"|truncatechars:120 }}</td>
+                    </tr>
+                {% empty %}
+                    <tr><td colspan="6" class="inv-empty">No unit matches “{{ query }}”.</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section class="inv-card inv-card--flush" aria-labelledby="trace-releases">
+        <div class="inv-card-head"><h2 id="trace-releases">Releases</h2><span class="inv-meta">{{ releases|length }} found{% if releases|length == 50 %} (latest 50){% endif %}</span></div>
+        <div class="inv-table-wrap">
+            <table class="inv-table">
+                <thead><tr><th>Date</th><th>Activity</th><th>Equipment / unit</th><th>Location</th><th>Team</th><th>Status</th></tr></thead>
+                <tbody>
+                {% for row in releases %}
+                    <tr>
+                        <td class="text-nowrap">{{ row.release_date|date:"M j, Y" }}</td>
+                        <td>{{ row.get_activity_display }}</td>
+                        <td><span class="strong">{{ row.equipment }}</span><span class="inv-subline inv-mono">{{ row.serial_number|default:row.mac_address|default:"—" }}</span>{% if row.pulled_unit_id %}<span class="inv-subline">Took back: <span class="inv-mono">{{ row.pulled_unit.serial_number|default:row.pulled_unit.mac_address }}</span></span>{% endif %}</td>
+                        <td class="wrap">{{ row.remarks|default:"—" }}</td>
+                        <td>{{ row.technical_in_charge }}</td>
+                        <td>{% if row.status %}<span class="inv-pill inv-pill--{{ row.status }}">{{ row.get_status_display }}</span>{% else %}<span class="inv-pill inv-pill--awaiting">AWAITING</span>{% endif %}</td>
+                    </tr>
+                {% empty %}
+                    <tr><td colspan="6" class="inv-empty">No release mentions “{{ query }}”.</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+    {% endif %}
+</div>
+{% endblock %}

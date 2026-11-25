@@ -1,5 +1,5 @@
 <a href="{% url 'inventory:dashboard' %}"
-               class="sidebar-link {% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}" title="Dashboard">
+               class="sidebar-link {% if request.resolver_match.url_name == 'dashboard' or request.resolver_match.url_name == 'trace' %}active{% endif %}" title="Dashboard">
                 <i class="bi bi-speedometer2 sidebar-icon"></i>
                 <span class="sidebar-label">Dashboard</span>
             </a>

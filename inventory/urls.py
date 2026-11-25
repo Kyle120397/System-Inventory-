@@ -6,6 +6,7 @@ app_name = "inventory"
 
 urlpatterns = [
     path("", views.dashboard, name="dashboard"),
+    path("trace/", views.trace, name="trace"),
 
     path("stockroom/", views.product_list, name="product_list"),
     path("stockroom/add/", views.product_create, name="product_create"),

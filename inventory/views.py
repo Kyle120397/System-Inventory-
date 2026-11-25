@@ -1,7 +1,7 @@
 from core.utils import csv_safe
 import calendar
 import csv
-from datetime import date
+from datetime import date, timedelta
 from decimal import Decimal
 
 from django.contrib import messages
@@ -23,10 +23,15 @@ from .forms import (
 )
 from .models import LOCAL_CHOICES, CollectionRecord, EquipmentRelease, Product, StockUnit
 from .releases import UnitUnavailable, record_return, save_release, unit_label
-from .units import create_units
+from .units import create_units, normalize_mac
 
 PRODUCTS_PER_PAGE = 10
 UNITS_PER_PAGE = 25
+LOW_STOCK_BELOW = 10
+# Equipment still out with the team: confirmed neither installed nor returned.
+OPEN_RELEASE_STATUSES = (EquipmentRelease.Status.PENDING, EquipmentRelease.Status.RESCHEDULE)
+# Money the team holds that has not been remitted yet.
+UNREMITTED_COLLECTION_STATUSES = (CollectionRecord.Status.RECEIVED, CollectionRecord.Status.NOT_YET_REMITTED)
 DUPLICATE_RACE_MESSAGE = (
     "Another user saved one of these serial numbers or MAC addresses just now. "
     "Nothing was added; check the list and try again."
@@ -129,6 +134,8 @@ def _release_queryset_from_request(request):
         qs = qs.filter(activity=activity)
     if status == "blank":
         qs = qs.filter(status="")
+    elif status == "open":
+        qs = qs.filter(status__in=OPEN_RELEASE_STATUSES)
     elif status in valid_statuses:
         qs = qs.filter(status=status)
     if start_date:
@@ -136,7 +143,7 @@ def _release_queryset_from_request(request):
     if end_date:
         qs = qs.filter(release_date__lte=end_date)
 
-    selected_status = status if status in valid_statuses or status == "blank" else ""
+    selected_status = status if status in valid_statuses or status in ("blank", "open") else ""
     return qs.order_by("-release_date", "-created_at"), {
         "search_query": search,
         "selected_activity": activity if activity in valid_activities else "",
@@ -148,54 +155,111 @@ def _release_queryset_from_request(request):
     }
 
 
+def _activity_tally(releases):
+    """Workbook tally: installation, changed modem, activation, pull-out, other, total."""
+    A = EquipmentRelease.Activity
+    tally = releases.aggregate(
+        installation=Count("id", filter=Q(activity=A.INSTALLATION)),
+        changed_modem=Count("id", filter=Q(activity=A.TROUBLESHOOT_CHANGE_MODEM)),
+        activation=Count("id", filter=Q(activity=A.ACTIVATION)),
+        pull_out=Count("id", filter=Q(activity=A.PULL_OUT)),
+        total=Count("id"),
+    )
+    tally["other"] = tally["total"] - sum(tally[k] for k in ("installation", "changed_modem", "activation", "pull_out"))
+    return tally
+
+
 @login_required
 def dashboard(request):
     month_start, month_end, month_value = _month_bounds(request.GET.get("month"))
-    month_releases = EquipmentRelease.objects.filter(
-        release_date__range=(month_start, month_end)
-    )
-    month_collections = CollectionRecord.objects.filter(
-        collection_date__range=(month_start, month_end)
-    )
+    month_releases = EquipmentRelease.objects.filter(release_date__range=(month_start, month_end))
+    month_collections = CollectionRecord.objects.filter(collection_date__range=(month_start, month_end))
+    previous_start, previous_end, _ = _month_bounds((month_start - timedelta(days=1)).strftime("%Y-%m"))
 
-    stats = {
-        "installation": month_releases.filter(
-            activity=EquipmentRelease.Activity.INSTALLATION
-        ).count(),
-        "pull_out": month_releases.filter(
-            activity=EquipmentRelease.Activity.PULL_OUT
-        ).count(),
-        "changed_modem": month_releases.filter(
-            activity=EquipmentRelease.Activity.TROUBLESHOOT_CHANGE_MODEM
-        ).count(),
-        "activation": month_releases.filter(
-            activity=EquipmentRelease.Activity.ACTIVATION
-        ).count(),
-        "total": month_releases.count(),
+    # Activity bars for the month
+    tally = _activity_tally(month_releases)
+    labels = [("installation", "Installation"), ("changed_modem", "Changed modem"),
+              ("activation", "Activation"), ("pull_out", "Pull-out"), ("other", "Other")]
+    top = max([tally[key] for key, _ in labels] + [1])
+    activity_rows = [{"label": label, "count": tally[key], "pct": round(tally[key] * 100 / top)} for key, label in labels]
+
+    # Needs attention
+    unremitted = CollectionRecord.objects.filter(status__in=UNREMITTED_COLLECTION_STATUSES)
+    attention = {
+        "awaiting_status": month_releases.filter(status="").count(),
+        "open_releases": EquipmentRelease.objects.filter(status__in=OPEN_RELEASE_STATUSES).count(),
+        "unremitted_count": unremitted.count(),
+        "unremitted_total": _money_total(unremitted, "cash_amount") + _money_total(unremitted, "online_payment"),
+        "low_products": Product.objects.filter(quantity__lt=LOW_STOCK_BELOW).count(),
     }
 
-    total_quantity = Product.objects.aggregate(total=Sum("quantity"))["total"] or 0
-    low_stock = Product.objects.filter(quantity__lt=10, quantity__gt=0).count()
-    out_of_stock = Product.objects.filter(quantity=0).count()
-    awaiting_status = month_releases.filter(status="").count()
-
+    # Collections for the month
     cash_total = _money_total(month_collections, "cash_amount")
     online_total = _money_total(month_collections, "online_payment")
+    collection_total = cash_total + online_total
+    remitted = month_collections.filter(status=CollectionRecord.Status.REMITTED)
+    remitted_total = _money_total(remitted, "cash_amount") + _money_total(remitted, "online_payment")
+    status_days = dict(month_collections.values_list("status").annotate(days=Count("id")))
+    collection_days = [
+        {"label": label.title(), "count": status_days.get(value, 0), "status": value}
+        for value, label in CollectionRecord.Status.choices
+    ]
+
+    # Stock by product
+    stock = (
+        Product.objects.annotate(
+            out_units=Count("units", filter=Q(units__status=StockUnit.Status.RELEASED)),
+            total_units=Count("units"),
+        ).order_by("quantity", "name")[:8]
+    )
 
     context = {
         "month_value": month_value,
         "month_label": month_start.strftime("%B %Y"),
-        "stats": stats,
-        "total_quantity": total_quantity,
-        "low_stock": low_stock,
-        "out_of_stock": out_of_stock,
-        "awaiting_status": awaiting_status,
+        "tally": tally,
+        "previous_total": EquipmentRelease.objects.filter(release_date__range=(previous_start, previous_end)).count(),
+        "previous_label": previous_start.strftime("%B"),
+        "activity_rows": activity_rows,
+        "attention": attention,
         "cash_total": cash_total,
         "online_total": online_total,
-        "collection_total": cash_total + online_total,
-        "recent_releases": EquipmentRelease.objects.all()[:10],
+        "collection_total": collection_total,
+        "remitted_pct": round(remitted_total * 100 / collection_total) if collection_total else 0,
+        "collection_days": collection_days,
+        "stock": stock,
+        "product_count": Product.objects.count(),
+        "low_stock_below": LOW_STOCK_BELOW,
+        "recent_releases": EquipmentRelease.objects.select_related("unit", "pulled_unit")[:8],
     }
     return render(request, "inventory/dashboard.html", context)
+
+
+@login_required
+def trace(request):
+    """Find a unit by serial, MAC or GPON across products and every release."""
+    query = request.GET.get("q", "").strip()
+    units, releases = [], []
+    if query:
+        try:
+            mac = normalize_mac(query)
+        except ValueError:
+            mac = None
+        unit_filter = Q(serial_number__icontains=query) | Q(mac_address__icontains=query) | Q(gpon__icontains=query)
+        release_filter = (
+            Q(serial_number__icontains=query) | Q(mac_address__icontains=query) | Q(gpon__icontains=query)
+            | Q(unit__serial_number__icontains=query) | Q(unit__gpon__icontains=query)
+            | Q(pulled_unit__serial_number__icontains=query) | Q(pulled_unit__mac_address__icontains=query)
+            | Q(pulled_unit__gpon__icontains=query)
+        )
+        if mac:
+            unit_filter |= Q(mac_address=mac)
+            release_filter |= Q(mac_address__iexact=mac) | Q(unit__mac_address=mac) | Q(pulled_unit__mac_address=mac)
+        units = list(StockUnit.objects.filter(unit_filter).select_related("product").order_by("product__name", "serial_number")[:50])
+        releases = list(
+            EquipmentRelease.objects.filter(release_filter).select_related("unit", "pulled_unit")
+            .order_by("-release_date", "-created_at")[:50]
+        )
+    return render(request, "inventory/trace.html", {"query": query, "units": units, "releases": releases})
 
 
 # ---------------------------------------------------------------------------

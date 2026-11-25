@@ -875,6 +875,67 @@ class ReleaseUnitTests(TestCase):
         self.assertContains(listing, reverse("inventory:release_return", args=[EquipmentRelease.objects.latest("pk").pk]))
 
 
+class DashboardAndTraceTests(TestCase):
+    def setUp(self):
+        self.client.force_login(_inventory_user("dash"))
+        self.today = timezone.localdate()
+        self.modem = Product.objects.create(name="GPON Vsol WiFi 6", category="modem")
+        self.unit = StockUnit.objects.create(product=self.modem, serial_number="VS-100", mac_address="4C:D7:C8:00:01:00",
+                                             gpon="GPON0100", status=StockUnit.Status.RELEASED)
+        StockUnit.objects.create(product=self.modem, serial_number="VS-101", mac_address="4C:D7:C8:00:01:01")
+        self.modem.refresh_quantity()
+        Product.objects.create(name="Old stock", quantity=40, tracks_units=False)
+        _release(equipment="GPON Vsol WiFi 6", serial_number="VS-100", unit=self.unit)               # awaiting
+        _release(activity=EquipmentRelease.Activity.TROUBLESHOOT_CHANGE_MODEM, status="reschedule")
+        _release(activity=EquipmentRelease.Activity.PROJECT, status="installed")
+        _release(release_date=date(2025, 1, 5), status="pending")                                     # open, old month
+        CollectionRecord.objects.create(collection_date=self.today, cash_amount=Decimal("600.00"), prepared_by="F.E.",
+                                        status=CollectionRecord.Status.REMITTED, date_remitted=self.today)
+        CollectionRecord.objects.create(collection_date=self.today, online_payment=Decimal("400.00"), prepared_by="F.E.",
+                                        status=CollectionRecord.Status.NOT_YET_REMITTED)
+        CollectionRecord.objects.create(collection_date=date(2025, 1, 5), cash_amount=Decimal("100.00"), prepared_by="F.E.",
+                                        status=CollectionRecord.Status.RECEIVED, date_received=date(2025, 1, 5))
+
+    def test_needs_attention_counts(self):
+        attention = self.client.get(reverse("inventory:dashboard")).context["attention"]
+        self.assertEqual(attention["awaiting_status"], 1)
+        self.assertEqual(attention["open_releases"], 2)
+        self.assertEqual(attention["unremitted_count"], 2)
+        self.assertEqual(attention["unremitted_total"], Decimal("500.00"))
+        self.assertEqual(attention["low_products"], 1)  # the modem has 1 on hand; Old stock has 40
+
+    def test_activity_bars_collections_and_stock(self):
+        response = self.client.get(reverse("inventory:dashboard"))
+        counts = {row["label"]: row["count"] for row in response.context["activity_rows"]}
+        self.assertEqual(counts, {"Installation": 1, "Changed modem": 1, "Activation": 0, "Pull-out": 0, "Other": 1})
+        self.assertEqual(response.context["tally"]["total"], 3)
+        self.assertEqual(response.context["collection_total"], Decimal("1000.00"))
+        self.assertEqual(response.context["remitted_pct"], 60)
+        modem = next(p for p in response.context["stock"] if p.pk == self.modem.pk)
+        self.assertEqual((modem.quantity, modem.out_units), (1, 1))
+        self.assertContains(response, "count pending")
+
+    def test_open_filter_lists_pending_and_rescheduled_releases(self):
+        response = self.client.get(reverse("inventory:release_list"), {"range": "all", "status": "open"})
+        self.assertEqual(response.context["total"], 2)
+
+    def test_trace_by_serial_mac_and_gpon(self):
+        url = reverse("inventory:trace")
+        for query in ("vs-100", "4cd7c8000100", "GPON0100"):
+            with self.subTest(query=query):
+                response = self.client.get(url, {"q": query})
+                self.assertIn(self.unit, response.context["units"])
+                self.assertEqual(len(response.context["releases"]), 1)
+        self.assertEqual(self.client.get(url).context["units"], [])
+
+    def test_trace_finds_units_taken_back(self):
+        taken = StockUnit.objects.create(product=self.modem, serial_number="OLD-55", status=StockUnit.Status.PULLED_OUT)
+        _release(activity=EquipmentRelease.Activity.PULL_OUT, pulled_unit=taken)
+        response = self.client.get(reverse("inventory:trace"), {"q": "OLD-55"})
+        self.assertEqual(len(response.context["releases"]), 1)
+        self.assertContains(response, "Took back:")
+
+
 class LinkOldReleasesMigrationTests(TestCase):
     def test_links_by_serial_or_mac_without_changing_unit_status(self):
         product = Product.objects.create(name="MERCUSYS MR30G", category="modem")
