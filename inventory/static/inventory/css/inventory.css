@@ -2,7 +2,10 @@
    Inventory page kit (inv-*), built on the shell theme tokens so it follows
    Light, Dark and Notepad. Layout from the dashboard mock-up (25 Nov 2026).
    ========================================================================== */
-.inv-page { display: flex; flex-direction: column; gap: 1.25rem; color: var(--text); }
+.inv-page { display: flex; flex-direction: column; gap: 1.25rem; color: var(--text); min-width: 0; max-width: 100%; }
+.inv-page > * { min-width: 0; max-width: 100%; }
+/* position: relative keeps Bootstrap .visually-hidden labels inside the scroll box on phones */
+.inv-table-wrap { max-width: 100%; position: relative; }
 
 .inv-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 1rem; }
 .inv-header h1 { margin: 0; font-size: 1.6rem; font-weight: 700; letter-spacing: -.01em; color: var(--text); }
@@ -37,8 +40,8 @@
 .inv-card-head h2 { margin: 0; font-size: 1rem; font-weight: 700; color: var(--text); }
 .inv-card-head .inv-meta, .inv-meta { color: var(--muted); font-size: .82rem; }
 
-.inv-grid { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); }
-.inv-stats { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
+.inv-grid { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(min(330px, 100%), 1fr)); }
+.inv-stats { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr)); }
 .inv-stat { display: flex; flex-direction: column; gap: .3rem; }
 .inv-stat-label { font-size: .82rem; font-weight: 600; color: var(--muted); display: flex; justify-content: space-between; gap: .5rem; align-items: center; }
 .inv-stat-value { font-size: 2rem; font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; }
@@ -129,7 +132,7 @@
 
 /* Forms */
 .inv-form { max-width: 1100px; }
-.inv-form-grid { display: grid; gap: 1rem 1.25rem; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+.inv-form-grid { display: grid; gap: 1rem 1.25rem; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); }
 .inv-form-grid .inv-span-all { grid-column: 1 / -1; }
 .inv-field .form-text, .inv-field .inv-help { font-size: .78rem; color: var(--muted); margin-top: .25rem; }
 .inv-field .inv-error { font-size: .8rem; color: #d1435b; margin-top: .25rem; }
@@ -167,6 +170,138 @@
     .inv-money { grid-template-columns: 1fr; }
     .inv-kv { grid-template-columns: 1fr; }
     .inv-timeline li { grid-template-columns: 1fr; gap: .2rem; }
+}
+
+/* --------------------------------------------------------------------------
+   Stockroom pages (list, product, unit, forms) — 25 Nov 2026
+   -------------------------------------------------------------------------- */
+
+/* Shell rule `.content h2` (workspace.css) sizes every h2 like a page title.
+   Inventory card and section headings are scoped so they keep their own size. */
+.content .inv-page .inv-card-head h2 { font-size: 1rem; font-weight: 700; letter-spacing: -.005em; }
+.content .inv-page h2.inv-section-title, .content .inv-page h3.inv-section-title {
+    font-size: .74rem; font-weight: 700; letter-spacing: .07em; text-transform: uppercase;
+    color: var(--muted) !important;
+}
+
+/* Status colours, shared by pills, the unit split bar and legend dots */
+.inv-page {
+    --inv-c-in_stock: #1f9d74; --inv-c-released: #3b74e0; --inv-c-pulled_out: #8b5cf6;
+    --inv-c-for_checking: #e39a12; --inv-c-defective: #dc4a63; --inv-c-disposed: #8a8fa8;
+}
+
+/* Stat cards that work as filters */
+a.inv-stat--link { text-decoration: none; color: var(--text) !important; transition: border-color .15s, box-shadow .15s; }
+a.inv-stat--link:hover { border-color: var(--accent); }
+a.inv-stat--link:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.inv-stat--link.is-current { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent), var(--card-shadow); }
+.inv-flag--danger { background: rgba(220, 74, 99, .16); color: #b4233c; }
+html[data-bs-theme="dark"] .inv-flag--danger { color: #ff8a9c; }
+
+/* Filter bars */
+.inv-filter--stock { grid-template-columns: minmax(220px, 2fr) repeat(4, minmax(140px, 1fr)) auto; }
+.inv-filter--units { grid-template-columns: minmax(220px, 1fr) auto; }
+.inv-filter-buttons { display: flex; gap: .25rem; align-items: center; }
+.inv-filter-buttons .btn { min-height: 38px; white-space: nowrap; }
+.inv-filter-buttons .btn-link { text-decoration: none; font-weight: 600; }
+.inv-search { position: relative; }
+.inv-search .bi { position: absolute; left: .75rem; top: 50%; transform: translateY(-50%); color: var(--muted); pointer-events: none; font-size: .9rem; }
+.inv-search .form-control { padding-left: 2.1rem; }
+
+/* Product cell with category icon */
+.inv-product { display: flex; align-items: center; gap: .7rem; min-width: 220px; }
+.inv-cat {
+    flex: 0 0 auto; width: 34px; height: 34px; border-radius: 9px; display: grid; place-items: center;
+    background: var(--surface-raised); border: 1px solid var(--card-border); color: var(--muted); font-size: 1rem;
+}
+.inv-cat--modem { color: #3b74e0; }
+.inv-cat--switch { color: #8b5cf6; }
+.inv-cat--monitor { color: #1f9d74; }
+.inv-cat--keyboard { color: #e39a12; }
+.inv-table--products td { padding-top: .6rem; padding-bottom: .6rem; }
+.inv-muted { color: var(--muted); }
+.inv-warn-num { font-weight: 700; color: #b86e00; }
+html[data-bs-theme="dark"] .inv-warn-num { color: #f2b54a; }
+.inv-pill--tiny { font-size: .64rem; padding: .08rem .45rem .08rem .4rem; margin-right: .35rem; vertical-align: 1px; }
+.inv-pill--tiny::before { width: .4rem; height: .4rem; }
+.inv-icon-btn { display: inline-grid; place-items: center; min-width: 32px; padding-left: .45rem; padding-right: .45rem; }
+.inv-actions .inv-icon-btn { min-width: 42px; }
+
+/* Product page: stock card + details card */
+.inv-grid--product { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); }
+.inv-onhand { display: flex; justify-content: space-between; align-items: flex-end; gap: 1rem; margin-bottom: .9rem; }
+.inv-onhand > div { display: flex; align-items: baseline; gap: .5rem; }
+.inv-split {
+    display: flex; height: 12px; border-radius: 6px; overflow: hidden; gap: 2px;
+    background: var(--surface-raised); border: 1px solid var(--card-border); margin-bottom: .9rem;
+}
+.inv-split-seg { display: block; height: 100%; min-width: 4px; }
+.inv-split--in_stock { background: var(--inv-c-in_stock); }
+.inv-split--released { background: var(--inv-c-released); }
+.inv-split--pulled_out { background: var(--inv-c-pulled_out); }
+.inv-split--for_checking { background: var(--inv-c-for_checking); }
+.inv-split--defective { background: var(--inv-c-defective); }
+.inv-split--disposed { background: var(--inv-c-disposed); }
+.inv-legend { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: .4rem; }
+.inv-legend-item {
+    display: flex; justify-content: space-between; align-items: center; gap: .5rem;
+    padding: .45rem .65rem; border-radius: 9px; border: 1px solid var(--card-border);
+    text-decoration: none; font-size: .82rem; color: var(--text) !important; background: var(--card-bg);
+}
+.inv-legend-item span { display: inline-flex; align-items: center; gap: .45rem; }
+.inv-legend-item strong { font-variant-numeric: tabular-nums; }
+.inv-legend-item:hover { border-color: var(--accent); }
+.inv-legend-item.active { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.inv-legend-item.is-zero { color: var(--muted) !important; }
+.inv-legend-item.is-zero .inv-dot { opacity: .45; }
+.inv-dot { display: inline-block; width: .55rem; height: .55rem; border-radius: 50%; flex: 0 0 auto; }
+
+/* Definition lists (product details, unit details) */
+.inv-dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .85rem 1.25rem; margin: 0; }
+.inv-dl > div { min-width: 0; }
+.inv-dl dt { font-size: .72rem; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); margin-bottom: .15rem; }
+.inv-dl dd { margin: 0; font-size: .9rem; overflow-wrap: anywhere; }
+.inv-dl .inv-dl-wide { grid-column: 1 / -1; }
+.inv-grid--unit { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); align-items: start; }
+.content .inv-page h1.inv-h1-mono { font-family: var(--np-mono, ui-monospace, Consolas, monospace); font-size: 1.45rem; letter-spacing: 0; }
+.inv-sub--pill { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-top: .35rem; }
+
+/* Forms in sections */
+.inv-section { border: 0; border-top: 1px solid var(--table-border); padding: 1.1rem 0 0; margin: 1.1rem 0 0; }
+.inv-section:first-of-type { border-top: 0; padding-top: 0; margin-top: 0; }
+.inv-section > legend {
+    float: none; width: auto; padding: 0; margin: 0 0 .8rem; font-size: .74rem; font-weight: 700;
+    letter-spacing: .07em; text-transform: uppercase; color: var(--muted);
+}
+.inv-section > p { color: var(--muted); font-size: .82rem; margin: -.4rem 0 .9rem; }
+.inv-prefix { position: relative; }
+.inv-prefix > span { position: absolute; left: .75rem; top: 50%; transform: translateY(-50%); color: var(--muted); font-weight: 600; pointer-events: none; }
+.inv-prefix .form-control { padding-left: 1.85rem; }
+.inv-current-file { font-size: .82rem; margin-bottom: .4rem; }
+.inv-form-actions { align-items: center; padding-top: 1.1rem; border-top: 1px solid var(--table-border); }
+.inv-form-actions .btn { display: inline-flex; align-items: center; gap: .35rem; }
+.inv-form .inv-card { padding: 1.4rem 1.5rem; }
+.inv-form { max-width: 900px; }
+.inv-section .inv-form-grid { grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); }
+
+@media (max-width: 1100px) {
+    .inv-filter--stock { grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); }
+    .inv-filter--stock .inv-filter-search { grid-column: 1 / -1; }
+}
+@media (max-width: 900px) {
+    .inv-grid--product, .inv-grid--unit { grid-template-columns: 1fr; }
+}
+@media (max-width: 640px) {
+    .inv-dl { grid-template-columns: 1fr; }
+    .inv-filter--units { grid-template-columns: 1fr; }
+    .inv-legend { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .inv-form .inv-card { padding: 1.1rem; }
+    .inv-page .inv-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; }
+    .inv-page .inv-stat { padding: .9rem 1rem; }
+    .inv-page .inv-stat-value { font-size: 1.6rem; }
+    .inv-page .inv-stat-value.is-money { font-size: 1.05rem; }
+    .inv-filter--stock { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .inv-filter--stock .inv-filter-search, .inv-filter--stock .inv-filter-buttons { grid-column: 1 / -1; }
 }
 
 /* ---- Older report/print styles below (reports page keeps the workbook layout) ---- */

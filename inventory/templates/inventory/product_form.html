@@ -12,25 +12,49 @@
             <a href="{% url 'inventory:product_list' %}" class="inv-back"><i class="bi bi-arrow-left" aria-hidden="true"></i> Stockroom</a>
             {% endif %}
             <h1>{{ title }}</h1>
-            <p class="inv-sub">{% if units_form %}Add the product and paste the units from the box in one save.{% else %}Product details.{% endif %}</p>
+            <p class="inv-sub">{% if units_form %}Add the product and paste the units from the box in one save.{% else %}Change the product details. Units are edited on the product page.{% endif %}</p>
         </div>
     </header>
     <form method="POST" enctype="multipart/form-data" class="inv-card">
         {% csrf_token %}
         {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
-        <div class="inv-form-grid">
-            {% include "inventory/_field.html" with field=form.name %}
-            {% include "inventory/_field.html" with field=form.category %}
-            {% include "inventory/_field.html" with field=form.local %}
-            {% include "inventory/_field.html" with field=form.serial %}
-            {% if form.quantity %}{% include "inventory/_field.html" with field=form.quantity %}{% endif %}
-            {% include "inventory/_field.html" with field=form.price %}
-            {% include "inventory/_field.html" with field=form.date %}
-            {% include "inventory/_field.html" with field=form.attachment %}
-            {% include "inventory/_field.html" with field=form.description wide=True %}
-        </div>
+        <fieldset class="inv-section">
+            <legend>Product</legend>
+            <div class="inv-form-grid">
+                {% include "inventory/_field.html" with field=form.name %}
+                {% include "inventory/_field.html" with field=form.category %}
+                {% include "inventory/_field.html" with field=form.local %}
+                {% include "inventory/_field.html" with field=form.serial %}
+            </div>
+        </fieldset>
+        <fieldset class="inv-section">
+            <legend>Stock and price</legend>
+            <div class="inv-form-grid">
+                {% if form.quantity %}{% include "inventory/_field.html" with field=form.quantity %}{% endif %}
+                <div class="inv-field">
+                    <label class="form-label" for="{{ form.price.id_for_label }}">{{ form.price.label }}</label>
+                    <div class="inv-prefix"><span aria-hidden="true">₱</span>{{ form.price }}</div>
+                    <div class="inv-help">{{ form.price.help_text|default:"Price per unit. Optional." }}</div>
+                    {% for error in form.price.errors %}<div class="inv-error">{{ error }}</div>{% endfor %}
+                </div>
+                {% include "inventory/_field.html" with field=form.date %}
+            </div>
+        </fieldset>
+        <fieldset class="inv-section">
+            <legend>Notes and file</legend>
+            <div class="inv-form-grid">
+                {% include "inventory/_field.html" with field=form.description wide=True %}
+                <div class="inv-field inv-span-all">
+                    <label class="form-label" for="{{ form.attachment.id_for_label }}">{{ form.attachment.label }}</label>
+                    {% if form.instance.attachment %}<div class="inv-current-file"><i class="bi bi-paperclip" aria-hidden="true"></i> Current file: <a href="{{ form.instance.attachment.url }}" target="_blank" rel="noopener">{{ form.instance.attachment.name|cut:"inventory_attachments/" }}</a></div>{% endif %}
+                    {{ form.attachment }}
+                    <div class="inv-help">{% if form.instance.attachment %}Choosing a new file replaces the current one.{% else %}Delivery receipt, quotation or photo. Optional.{% endif %}</div>
+                    {% for error in form.attachment.errors %}<div class="inv-error">{{ error }}</div>{% endfor %}
+                </div>
+            </div>
+        </fieldset>
         {% if units_form %}
-        <fieldset class="inv-fieldset mt-4">
+        <fieldset class="inv-section">
             <legend>Units in this delivery <span class="inv-meta fw-normal">(optional)</span></legend>
             <p>Paste the serial numbers and MAC addresses from the box. You can also add units later from the product page.</p>
             {% include "inventory/_unit_bulk_fields.html" %}

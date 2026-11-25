@@ -8,7 +8,7 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required, permission_required
 from django.core.paginator import Paginator
 from django.db import IntegrityError, transaction
-from django.db.models import Count, DecimalField, F, Q, Sum, Value
+from django.db.models import Case, Count, DecimalField, F, IntegerField, Q, Sum, Value, When
 from django.db.models.functions import Coalesce
 from django.core.exceptions import PermissionDenied
 from django.http import HttpResponse, JsonResponse
@@ -28,6 +28,18 @@ from .units import create_units, normalize_mac
 PRODUCTS_PER_PAGE = 10
 UNITS_PER_PAGE = 25
 LOW_STOCK_BELOW = 10
+
+# Stockroom list: "stock" filter values and sort orders.
+STOCK_FILTERS = {"ok": "OK", "low": "Low", "out": "Out of stock", "count": "Count pending"}
+PRODUCT_SORTS = {
+    "name": ("Name (A–Z)", ("name", "serial")),
+    "low": ("On hand (lowest first)", ("quantity", "name")),
+    "high": ("On hand (highest first)", ("-quantity", "name")),
+    "recent": ("Recently received", ("-date", "name")),
+}
+CHECK_UNIT_STATUSES = ("for_checking", "defective")
+# Units table on a product page: what is on the shelf first, disposed last.
+UNIT_STATUS_ORDER = ["in_stock", "released", "pulled_out", "for_checking", "defective", "disposed"]
 # Equipment still out with the team: confirmed neither installed nor returned.
 OPEN_RELEASE_STATUSES = (EquipmentRelease.Status.PENDING, EquipmentRelease.Status.RESCHEDULE)
 # Money the team holds that has not been remitted yet.
@@ -270,34 +282,56 @@ def product_list(request):
     query = request.GET.get("search", "").strip()
     selected_category = request.GET.get("category", "").strip()
     selected_local = request.GET.get("local", "").strip()
+    selected_stock = request.GET.get("stock", "").strip()
+    selected_sort = request.GET.get("sort", "").strip()
+    if selected_stock not in STOCK_FILTERS:
+        selected_stock = ""
+    if selected_sort not in PRODUCT_SORTS:
+        selected_sort = "name"
 
-    products = Product.objects.all()
+    products = Product.objects.annotate(
+        out_units=Count("units", filter=Q(units__status=StockUnit.Status.RELEASED)),
+        check_units=Count("units", filter=Q(units__status__in=CHECK_UNIT_STATUSES)),
+        total_units=Count("units"),
+    )
     if query:
         products = products.filter(Q(name__icontains=query) | Q(serial__icontains=query))
     if selected_category:
         products = products.filter(category=selected_category)
     if selected_local:
         products = products.filter(local=selected_local)
-    products = products.order_by("name", "serial")
+    if selected_stock == "ok":
+        products = products.filter(quantity__gte=LOW_STOCK_BELOW)
+    elif selected_stock == "low":
+        products = products.filter(quantity__gt=0, quantity__lt=LOW_STOCK_BELOW)
+    elif selected_stock == "out":
+        products = products.filter(quantity=0)
+    elif selected_stock == "count":
+        products = products.filter(tracks_units=False)
+    products = products.order_by(*PRODUCT_SORTS[selected_sort][1])
 
-    total_products = Product.objects.count()
-    total_quantity = Product.objects.aggregate(total=Sum("quantity"))["total"] or 0
+    all_products = Product.objects.all()
+    total_products = all_products.count()
+    total_quantity = all_products.aggregate(total=Sum("quantity"))["total"] or 0
     money = DecimalField(max_digits=20, decimal_places=2)
-    total_value = Product.objects.aggregate(
+    total_value = all_products.aggregate(
         total=Coalesce(
             Sum(F("quantity") * F("price"), output_field=money),
             Value(Decimal("0.00"), output_field=money),
             output_field=money,
         )
     )["total"]
-    low_stock = Product.objects.filter(quantity__lt=10, quantity__gt=0).count()
-    out_of_stock = Product.objects.filter(quantity=0).count()
+    low_stock = all_products.filter(quantity__lt=LOW_STOCK_BELOW, quantity__gt=0).count()
+    out_of_stock = all_products.filter(quantity=0).count()
+    out_with_team = StockUnit.objects.filter(status=StockUnit.Status.RELEASED).count()
+    count_pending = all_products.filter(tracks_units=False).count()
 
     paginator = Paginator(products, PRODUCTS_PER_PAGE)
     page_obj = paginator.get_page(request.GET.get("page"))
     page_range = paginator.get_elided_page_range(
         page_obj.number, on_each_side=1, on_ends=1
     )
+    filtered = bool(query or selected_category or selected_local or selected_stock)
 
     return render(
         request,
@@ -310,6 +344,11 @@ def product_list(request):
             "search_query": query,
             "selected_category": selected_category,
             "selected_local": selected_local,
+            "selected_stock": selected_stock,
+            "selected_sort": selected_sort,
+            "stock_filters": STOCK_FILTERS.items(),
+            "sorts": [(key, label) for key, (label, _) in PRODUCT_SORTS.items()],
+            "filtered": filtered,
             "categories": Product.CATEGORY_CHOICES,
             "locals": LOCAL_CHOICES,
             "total_products": total_products,
@@ -317,6 +356,9 @@ def product_list(request):
             "total_value": total_value,
             "low_stock": low_stock,
             "out_of_stock": out_of_stock,
+            "out_with_team": out_with_team,
+            "count_pending": count_pending,
+            "low_stock_below": LOW_STOCK_BELOW,
         },
     )
 
@@ -421,13 +463,23 @@ def product_detail(request, pk):
         for value, label in StockUnit.Status.choices
     ]
 
-    paginator = Paginator(units.order_by("status", "serial_number", "pk"), UNITS_PER_PAGE)
+    status_rank = Case(
+        *[When(status=value, then=Value(rank)) for rank, value in enumerate(UNIT_STATUS_ORDER)],
+        default=Value(len(UNIT_STATUS_ORDER)),
+        output_field=IntegerField(),
+    )
+    paginator = Paginator(units.order_by(status_rank, "serial_number", "pk"), UNITS_PER_PAGE)
     page_obj = paginator.get_page(request.GET.get("page"))
+    total_units = sum(counts.values())
+    for item in status_counts:
+        item["pct"] = round(item["count"] * 100 / total_units, 2) if total_units else 0
     return render(
         request,
         "inventory/product_detail.html",
         {
             "product": product,
+            "low_stock_below": LOW_STOCK_BELOW,
+            "can_delete": not total_units,
             "page_obj": page_obj,
             "page_range": paginator.get_elided_page_range(page_obj.number, on_each_side=1, on_ends=1),
             "pagination_ellipsis": Paginator.ELLIPSIS,
@@ -436,7 +488,7 @@ def product_detail(request, pk):
             "selected_status": status if status in valid_statuses else "",
             "statuses": StockUnit.Status.choices,
             "status_counts": status_counts,
-            "total_units": sum(counts.values()),
+            "total_units": total_units,
             "in_stock_units": counts.get(StockUnit.Status.IN_STOCK, 0),
         },
     )

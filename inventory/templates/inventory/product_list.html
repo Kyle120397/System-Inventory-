@@ -1,11 +1,13 @@
 {% extends 'inventory/base.html' %}
+{% load static %}
 {% block title %}Stockroom — Technical Inventory{% endblock %}
+{% block module_js %}<script src="{% static 'inventory/js/filters.js' %}" defer></script>{% endblock %}
 {% block content %}
 <div class="inv-page">
     <header class="inv-header">
         <div>
             <h1>Stockroom</h1>
-            <p class="inv-sub">Each product opens its units with serial, MAC and status.</p>
+            <p class="inv-sub">Every product and how many are on the shelf. Open a product to see its units.</p>
         </div>
         {% if perms.inventory.add_product %}
         <div class="inv-actions"><a href="{% url 'inventory:product_create' %}" class="btn btn-primary"><i class="bi bi-plus-circle" aria-hidden="true"></i> Add product</a></div>
@@ -13,15 +15,43 @@
     </header>
 
     <div class="inv-stats">
-        <div class="inv-card inv-stat"><span class="inv-stat-label">Products</span><span class="inv-stat-value">{{ total_products }}</span></div>
-        <div class="inv-card inv-stat"><span class="inv-stat-label">Units on hand</span><span class="inv-stat-value">{{ total_quantity }}</span></div>
-        <div class="inv-card inv-stat"><span class="inv-stat-label">Stock value</span><span class="inv-stat-value is-money">₱{{ total_value|floatformat:2 }}</span><span class="inv-stat-note">Products with a price only</span></div>
-        <div class="inv-card inv-stat"><span class="inv-stat-label">Low / out of stock</span><span class="inv-stat-value">{{ low_stock }} / {{ out_of_stock }}</span><span class="inv-stat-note">Low: below 10</span></div>
+        <a href="{% url 'inventory:product_list' %}" class="inv-card inv-stat inv-stat--link{% if not filtered %} is-current{% endif %}">
+            <span class="inv-stat-label">Products</span>
+            <span class="inv-stat-value">{{ total_products }}</span>
+            <span class="inv-stat-note">{{ total_quantity }} unit{{ total_quantity|pluralize }} on hand</span>
+        </a>
+        <div class="inv-card inv-stat">
+            <span class="inv-stat-label">Out with the team</span>
+            <span class="inv-stat-value">{{ out_with_team }}</span>
+            <span class="inv-stat-note">Released units not yet installed back or returned</span>
+        </div>
+        <div class="inv-card inv-stat">
+            <span class="inv-stat-label">Stock value</span>
+            <span class="inv-stat-value is-money">₱{{ total_value|floatformat:"2g" }}</span>
+            <span class="inv-stat-note">On-hand units of products with a price</span>
+        </div>
+        <a href="?stock=low" class="inv-card inv-stat inv-stat--link{% if selected_stock == 'low' %} is-current{% endif %}">
+            <span class="inv-stat-label">Low stock {% if low_stock %}<span class="inv-flag">reorder</span>{% endif %}</span>
+            <span class="inv-stat-value">{{ low_stock }}</span>
+            <span class="inv-stat-note">Fewer than {{ low_stock_below }} on hand</span>
+        </a>
+        <a href="?stock=out" class="inv-card inv-stat inv-stat--link{% if selected_stock == 'out' %} is-current{% endif %}">
+            <span class="inv-stat-label">Out of stock {% if out_of_stock %}<span class="inv-flag inv-flag--danger">empty</span>{% endif %}</span>
+            <span class="inv-stat-value">{{ out_of_stock }}</span>
+            <span class="inv-stat-note">None on the shelf</span>
+        </a>
     </div>
 
-    <section class="inv-card inv-card--flush" aria-label="Products">
-        <form method="GET" class="inv-filter">
-            <div class="inv-filter-wide"><label for="stock-search">Search</label><input id="stock-search" type="search" name="search" class="form-control" placeholder="Product name or item code" value="{{ search_query }}"></div>
+    <section class="inv-card inv-card--flush" aria-labelledby="products-title">
+        <h2 id="products-title" class="visually-hidden">Products</h2>
+        <form method="GET" class="inv-filter inv-filter--stock" data-auto-filter>
+            <div class="inv-filter-search">
+                <label for="stock-search">Search</label>
+                <div class="inv-search">
+                    <i class="bi bi-search" aria-hidden="true"></i>
+                    <input id="stock-search" type="search" name="search" class="form-control" placeholder="Product name or item code" value="{{ search_query }}">
+                </div>
+            </div>
             <div><label for="stock-category">Category</label>
                 <select id="stock-category" name="category" class="form-select">
                     <option value="">All categories</option>
@@ -34,38 +64,74 @@
                     {% for value, label in locals %}<option value="{{ value }}" {% if selected_local == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
                 </select>
             </div>
-            <div><button type="submit" class="btn btn-outline-primary w-100">Search</button></div>
+            <div><label for="stock-level">Stock</label>
+                <select id="stock-level" name="stock" class="form-select">
+                    <option value="">Any level</option>
+                    {% for value, label in stock_filters %}<option value="{{ value }}" {% if selected_stock == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
+                </select>
+            </div>
+            <div><label for="stock-sort">Sort by</label>
+                <select id="stock-sort" name="sort" class="form-select">
+                    {% for value, label in sorts %}<option value="{{ value }}" {% if selected_sort == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
+                </select>
+            </div>
+            <div class="inv-filter-buttons">
+                <button type="submit" class="btn btn-outline-primary">Search</button>
+                {% if filtered %}<a href="{% url 'inventory:product_list' %}{% if selected_sort != 'name' %}?sort={{ selected_sort }}{% endif %}" class="btn btn-link">Clear</a>{% endif %}
+            </div>
         </form>
+        {% if filtered %}<div class="inv-scope">{{ page_obj.paginator.count }} of {{ total_products }} product{{ total_products|pluralize }} match these filters.</div>{% endif %}
         <div class="inv-table-wrap">
-            <table class="inv-table">
-                <thead><tr><th>Product</th><th>Category</th><th>Local</th><th class="num">On hand</th><th class="num">Price</th><th class="num">Value</th><th>Stock</th><th class="end"><span class="visually-hidden">Actions</span></th></tr></thead>
+            <table class="inv-table inv-table--products">
+                <thead>
+                    <tr>
+                        <th scope="col">Product</th>
+                        <th scope="col">Local</th>
+                        <th scope="col" class="num">On hand</th>
+                        <th scope="col" class="num">Out</th>
+                        <th scope="col" class="num" title="For checking or defective">Check</th>
+                        <th scope="col" class="num">Price</th>
+                        <th scope="col" class="num">Value</th>
+                        <th scope="col">Stock</th>
+                        <th scope="col" class="end"><span class="visually-hidden">Actions</span></th>
+                    </tr>
+                </thead>
                 <tbody>
                 {% for product in page_obj %}
                     <tr>
                         <td>
-                            <a href="{% url 'inventory:product_detail' product.pk %}" class="inv-link-strong">{{ product.name }}</a>
-                            {% if product.serial %}<span class="inv-subline inv-mono">{{ product.serial }}</span>{% endif %}
+                            <div class="inv-product">
+                                <span class="inv-cat inv-cat--{{ product.category }}" aria-hidden="true">
+                                    {% if product.category == 'modem' %}<i class="bi bi-router"></i>{% elif product.category == 'switch' %}<i class="bi bi-hdd-network"></i>{% elif product.category == 'keyboard' %}<i class="bi bi-keyboard"></i>{% elif product.category == 'monitor' %}<i class="bi bi-display"></i>{% else %}<i class="bi bi-box"></i>{% endif %}
+                                </span>
+                                <div>
+                                    <a href="{% url 'inventory:product_detail' product.pk %}" class="inv-link-strong">{{ product.name }}</a>
+                                    <span class="inv-subline">{{ product.get_category_display }}{% if product.serial %} · <span class="inv-mono">{{ product.serial }}</span>{% endif %}</span>
+                                </div>
+                            </div>
                         </td>
-                        <td>{{ product.get_category_display }}</td>
                         <td>{{ product.local|default:"—" }}</td>
                         <td class="num">
+                            {% if not product.tracks_units %}<span class="inv-pill inv-pill--count inv-pill--tiny" title="Typed quantity until the physical count is finished">count pending</span>{% endif %}
                             <strong>{{ product.quantity }}</strong>
-                            {% if not product.tracks_units %}<span class="inv-subline"><span class="inv-pill inv-pill--count" title="Typed quantity until the physical count is finished">count pending</span></span>{% endif %}
                         </td>
-                        <td class="num">{% if product.price is not None %}₱{{ product.price|floatformat:2 }}{% else %}—{% endif %}</td>
-                        <td class="num">{% if product.price is not None %}₱{{ product.total_value|floatformat:2 }}{% else %}—{% endif %}</td>
+                        <td class="num">{% if product.total_units %}{{ product.out_units }}{% else %}<span class="inv-muted">—</span>{% endif %}</td>
+                        <td class="num">{% if product.check_units %}<span class="inv-warn-num">{{ product.check_units }}</span>{% elif product.total_units %}0{% else %}<span class="inv-muted">—</span>{% endif %}</td>
+                        <td class="num">{% if product.price is not None %}₱{{ product.price|floatformat:"2g" }}{% else %}<span class="inv-muted">—</span>{% endif %}</td>
+                        <td class="num">{% if product.price is not None %}₱{{ product.total_value|floatformat:"2g" }}{% else %}<span class="inv-muted">—</span>{% endif %}</td>
                         <td>
-                            {% if product.stock_status == 'ok' %}<span class="inv-pill inv-pill--ok">IN STOCK</span>
+                            {% if product.stock_status == 'ok' %}<span class="inv-pill inv-pill--ok">OK</span>
                             {% elif product.stock_status == 'low' %}<span class="inv-pill inv-pill--low">LOW</span>
                             {% else %}<span class="inv-pill inv-pill--out">OUT</span>{% endif %}
                         </td>
                         <td class="end">
-                            <a href="{% url 'inventory:product_detail' product.pk %}" class="btn btn-sm btn-outline-primary">Units</a>
-                            {% if perms.inventory.delete_product %}<a href="{% url 'inventory:product_delete' product.pk %}" class="btn btn-sm btn-outline-secondary" aria-label="Delete {{ product.name }}"><i class="bi bi-trash" aria-hidden="true"></i></a>{% endif %}
+                            <a href="{% url 'inventory:product_detail' product.pk %}" class="btn btn-sm btn-outline-primary inv-icon-btn" aria-label="Open {{ product.name }}" title="Open units"><i class="bi bi-chevron-right" aria-hidden="true"></i></a>
                         </td>
                     </tr>
                 {% empty %}
-                    <tr><td colspan="8" class="inv-empty">No products found.</td></tr>
+                    <tr><td colspan="9" class="inv-empty">
+                        {% if filtered %}No products match these filters. <a href="{% url 'inventory:product_list' %}">Clear filters</a>{% else %}No products yet.{% if perms.inventory.add_product %} Use <strong>Add product</strong> to record the first delivery.{% endif %}{% endif %}
+                    </td></tr>
                 {% endfor %}
                 </tbody>
             </table>
