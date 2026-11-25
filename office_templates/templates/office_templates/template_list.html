@@ -51,6 +51,11 @@
                         <td class="cell-date">{{ t.uploaded_at|date:"M d, Y H:i" }}</td>
                         <td class="cell-actions text-end">
                             <div class="list-row-actions">
+                                <!-- NEW VIEW BUTTON ADDED HERE -->
+                                <a href="{% url 'office_templates:view_template' t.pk %}" target="_blank" class="btn list-secondary-action">
+                                    <i class="bi bi-eye" aria-hidden="true"></i> View
+                                </a>
+
                                 <a href="{% url 'office_templates:download_template' t.pk %}" class="btn list-secondary-action">
                                     <i class="bi bi-download" aria-hidden="true"></i> Download
                                 </a>
