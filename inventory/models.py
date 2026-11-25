@@ -218,6 +218,17 @@ class EquipmentRelease(models.Model):
         blank=True,
         default="",
     )
+    # The stock unit that went out, and the customer's unit that came back (change
+    # modem, replacement, pull-out). The text fields above stay as the snapshot.
+    unit = models.ForeignKey(
+        "StockUnit", on_delete=models.SET_NULL, null=True, blank=True,
+        related_name="releases", verbose_name="Unit released",
+    )
+    pulled_unit = models.ForeignKey(
+        "StockUnit", on_delete=models.SET_NULL, null=True, blank=True,
+        related_name="pull_outs", verbose_name="Unit taken from customer",
+    )
+    returned_on = models.DateField("Returned on", null=True, blank=True)
     technical_in_charge = models.CharField(max_length=150)
     endorsed_to = models.CharField(
         "Endorsed To",

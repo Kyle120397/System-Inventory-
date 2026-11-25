@@ -666,6 +666,25 @@ class AddProductWithUnitsTests(TestCase):
         self.assertEqual(Product.objects.get().units.count(), 0)
 
 
+class LinkOldReleasesMigrationTests(TestCase):
+    def test_links_by_serial_or_mac_without_changing_unit_status(self):
+        product = Product.objects.create(name="MERCUSYS MR30G", category="modem")
+        by_serial = StockUnit.objects.create(product=product, serial_number="MR-77", mac_address="AA:BB:CC:00:00:77")
+        by_mac = StockUnit.objects.create(product=product, serial_number="MR-78", mac_address="AA:BB:CC:00:00:78")
+        r1 = _release(serial_number="mr-77")
+        r2 = _release(mac_address="aa-bb-cc-00-00-78")
+        r3 = _release(serial_number="UNKNOWN")
+        migration = importlib.import_module("inventory.migrations.0013_link_old_releases_to_units")
+        migration.link_releases(django_apps, None)
+        for release in (r1, r2, r3):
+            release.refresh_from_db()
+        self.assertEqual(r1.unit, by_serial)
+        self.assertEqual(r2.unit, by_mac)
+        self.assertIsNone(r3.unit)
+        by_serial.refresh_from_db()
+        self.assertEqual(by_serial.status, StockUnit.Status.IN_STOCK)
+
+
 class StockUnitPermissionMigrationTests(TestCase):
     def test_product_permissions_are_copied_to_stock_units(self):
         group = Group.objects.create(name="Old Inventory Editor")
