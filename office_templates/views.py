@@ -5,19 +5,21 @@ from django.http import FileResponse
 from django.contrib.auth.decorators import login_required
 from django.views.decorators.http import require_http_methods, require_safe
 from django.db.models import Q
+
 from core.permissions import require_model_permission
 from .forms import OfficeTemplateForm
 from .models import OfficeTemplate
+
 
 @login_required
 def landing(request):
     return render(request, 'office_templates/landing.html')
 
+
 @login_required
 def template_list(request):
     query = request.GET.get('q')
     if query:
-        
         templates = OfficeTemplate.objects.filter(
             Q(title__icontains=query) | 
             Q(file__icontains=query)
@@ -30,6 +32,7 @@ def template_list(request):
         'query': query 
     }
     return render(request, 'office_templates/template_list.html', context)
+
 
 @login_required
 @require_http_methods(["GET", "POST"])
@@ -46,11 +49,34 @@ def template_create(request):
 
     return render(request, 'office_templates/template_form.html', {'form': form})
 
+
+# --- NEW VIEW FUNCTION ADDED HERE ---
+@login_required
+@require_safe
+def view_template(request, pk):
+    obj = get_object_or_404(OfficeTemplate, pk=pk)
+    
+    # as_attachment=False tells the browser to try and open it in a new tab 
+    # instead of forcing a download.
+    return FileResponse(
+        obj.file.open('rb'), 
+        as_attachment=False, 
+        filename=os.path.basename(obj.file.name)
+    )
+
+
 @login_required
 @require_safe
 def download_template(request, pk):
     obj = get_object_or_404(OfficeTemplate, pk=pk)
-    return FileResponse(obj.file.open('rb'), as_attachment=True, filename=os.path.basename(obj.file.name))
+    
+    # as_attachment=True forces the file to download
+    return FileResponse(
+        obj.file.open('rb'), 
+        as_attachment=True, 
+        filename=os.path.basename(obj.file.name)
+    )
+
 
 @login_required
 @require_http_methods(["GET", "POST"])
