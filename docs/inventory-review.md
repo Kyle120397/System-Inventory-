@@ -233,10 +233,40 @@ Migrations are additive or data-only, and none drops records.
 | Batch | Items | Status |
 | --- | --- | --- |
 | 1 | A1, A2, A3, A4, A5, A7, A11, B1, B2, B5, plus optional price and F18 | Done, 25 Nov 2026. Migrations `0007`–`0009`. See `changelog.md`. |
-| – | Product = single unit (team decision, 25 Nov 2026) | **Waiting for confirmation of the conversion plan.** It affects C1, C6 and the release form. |
-| – | Dashboard redesign | Mock-up shared for discussion. |
-| E1 | Untrack the workbooks and lock file, plus `.gitignore` rules | Done, 25 Nov 2026 (staged, not committed). E2, the history purge, was declined: the repo is private and the portal is internal. |
+| E1 | Untrack the workbooks and lock file, plus `.gitignore` rules | Done, 25 Nov 2026 (commit `975895e`). E2, the history purge, was declined: the repo is private and the portal is internal. |
+| Units 1 | Stock units, product page, bulk add (section 9) | Done, 25 Nov 2026. Migrations `0010`–`0011`. Replaces C1 and is the base for C6. |
+| Units 2 | Releases pick a unit, status sync, Record return, pull-outs | Next |
+| – | Dashboard redesign | Mock-up shared for discussion. To follow units step 2. |
 
-Unrelated pre-existing test failures (also on `main`): `core.test_access` loses its
-database connection in the protected-media test, and 24 later tests in that class
-then error. `core.test_cleanup` has 1 failure. Neither involves inventory code.
+Unrelated pre-existing test failures (also on `main`):
+- `core.test_access` loses its database connection in the protected-media test, and 24 later tests in that class then error.
+- `core.test_business_roles` creates a circuit ticket number of 23 characters (`core/test_business_roles.py:28`), but the field allows 20.
+- `core.test_cleanup` has 1 failure.
+
+None of them involves inventory code.
+
+## 9. Stock units (single-unit stockroom)
+
+Team decisions (25 Nov 2026):
+
+- A **stockroom row is a product**, e.g. "MERCUSYS MR30G" with quantity 20.
+- Opening the row lists its **units**: one per physical item, each with its own serial, MAC, GPON, status and remarks/notes for issues.
+- **Serial and MAC are required for modems and switches** and optional for other categories.
+- Existing products keep their typed quantity until a one-time **physical count**. Nothing is deleted.
+- New deliveries are added **in bulk**: paste a box of serials and MACs and save in one click.
+
+### 9.1 What was built (step 1)
+
+| Part | Detail |
+| --- | --- |
+| `StockUnit` model | `product` (PROTECT), `serial_number` and `mac_address` (unique when filled; empty is NULL), `gpon`, `status`, `remarks`, `date_received`, created/updated by and at. Statuses: IN STOCK, RELEASED, PULLED OUT, FOR CHECKING, DEFECTIVE, DISPOSED. Units are not deleted in the app; use DISPOSED. |
+| `Product` | New `tracks_units`. On (all new products): quantity = number of IN STOCK units. Off (all products that existed before migration `0010`): the typed quantity is kept until **Finish count**. `serial` became an optional "Item code". A product with units can't be deleted. |
+| Product page (`stockroom/<id>/`) | Status counts, search (serial, MAC, GPON, remarks), status filter, edit a unit, Add units, Finish count. |
+| Bulk add (`stockroom/<id>/units/add/`, and on Add Product) | One unit per line: `Serial, MAC, GPON`. Tabs from Excel, commas or spaces. MACs are saved as `AA:BB:CC:DD:EE:FF`. A header row is skipped. Repeats within the box, serials/MACs already recorded, missing values and bad MACs are listed by line number, and nothing is saved until all lines are valid. Items without serials can be added by count. At most 500 per save. |
+| Code | `inventory/units.py` (MAC normalisation, line parser, saving), `StockUnitForm` and `StockUnitBulkForm` in `forms.py`, `inventory/static/inventory/js/unit_bulk.js` (live unit counter only). |
+| Access | `stockunit` joined the inventory read and write sets in `core/modules.py`. Migration `0011` gives every group and user the stock-unit permission matching each product permission they hold, so nobody loses access. |
+
+### 9.2 Next steps
+
+1. **Releases use units:** the release form picks an IN STOCK unit by serial or MAC and fills in serial, MAC and GPON. Saving marks the unit RELEASED, with a row lock so a unit can't be released twice. "Record return" puts the unit back IN STOCK or FOR CHECKING. A pull-out records the customer's old unit as **PULLED OUT**. Old releases keep their text.
+2. **Dashboard** along the lines of the mock-up: needs-attention cards, unit trace search, stock by product.

@@ -77,7 +77,7 @@ Paths below are relative to the project root: the directory containing
 | `records/` | Client requests, category lists, request history and exports. |
 | `circuits_profiling/` | Corporate/transport circuits, maps, attachments, tickets and imports. |
 | `technical_schedule/` | Staff, teams, shift definitions, monthly assignments and quick fill. |
-| `inventory/` | Stockroom, releases, collections and inventory reports. |
+| `inventory/` | Stockroom products and their stock units (serial/MAC per item; bulk entry in `units.py`), releases, collections and inventory reports. Review and plan: `docs/inventory-review.md`. |
 | `office_templates/` | Shared office document templates. |
 | `it_ticketing/` | Internal helpdesk tickets, departments, categories and local Mailpit mail. |
 | `chat_monitoring/` | CS Facebook chat log (Excel-style grid per agent), dashboard by local and Network/Service/Other concern group, CS accounts with CS numbers, xlsx import and export. Normalization of typos and free-text times lives in `services/normalize.py`; the import is `services/importer.py` and the `import_chat_monitoring` command. Concerns and locals are deactivated, never deleted. |

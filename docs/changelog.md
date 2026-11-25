@@ -1,5 +1,24 @@
 # Changelog
 
+## Technical Inventory stock units — 25 November 2026
+
+- A stockroom row (product, e.g. MERCUSYS MR30G) now opens a page listing its **units**:
+  one per physical item, with serial, MAC, GPON, status and remarks/notes for issues.
+  Statuses: In Stock, Released, Pulled Out, For Checking, Defective, Disposed.
+- **Add units**: paste a box of units (Serial, MAC, GPON per line, straight from Excel)
+  and save them in one click, on the product page or together with a new product. Every
+  problem is listed by line and nothing is saved until all lines are valid.
+- Modems and switches need a serial and a MAC for every unit. Other items may leave
+  them empty or be added by count.
+- New products count their In Stock units. Existing products keep their typed quantity
+  and show "count pending" until someone enters the counted units and clicks
+  **Finish count**.
+- The product "Serial" is now an optional "Item code". Products with units can't be
+  deleted; mark units Disposed instead.
+- Deploy: `migrate` (inventory `0010`–`0011`), `collectstatic --noinput`, restart, then
+  `setup_module_roles --sync` so TSR and TSR view include stock units. Migration `0011`
+  copies each product permission to stock units, so existing users keep access.
+
 ## Technical Inventory fixes (batch 1) — 25 November 2026
 
 From the [inventory review](inventory-review.md), items A1–A5, A7, A11, B1, B2, B5.
