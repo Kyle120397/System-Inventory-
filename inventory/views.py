@@ -278,6 +278,10 @@ def product_update(request, pk):
 @permission_required("inventory.delete_product", raise_exception=True)
 def product_delete(request, pk):
     product = get_object_or_404(Product, pk=pk)
+    if product.units.exists():
+        # Units are history (serials, releases); mark them Disposed instead of deleting.
+        messages.error(request, "This product has stock units, so it cannot be deleted. Mark its units Disposed instead.")
+        return redirect("inventory:product_list")
     if request.method == "POST":
         product.delete()
         messages.success(request, "Product deleted successfully.")

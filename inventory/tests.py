@@ -4,13 +4,15 @@ from decimal import Decimal
 
 from django.apps import apps as django_apps
 from django.contrib.auth import get_user_model
-from django.contrib.auth.models import Permission
+from django.contrib.auth.models import Group, Permission
+from django.db import IntegrityError, transaction
+from django.db.models import ProtectedError
 from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
 
 from .forms import CollectionRecordForm, ProductForm
-from .models import CollectionRecord, EquipmentRelease, Product
+from .models import CollectionRecord, EquipmentRelease, Product, StockUnit
 
 
 def _inventory_user(username, codenames=None):
@@ -129,7 +131,7 @@ class InventoryWorkflowTests(TestCase):
 class ReadGateTests(TestCase):
     """Inventory pages need all three view permissions (core ModuleAccessMiddleware)."""
 
-    VIEW_PERMS = ["view_product", "view_equipmentrelease", "view_collectionrecord"]
+    VIEW_PERMS = ["view_product", "view_stockunit", "view_equipmentrelease", "view_collectionrecord"]
     READ_ROUTES = [
         "dashboard", "product_list", "release_list", "collection_list",
         "reports", "release_export_csv", "collection_export_csv",
@@ -267,7 +269,9 @@ class ProductTests(TestCase):
         self.assertEqual(len(page_two.context["page_obj"].object_list), 2)
 
     def test_negative_quantity_and_price_are_rejected(self):
-        form = ProductForm(data=self.form_data(quantity=-5, price="-10"))
+        # Quantity is only typed on products still waiting for their physical count.
+        legacy = Product(tracks_units=False)
+        form = ProductForm(data=self.form_data(quantity=-5, price="-10"), instance=legacy)
         self.assertFalse(form.is_valid())
         self.assertIn("quantity", form.errors)
         self.assertIn("price", form.errors)
@@ -292,13 +296,15 @@ class ProductTests(TestCase):
         response = self.client.post(reverse("inventory:product_create"), self.form_data(), follow=True)
         self.assertContains(response, "Product added successfully.")
         product = Product.objects.get(serial="R-1")
+        self.assertTrue(product.tracks_units)
         response = self.client.post(
             reverse("inventory:product_update", args=[product.pk]),
-            self.form_data(quantity=4), follow=True,
+            self.form_data(name="Router v2", quantity=4), follow=True,
         )
         self.assertContains(response, "Product updated successfully.")
         product.refresh_from_db()
-        self.assertEqual(product.quantity, 4)
+        self.assertEqual(product.name, "Router v2")
+        self.assertEqual(product.quantity, 0, "quantity comes from units, not the form")
         response = self.client.post(reverse("inventory:product_delete", args=[product.pk]), follow=True)
         self.assertContains(response, "Product deleted successfully.")
         self.assertFalse(Product.objects.filter(pk=product.pk).exists())
@@ -306,6 +312,84 @@ class ProductTests(TestCase):
     def test_duplicate_serial_is_rejected(self):
         self.product("DUP-1")
         self.assertFalse(ProductForm(data=self.form_data(serial="DUP-1")).is_valid())
+
+    def test_item_code_is_optional_and_empty_is_stored_as_null(self):
+        for name in ("Keyboard", "Mouse"):
+            form = ProductForm(data=self.form_data(name=name, serial="  "))
+            self.assertTrue(form.is_valid(), form.errors)
+            self.assertIsNone(form.save().serial)
+
+    def test_quantity_field_only_for_products_awaiting_count(self):
+        self.assertNotIn("quantity", ProductForm().fields)
+        legacy = self.product("OLD-1", tracks_units=False, quantity=20)
+        form = ProductForm(instance=legacy)
+        self.assertIn("quantity", form.fields)
+
+
+class StockUnitModelTests(TestCase):
+    def setUp(self):
+        self.product = Product.objects.create(name="MERCUSYS MR30G", category="modem")
+
+    def unit(self, **kwargs):
+        return StockUnit.objects.create(product=self.product, **kwargs)
+
+    def test_quantity_counts_only_in_stock_units(self):
+        self.unit(serial_number="S1")
+        self.unit(serial_number="S2")
+        self.unit(serial_number="S3", status=StockUnit.Status.RELEASED)
+        self.unit(serial_number="S4", status=StockUnit.Status.DEFECTIVE)
+        self.product.refresh_quantity()
+        self.assertEqual(self.product.quantity, 2)
+
+    def test_products_awaiting_count_keep_their_typed_quantity(self):
+        legacy = Product.objects.create(name="Old stock", quantity=20, tracks_units=False)
+        StockUnit.objects.create(product=legacy, serial_number="L1")
+        legacy.refresh_quantity()
+        legacy.refresh_from_db()
+        self.assertEqual(legacy.quantity, 20)
+
+    def test_serial_and_mac_are_unique_but_may_be_empty(self):
+        self.unit(serial_number=None, mac_address=None)
+        self.unit(serial_number=None, mac_address=None)
+        self.unit(serial_number="UNIQ", mac_address="AA:BB:CC:DD:EE:FF")
+        with self.assertRaises(IntegrityError), transaction.atomic():
+            self.unit(serial_number="UNIQ")
+        with self.assertRaises(IntegrityError), transaction.atomic():
+            self.unit(mac_address="AA:BB:CC:DD:EE:FF")
+
+    def test_requires_serial_for_modems_and_switches_only(self):
+        self.assertTrue(self.product.requires_serial)
+        self.assertTrue(Product(category="switch").requires_serial)
+        self.assertFalse(Product(category="keyboard").requires_serial)
+
+    def test_product_with_units_cannot_be_deleted_by_cascade(self):
+        self.unit(serial_number="KEEP")
+        with self.assertRaises(ProtectedError):
+            self.product.delete()
+
+    def test_delete_view_refuses_products_with_units(self):
+        self.unit(serial_number="KEEP")
+        self.client.force_login(_inventory_user("deleter"))
+        response = self.client.post(reverse("inventory:product_delete", args=[self.product.pk]), follow=True)
+        self.assertContains(response, "cannot be deleted")
+        self.assertTrue(Product.objects.filter(pk=self.product.pk).exists())
+
+
+class StockUnitPermissionMigrationTests(TestCase):
+    def test_product_permissions_are_copied_to_stock_units(self):
+        group = Group.objects.create(name="Old Inventory Editor")
+        user = get_user_model().objects.create_user("direct-grant")
+        for codename in ("view_product", "change_product"):
+            perm = Permission.objects.get(content_type__app_label="inventory", codename=codename)
+            group.permissions.add(perm)
+            user.user_permissions.add(perm)
+        migration = importlib.import_module("inventory.migrations.0011_grant_stock_unit_permissions")
+        migration.grant_stock_unit_permissions(django_apps, None)
+        granted = set(group.permissions.values_list("codename", flat=True))
+        self.assertTrue({"view_stockunit", "change_stockunit"} <= granted)
+        self.assertNotIn("delete_stockunit", granted)
+        user = get_user_model().objects.get(pk=user.pk)
+        self.assertTrue(user.has_perm("inventory.view_stockunit"))
 
 
 class CollectionFormTests(TestCase):

@@ -33,11 +33,19 @@ class ProductForm(forms.ModelForm):
             "attachment": forms.FileInput(attrs={"class": "form-control"}),
         }
 
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["serial"].help_text = "Optional. Serial numbers and MAC addresses are entered per unit."
+        # Quantity is typed only while a product still waits for its physical count.
+        if self.instance.tracks_units:
+            del self.fields["quantity"]
+
     def clean_name(self):
         return self.cleaned_data["name"].strip()
 
     def clean_serial(self):
-        return self.cleaned_data["serial"].strip()
+        # Stored as NULL when empty so several products can have no item code.
+        return (self.cleaned_data.get("serial") or "").strip() or None
 
 
 class EquipmentReleaseForm(forms.ModelForm):
