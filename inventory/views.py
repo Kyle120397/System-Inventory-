@@ -45,22 +45,56 @@ def _money_total(queryset, field_name):
     )["total"]
 
 
-def _release_queryset_from_request(request, *, default_to_month=True):
+def _parse_filter_date(raw):
+    """Return ``(date or None, invalid)``; bad input is ignored, never a server error."""
+    if not raw:
+        return None, False
+    try:
+        value = parse_date(raw)
+    except ValueError:  # well formed but not a real date, e.g. 2026-02-30
+        value = None
+    return value, value is None
+
+
+def _list_query(request, drop=(), **overrides):
+    """Current filters as a URL-encoded query string, without the page number."""
+    query = request.GET.copy()
+    for key in ("page", *drop):
+        query.pop(key, None)
+    for key, value in overrides.items():
+        query[key] = value
+    return query.urlencode()
+
+
+def _release_queryset_from_request(request):
+    """Filter releases.
+
+    With no date range the list shows the current month, except when searching or
+    when ``range=all`` is given: then every date is searched, so a serial or MAC
+    can be traced across months.
+    """
     qs = EquipmentRelease.objects.select_related("created_by", "updated_by")
 
     search = request.GET.get("search", "").strip()
     activity = request.GET.get("activity", "").strip()
     status = request.GET.get("status", "").strip()
-    start_raw = request.GET.get("start_date", "").strip()
-    end_raw = request.GET.get("end_date", "").strip()
+    start_date, start_invalid = _parse_filter_date(request.GET.get("start_date", "").strip())
+    end_date, end_invalid = _parse_filter_date(request.GET.get("end_date", "").strip())
+    if start_invalid or end_invalid:
+        messages.warning(request, "An invalid date was ignored. Use a real calendar date.")
 
-    if default_to_month and not start_raw and not end_raw:
-        month_start, month_end, _ = _month_bounds(request.GET.get("month"))
-        start_date = month_start
-        end_date = month_end
+    # Dates typed by the user are echoed back to the form; the default month is not,
+    # so a later search is not silently limited to that month.
+    form_start, form_end = start_date, end_date
+    month_label = ""
+    if start_date or end_date:
+        scope = "range"
+    elif search or request.GET.get("range") == "all":
+        scope = "all"
     else:
-        start_date = parse_date(start_raw) if start_raw else None
-        end_date = parse_date(end_raw) if end_raw else None
+        scope = "month"
+        start_date, end_date, _ = _month_bounds(request.GET.get("month"))
+        month_label = start_date.strftime("%B %Y")
 
     if search:
         qs = qs.filter(
@@ -92,8 +126,10 @@ def _release_queryset_from_request(request, *, default_to_month=True):
         "search_query": search,
         "selected_activity": activity if activity in valid_activities else "",
         "selected_status": selected_status,
-        "start_date": start_date,
-        "end_date": end_date,
+        "start_date": form_start,
+        "end_date": form_end,
+        "date_scope": scope,
+        "scope_month_label": month_label,
     }
 
 
@@ -190,6 +226,8 @@ def product_list(request):
         {
             "page_obj": page_obj,
             "page_range": page_range,
+            "pagination_ellipsis": Paginator.ELLIPSIS,
+            "list_query": _list_query(request),
             "search_query": query,
             "selected_category": selected_category,
             "selected_local": selected_local,
@@ -266,6 +304,10 @@ def release_list(request):
         **filters,
         "page_obj": page_obj,
         "page_range": page_range,
+        "pagination_ellipsis": Paginator.ELLIPSIS,
+        "list_query": _list_query(request),
+        "all_dates_query": _list_query(request, drop=("start_date", "end_date", "month"), range="all"),
+        "this_month_query": _list_query(request, drop=("start_date", "end_date", "month", "range", "search")),
         "activities": EquipmentRelease.Activity.choices,
         "statuses": EquipmentRelease.Status.choices,
         "total": total,
@@ -346,6 +388,8 @@ def collection_list(request):
         {
             "page_obj": page_obj,
             "page_range": page_range,
+            "pagination_ellipsis": Paginator.ELLIPSIS,
+            "list_query": _list_query(request),
             "month_value": month_value,
             "month_label": month_start.strftime("%B %Y"),
             "cash_total": cash_total,
@@ -371,12 +415,8 @@ def _collection_form_view(request, instance=None):
             )
             return redirect("inventory:collection_list")
     else:
-        initial = None
-        if not is_edit:
-            initial = {
-                "collection_date": timezone.localdate(),
-                "prepared_by": request.user.get_full_name() or request.user.username,
-            }
+        # "Prep by F.E." is the field engineer, not the office user entering the record.
+        initial = {"collection_date": timezone.localdate()} if not is_edit else None
         form = CollectionRecordForm(instance=instance, initial=initial)
     return render(
         request,
@@ -447,6 +487,7 @@ def release_export_csv(request):
 
     response = HttpResponse(content_type="text/csv; charset=utf-8")
     response["Content-Disposition"] = f'attachment; filename="inventory-releases-{month_value}.csv"'
+    response.write("﻿")  # BOM so Excel reads UTF-8 names correctly (same as Records)
     writer = csv.writer(response)
     writer.writerow(
         [csv_safe(value) for value in [
@@ -489,6 +530,7 @@ def collection_export_csv(request):
 
     response = HttpResponse(content_type="text/csv; charset=utf-8")
     response["Content-Disposition"] = f'attachment; filename="daily-collections-{month_value}.csv"'
+    response.write("﻿")  # BOM so Excel reads UTF-8 names correctly (same as Records)
     writer = csv.writer(response)
     writer.writerow(
         [csv_safe(value) for value in [

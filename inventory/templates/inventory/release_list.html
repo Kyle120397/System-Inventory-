@@ -27,6 +27,15 @@
             <div class="col-lg-1"><button class="btn btn-outline-primary w-100">Go</button></div>
         </form>
     </div>
+    <div class="release-scope small text-muted px-3 py-2 border-bottom">
+        {% if date_scope == "month" %}
+            Showing <strong>{{ scope_month_label }}</strong>. <a href="?{{ all_dates_query }}">Show all dates</a>
+        {% elif date_scope == "all" %}
+            Showing <strong>all dates</strong>. <a href="?{{ this_month_query }}">Back to this month</a>
+        {% else %}
+            Showing the selected date range. <a href="?{{ this_month_query }}">Back to this month</a>
+        {% endif %}
+    </div>
     <div class="table-responsive">
         <table class="table table-hover align-middle mb-0 inventory-wide-table">
             <thead><tr><th>Date</th><th>Activity</th><th>Equipment</th><th>GPON</th><th>Serial #</th><th>MAC Address</th><th>Remarks</th><th>Status</th><th>Technical in Charge</th><th>Endorsed To</th><th></th></tr></thead>
@@ -51,12 +60,5 @@
     </div>
 </div>
 
-{% if page_obj.paginator.num_pages > 1 %}
-<nav class="mt-3"><ul class="pagination pagination-sm flex-wrap">
-{% for page in page_range %}
-    {% if page == page_obj.paginator.ELLIPSIS %}<li class="page-item disabled"><span class="page-link">{{ page }}</span></li>
-    {% else %}<li class="page-item {% if page == page_obj.number %}active{% endif %}"><a class="page-link" href="?page={{ page }}&search={{ search_query|urlencode }}&activity={{ selected_activity }}&status={{ selected_status }}&start_date={{ start_date|date:'Y-m-d' }}&end_date={{ end_date|date:'Y-m-d' }}">{{ page }}</a></li>{% endif %}
-{% endfor %}
-</ul></nav>
-{% endif %}
+{% include "core/_pagination.html" %}
 {% endblock %}

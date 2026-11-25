@@ -1,12 +1,37 @@
+import importlib
+from datetime import date, timedelta
 from decimal import Decimal
 
+from django.apps import apps as django_apps
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Permission
 from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
 
+from .forms import CollectionRecordForm, ProductForm
 from .models import CollectionRecord, EquipmentRelease, Product
+
+
+def _inventory_user(username, codenames=None):
+    """A user with every inventory permission, or only the listed codenames."""
+    user = get_user_model().objects.create_user(username=username, password="test-pass-123")
+    perms = Permission.objects.filter(content_type__app_label="inventory")
+    if codenames is not None:
+        perms = perms.filter(codename__in=codenames)
+    user.user_permissions.add(*perms)
+    return user
+
+
+def _release(**kwargs):
+    values = {
+        "release_date": timezone.localdate(),
+        "activity": EquipmentRelease.Activity.INSTALLATION,
+        "equipment": "Test Modem",
+        "technical_in_charge": "Field Engineer",
+    }
+    values.update(kwargs)
+    return EquipmentRelease.objects.create(**values)
 
 
 class InventoryWorkflowTests(TestCase):
@@ -99,3 +124,298 @@ class InventoryWorkflowTests(TestCase):
             approved_by="Josef",
         )
         self.assertEqual(record.total_amount, Decimal("10000.00"))
+
+
+class ReadGateTests(TestCase):
+    """Inventory pages need all three view permissions (core ModuleAccessMiddleware)."""
+
+    VIEW_PERMS = ["view_product", "view_equipmentrelease", "view_collectionrecord"]
+    READ_ROUTES = [
+        "dashboard", "product_list", "release_list", "collection_list",
+        "reports", "release_export_csv", "collection_export_csv",
+    ]
+
+    def test_all_view_permissions_open_every_read_page(self):
+        self.client.force_login(_inventory_user("reader", self.VIEW_PERMS))
+        for name in self.READ_ROUTES:
+            with self.subTest(name=name):
+                self.assertEqual(self.client.get(reverse("inventory:" + name)).status_code, 200)
+
+    def test_missing_one_view_permission_blocks_every_read_page(self):
+        self.client.force_login(_inventory_user("partial", self.VIEW_PERMS[:2]))
+        for name in self.READ_ROUTES:
+            with self.subTest(name=name):
+                self.assertEqual(self.client.get(reverse("inventory:" + name)).status_code, 403)
+
+    def test_write_permission_without_read_access_is_still_blocked(self):
+        self.client.force_login(_inventory_user("writer-only", ["add_equipmentrelease"]))
+        self.assertEqual(self.client.get(reverse("inventory:release_create")).status_code, 403)
+
+    def test_anonymous_users_are_sent_to_login(self):
+        response = self.client.get(reverse("inventory:release_export_csv"))
+        self.assertEqual(response.status_code, 302)
+
+
+class ReleaseFilterTests(TestCase):
+    def setUp(self):
+        self.client.force_login(_inventory_user("filters"))
+        self.current = _release(equipment="Current Modem", serial_number="CUR-001")
+        self.old = _release(
+            release_date=date(2025, 1, 5), equipment="Old Router",
+            serial_number="OLD-001", mac_address="AA:BB:CC:00:11:22",
+        )
+        self.url = reverse("inventory:release_list")
+
+    def rows(self, response):
+        return list(response.context["page_obj"].object_list)
+
+    def test_default_view_is_the_current_month(self):
+        response = self.client.get(self.url)
+        self.assertEqual(self.rows(response), [self.current])
+        self.assertEqual(response.context["date_scope"], "month")
+        self.assertContains(response, "Show all dates")
+
+    def test_search_covers_all_dates(self):
+        response = self.client.get(self.url, {"search": "OLD-001"})
+        self.assertEqual(self.rows(response), [self.old])
+        self.assertEqual(response.context["date_scope"], "all")
+
+    def test_search_by_mac_finds_an_old_unit(self):
+        response = self.client.get(self.url, {"search": "aa:bb:cc:00"})
+        self.assertEqual(self.rows(response), [self.old])
+
+    def test_range_all_lists_every_month(self):
+        response = self.client.get(self.url, {"range": "all"})
+        self.assertEqual(set(self.rows(response)), {self.current, self.old})
+
+    def test_explicit_date_range(self):
+        response = self.client.get(self.url, {"start_date": "2025-01-01", "end_date": "2025-01-31"})
+        self.assertEqual(self.rows(response), [self.old])
+        self.assertEqual(response.context["start_date"], date(2025, 1, 1))
+
+    def test_default_month_is_not_written_into_the_date_inputs(self):
+        response = self.client.get(self.url)
+        self.assertIsNone(response.context["start_date"])
+        self.assertIsNone(response.context["end_date"])
+
+    def test_invalid_calendar_date_is_ignored_with_a_notice(self):
+        response = self.client.get(self.url, {"start_date": "2026-02-30"})
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "An invalid date was ignored")
+        self.assertEqual(self.rows(response), [self.current])
+
+    def test_malformed_date_is_ignored(self):
+        response = self.client.get(self.url, {"end_date": "not-a-date"})
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "An invalid date was ignored")
+
+    def test_activity_and_blank_status_filters(self):
+        _release(activity=EquipmentRelease.Activity.PULL_OUT, status=EquipmentRelease.Status.RETURNED)
+        response = self.client.get(self.url, {"activity": "pull_out"})
+        self.assertEqual(len(self.rows(response)), 1)
+        response = self.client.get(self.url, {"status": "blank"})
+        self.assertEqual(self.rows(response), [self.current])
+        response = self.client.get(self.url, {"status": "not-a-status"})
+        self.assertEqual(response.context["selected_status"], "")
+
+    def test_pagination_links_keep_url_encoded_filters(self):
+        for number in range(30):
+            _release(equipment=f"A&B unit {number}")
+        response = self.client.get(self.url, {"search": "A&B"})
+        self.assertEqual(response.context["page_obj"].paginator.num_pages, 2)
+        self.assertContains(response, "?search=A%26B&page=2")
+        page_two = self.client.get(self.url, {"search": "A&B", "page": 2})
+        self.assertEqual(len(self.rows(page_two)), 5)
+
+
+class ProductTests(TestCase):
+    def setUp(self):
+        self.client.force_login(_inventory_user("stock"))
+        self.url = reverse("inventory:product_list")
+
+    def product(self, serial, **kwargs):
+        values = {"name": "Modem", "serial": serial, "quantity": 1, "price": Decimal("100.00")}
+        values.update(kwargs)
+        return Product.objects.create(**values)
+
+    def form_data(self, **overrides):
+        data = {"name": "Router", "serial": "R-1", "category": "other", "quantity": 1,
+                "price": "10.00", "date": "2026-11-01"}
+        data.update(overrides)
+        return data
+
+    def test_new_world_filter_matches(self):
+        self.product("NW-1", local="New World")
+        response = self.client.get(self.url, {"local": "New World"})
+        self.assertEqual(len(response.context["page_obj"].object_list), 1)
+
+    def test_migration_strips_old_new_world_value(self):
+        product = self.product("NW-OLD")
+        Product.objects.filter(pk=product.pk).update(local="New World ")
+        migration = importlib.import_module("inventory.migrations.0007_new_world_local_value")
+        migration.strip_new_world(django_apps, None)
+        product.refresh_from_db()
+        self.assertEqual(product.local, "New World")
+
+    def test_pagination_keeps_the_l_and_s_filter(self):
+        for number in range(12):
+            self.product(f"LS-{number}", local="L & S")
+        self.product("OTHER-1", local="SBC")
+        response = self.client.get(self.url, {"local": "L & S"})
+        self.assertContains(response, "local=L+%26+S")
+        page_two = self.client.get(self.url, {"local": "L & S", "page": 2})
+        self.assertEqual(len(page_two.context["page_obj"].object_list), 2)
+
+    def test_negative_quantity_and_price_are_rejected(self):
+        form = ProductForm(data=self.form_data(quantity=-5, price="-10"))
+        self.assertFalse(form.is_valid())
+        self.assertIn("quantity", form.errors)
+        self.assertIn("price", form.errors)
+
+    def test_price_is_optional(self):
+        form = ProductForm(data=self.form_data(price=""))
+        self.assertTrue(form.is_valid(), form.errors)
+        product = form.save()
+        self.assertIsNone(product.price)
+        self.assertIsNone(product.total_value)
+        response = self.client.get(self.url)
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Router")
+
+    def test_total_value_ignores_products_without_price(self):
+        self.product("P-1", quantity=2, price=Decimal("50.00"))
+        self.product("P-2", quantity=3, price=None)
+        response = self.client.get(self.url)
+        self.assertEqual(response.context["total_value"], Decimal("100.00"))
+
+    def test_create_edit_delete_with_visible_messages(self):
+        response = self.client.post(reverse("inventory:product_create"), self.form_data(), follow=True)
+        self.assertContains(response, "Product added successfully.")
+        product = Product.objects.get(serial="R-1")
+        response = self.client.post(
+            reverse("inventory:product_update", args=[product.pk]),
+            self.form_data(quantity=4), follow=True,
+        )
+        self.assertContains(response, "Product updated successfully.")
+        product.refresh_from_db()
+        self.assertEqual(product.quantity, 4)
+        response = self.client.post(reverse("inventory:product_delete", args=[product.pk]), follow=True)
+        self.assertContains(response, "Product deleted successfully.")
+        self.assertFalse(Product.objects.filter(pk=product.pk).exists())
+
+    def test_duplicate_serial_is_rejected(self):
+        self.product("DUP-1")
+        self.assertFalse(ProductForm(data=self.form_data(serial="DUP-1")).is_valid())
+
+
+class CollectionFormTests(TestCase):
+    def data(self, **overrides):
+        values = {"collection_date": "2026-11-10", "cash_amount": "0", "online_payment": "0",
+                  "prepared_by": "F.E.", "status": CollectionRecord.Status.PENDING}
+        values.update(overrides)
+        return values
+
+    def test_no_collection_requires_zero_amounts(self):
+        form = CollectionRecordForm(data=self.data(status="no_collection", cash_amount="500"))
+        self.assertFalse(form.is_valid())
+        self.assertIn("status", form.errors)
+        self.assertTrue(CollectionRecordForm(data=self.data(status="no_collection")).is_valid())
+
+    def test_not_yet_remitted_is_a_valid_status(self):
+        form = CollectionRecordForm(data=self.data(status="not_yet_remitted", cash_amount="100"))
+        self.assertTrue(form.is_valid(), form.errors)
+
+    def test_received_before_collection_date_is_rejected(self):
+        form = CollectionRecordForm(data=self.data(status="received", date_received="2026-11-09"))
+        self.assertIn("date_received", form.errors)
+
+    def test_remitted_before_received_is_rejected(self):
+        form = CollectionRecordForm(data=self.data(
+            status="remitted", date_received="2026-11-12", date_remitted="2026-11-11"))
+        self.assertIn("date_remitted", form.errors)
+
+    def test_remitted_before_collection_date_is_rejected(self):
+        form = CollectionRecordForm(data=self.data(status="remitted", date_remitted="2026-11-01"))
+        self.assertIn("date_remitted", form.errors)
+
+    def test_dates_in_order_are_accepted(self):
+        form = CollectionRecordForm(data=self.data(
+            status="remitted", cash_amount="100", date_received="2026-11-10", date_remitted="2026-11-11"))
+        self.assertTrue(form.is_valid(), form.errors)
+
+    def test_existing_status_rules_still_apply(self):
+        self.assertIn("date_received", CollectionRecordForm(data=self.data(status="received")).errors)
+        self.assertIn("date_remitted", CollectionRecordForm(data=self.data(status="remitted")).errors)
+        self.assertFalse(CollectionRecordForm(data=self.data(cash_amount="-1")).is_valid())
+
+    def test_create_page_does_not_prefill_the_field_engineer(self):
+        user = _inventory_user("office-user")
+        user.first_name, user.last_name = "Office", "Staff"
+        user.save()
+        self.client.force_login(user)
+        response = self.client.get(reverse("inventory:collection_create"))
+        self.assertIsNone(response.context["form"].initial.get("prepared_by"))
+
+    def test_new_statuses_show_in_the_list(self):
+        self.client.force_login(_inventory_user("lister"))
+        CollectionRecord.objects.create(collection_date=timezone.localdate(), prepared_by="F.E.",
+                                        status=CollectionRecord.Status.NO_COLLECTION)
+        response = self.client.get(reverse("inventory:collection_list"))
+        self.assertContains(response, "collection-no_collection")
+        self.assertContains(response, "NO COLLECTION")
+
+
+class ExportAndReportTests(TestCase):
+    def setUp(self):
+        self.client.force_login(_inventory_user("exports"))
+        self.month = "2026-10"
+        _release(release_date=date(2026, 10, 3), remarks='=HYPERLINK("x")', mac_address="AA:BB")
+        _release(release_date=date(2026, 10, 4), activity=EquipmentRelease.Activity.PULL_OUT)
+        _release(release_date=date(2026, 11, 1), equipment="Next month")
+        CollectionRecord.objects.create(collection_date=date(2026, 10, 3), cash_amount=Decimal("700.00"),
+                                        online_payment=Decimal("300.00"), prepared_by="+cmd",
+                                        status=CollectionRecord.Status.PENDING)
+        CollectionRecord.objects.create(collection_date=date(2026, 11, 2), cash_amount=Decimal("999.00"),
+                                        prepared_by="F.E.")
+
+    def csv_lines(self, name):
+        response = self.client.get(reverse("inventory:" + name), {"month": self.month})
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(response.content.startswith(b"\xef\xbb\xbf"), "CSV must start with a UTF-8 BOM")
+        return response.content.decode("utf-8-sig").splitlines()
+
+    def test_release_csv_has_month_rows_and_escapes_formulas(self):
+        lines = self.csv_lines("release_export_csv")
+        self.assertTrue(lines[0].startswith("DATE,ACTIVITY,EQUIPMENT"))
+        self.assertEqual(len(lines), 3)  # header + two October rows
+        self.assertIn("'=HYPERLINK", "\n".join(lines))
+        self.assertNotIn("Next month", "\n".join(lines))
+
+    def test_collection_csv_keeps_numbers_and_escapes_text(self):
+        lines = self.csv_lines("collection_export_csv")
+        self.assertEqual(len(lines), 2)
+        self.assertIn("700.00,300.00,1000.00", lines[1])
+        self.assertIn("'+cmd", lines[1])
+
+    def test_report_counts_and_totals_for_the_month(self):
+        response = self.client.get(reverse("inventory:reports"), {"month": self.month})
+        summary = response.context["summary"]
+        self.assertEqual(summary["installation"], 1)
+        self.assertEqual(summary["pull_out"], 1)
+        self.assertEqual(summary["total"], 2)
+        self.assertEqual(response.context["grand_total"], Decimal("1000.00"))
+
+    def test_invalid_month_falls_back_to_current_month(self):
+        response = self.client.get(reverse("inventory:reports"), {"month": "2026-13"})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.context["month_value"], timezone.localdate().strftime("%Y-%m"))
+
+
+class PlaceholderTextTests(TestCase):
+    def test_dashboard_and_release_form_have_real_guidance(self):
+        self.client.force_login(_inventory_user("guide"))
+        dashboard = self.client.get(reverse("inventory:dashboard")).content.decode()
+        form = self.client.get(reverse("inventory:release_create")).content.decode()
+        self.assertIn("returns the dispatched equipment", dashboard)
+        self.assertNotIn("Workflow:</strong> Notes.", form)
+        self.assertIn("Leave Status blank until", form)

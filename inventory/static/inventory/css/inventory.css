@@ -121,6 +121,8 @@
 .collection-pending { background: rgba(255,193,7,.2); color: #a16a00; }
 .collection-received { background: rgba(13,110,253,.14); color: #0d6efd; }
 .collection-remitted { background: rgba(25,135,84,.15); color: #198754; }
+.collection-not_yet_remitted { background: rgba(253,126,20,.16); color: #b35400; }
+.collection-no_collection { background: rgba(108,117,125,.16); color: #6c757d; }
 
 
 .inventory-wide-table {

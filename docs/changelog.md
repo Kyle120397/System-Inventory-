@@ -1,5 +1,31 @@
 # Changelog
 
+## Technical Inventory fixes (batch 1) — 25 November 2026
+
+From the [inventory review](inventory-review.md), items A1–A5, A7, A11, B1, B2, B5.
+
+- Equipment Releases: a search now covers all dates, so a serial or MAC can be traced
+  across months. Without a search or date range the list still shows the current month,
+  with a "Show all dates" link. An invalid date in the filter shows a notice instead of
+  a server error, and the default month is no longer written into the date boxes.
+- Stockroom, Releases and Collections use the shared pagination
+  (`core/_pagination.html`). Filters such as the **L & S** local are kept on every page.
+- Stockroom: the **New World** filter works. Migration `0007` removes the trailing space
+  from stored values. Price is now optional, and quantity and price cannot be negative
+  (migration `0009`). Products without a price show "—" and are left out of Total Value.
+- Collections: new statuses **No Collection** (amounts must be zero) and **Not Yet
+  Remitted** (migration `0008`). Dates must follow collection → received → remitted.
+  "Prep by F.E." is no longer prefilled with the signed-in office user.
+- Inventory pages now show their success and notice messages. Before, messages queued
+  in inventory appeared later on another module's page.
+- Both inventory CSV exports start with a UTF-8 BOM so Excel shows names correctly
+  (same as Records).
+- Replaced the "Notes" placeholder text on the dashboard and release form.
+- `inventory/tests.py` grows from 5 to 41 tests: read gate, filters, pagination, CSV
+  content and escaping, reports, product and collection rules.
+- Deploy: `migrate` (inventory `0007`–`0009`, data-safe) and `collectstatic --noinput`.
+  No permission or role changes.
+
 ## Chat Monitoring module — 22 November 2026
 
 - Added the `chat_monitoring` module for CS Facebook chat logging. Agents enter chats

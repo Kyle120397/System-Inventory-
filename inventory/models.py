@@ -1,6 +1,7 @@
 from decimal import Decimal
 
 from django.conf import settings
+from django.core.validators import MinValueValidator
 from django.db import models
 from django.utils import timezone
 
@@ -12,7 +13,7 @@ LOCAL_CHOICES = [
     ("L & S", "L & S"),
     ("Terraserv Inc", "Terraserv Inc"),
     ("SBC", "SBC"),
-    ("New World ", "New World"),
+    ("New World", "New World"),
 ]
 
 
@@ -37,8 +38,15 @@ class Product(models.Model):
         null=True,
         help_text="Assigned branch / local",
     )
-    quantity = models.IntegerField(default=0)
-    price = models.DecimalField(max_digits=10, decimal_places=2)
+    quantity = models.IntegerField(default=0, validators=[MinValueValidator(0)])
+    # Optional until the team records prices for every item.
+    price = models.DecimalField(
+        max_digits=10,
+        decimal_places=2,
+        null=True,
+        blank=True,
+        validators=[MinValueValidator(Decimal("0.00"))],
+    )
     date = models.DateField(
         default=timezone.now,
         help_text="Date the item was received",
@@ -60,6 +68,8 @@ class Product(models.Model):
 
     @property
     def total_value(self):
+        if self.price is None:
+            return None
         return self.quantity * self.price
 
     @property
@@ -166,7 +176,9 @@ class CollectionRecord(models.Model):
     class Status(models.TextChoices):
         PENDING = "pending", "PENDING"
         RECEIVED = "received", "RECEIVED"
+        NOT_YET_REMITTED = "not_yet_remitted", "NOT YET REMITTED"
         REMITTED = "remitted", "REMITTED"
+        NO_COLLECTION = "no_collection", "NO COLLECTION"
 
     collection_date = models.DateField(default=timezone.localdate)
     cash_amount = models.DecimalField(

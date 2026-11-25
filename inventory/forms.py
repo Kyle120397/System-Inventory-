@@ -152,10 +152,22 @@ class CollectionRecordForm(forms.ModelForm):
         date_received = cleaned.get("date_received")
         date_remitted = cleaned.get("date_remitted")
 
+        collection_date = cleaned.get("collection_date")
+
         if cash < 0 or online < 0:
             raise forms.ValidationError("Collection amounts cannot be negative.")
         if status == CollectionRecord.Status.RECEIVED and not date_received:
             self.add_error("date_received", "Date received is required for Received status.")
         if status == CollectionRecord.Status.REMITTED and not date_remitted:
             self.add_error("date_remitted", "Date remitted is required for Remitted status.")
+        if status == CollectionRecord.Status.NO_COLLECTION and (cash or online):
+            self.add_error("status", "No Collection records must have zero cash and online amounts.")
+
+        # Dates follow the money: collected -> received by the team -> remitted.
+        if collection_date and date_received and date_received < collection_date:
+            self.add_error("date_received", "Date received cannot be before the collection date.")
+        if collection_date and date_remitted and date_remitted < collection_date:
+            self.add_error("date_remitted", "Date remitted cannot be before the collection date.")
+        if date_received and date_remitted and date_remitted < date_received:
+            self.add_error("date_remitted", "Date remitted cannot be before the date received.")
         return cleaned
