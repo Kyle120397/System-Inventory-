@@ -28,3 +28,11 @@ Thumbs.db
 /tools/mailpit.exe
 
 CLAUDE.md
+
+# Team workbooks hold staff, customer and payment data. Keep them out of Git and
+# share them on the team drive. Force-add a deliberate test fixture with git add -f.
+*.xlsx
+*.xls
+*.xlsm
+# LibreOffice lock files, created while a spreadsheet is open
+.~lock.*#

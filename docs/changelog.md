@@ -26,6 +26,20 @@ From the [inventory review](inventory-review.md), items A1–A5, A7, A11, B1, B2
 - Deploy: `migrate` (inventory `0007`–`0009`, data-safe) and `collectstatic --noinput`.
   No permission or role changes.
 
+## Workbooks removed from Git — 25 November 2026
+
+- Stopped tracking the team workbooks, which contain staff, customer and payment data:
+  `INVENTORY_ F.E COLLECTION_ OFFICE SUPPLIES_ NYLAN ORDERS 2026.xlsx`,
+  `chat-mon/Chat Monitoring 2026.xlsx` and a LibreOffice lock file. `.gitignore` now
+  ignores `*.xlsx`, `*.xls`, `*.xlsm` and `.~lock.*#`. Share workbooks on the team
+  drive instead. Git history still contains the earlier copies (commit `ea43e59`).
+- **Before `git pull` on the server, copy both workbooks somewhere safe.** Pulling this
+  change deletes them from the server's project folder.
+- Chat Monitoring's first-run import (`chat_monitoring` migration `0003`) reads
+  `chat-mon/Chat Monitoring 2026.xlsx` by default (`CHAT_MONITORING_IMPORT_FILE`). On a
+  new server, put the workbook at that path before `migrate`, or use Chat Monitoring >
+  Import afterwards. Servers that already have chats are unaffected.
+
 ## Chat Monitoring module — 22 November 2026
 
 - Added the `chat_monitoring` module for CS Facebook chat logging. Agents enter chats
