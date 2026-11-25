@@ -7,6 +7,7 @@ from decimal import Decimal
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required, permission_required
 from django.core.paginator import Paginator
+from django.db import IntegrityError, transaction
 from django.db.models import Count, DecimalField, F, Q, Sum, Value
 from django.db.models.functions import Coalesce
 from django.http import HttpResponse
@@ -15,11 +16,18 @@ from django.utils import timezone
 from django.utils.dateparse import parse_date
 from django.views.decorators.http import require_POST
 
-from .forms import CollectionRecordForm, EquipmentReleaseForm, ProductForm, StockUnitForm
+from .forms import (
+    CollectionRecordForm, EquipmentReleaseForm, ProductForm, StockUnitBulkForm, StockUnitForm,
+)
 from .models import LOCAL_CHOICES, CollectionRecord, EquipmentRelease, Product, StockUnit
+from .units import create_units
 
 PRODUCTS_PER_PAGE = 10
 UNITS_PER_PAGE = 25
+DUPLICATE_RACE_MESSAGE = (
+    "Another user saved one of these serial numbers or MAC addresses just now. "
+    "Nothing was added; check the list and try again."
+)
 RELEASES_PER_PAGE = 25
 COLLECTIONS_PER_PAGE = 25
 
@@ -245,24 +253,48 @@ def product_list(request):
 
 
 def _product_form_view(request, instance=None):
+    """Add or edit a product. When adding, its first units can be pasted in the same form."""
     is_edit = instance is not None
+    with_units = not is_edit and request.user.has_perm("inventory.add_stockunit")
+    units_form = None
     if request.method == "POST":
         form = ProductForm(request.POST, request.FILES, instance=instance)
-        if form.is_valid():
-            product = form.save()
-            messages.success(
-                request,
-                "Product updated successfully." if is_edit else "Product added successfully.",
-            )
-            if is_edit:
+        if with_units:
+            # Category comes from the product form; an unsaved product is enough to validate.
+            draft = form.instance
+            draft.category = request.POST.get("category", draft.category)
+            units_form = StockUnitBulkForm(request.POST, product=draft, require_units=False, prefix="units")
+        if form.is_valid() and (units_form is None or units_form.is_valid()):
+            try:
+                with transaction.atomic():
+                    product = form.save()
+                    created = 0
+                    if units_form is not None:
+                        created = create_units(
+                            product, units_form.cleaned_data["rows"], user=request.user,
+                            date_received=units_form.cleaned_data["date_received"],
+                            remarks=units_form.cleaned_data["remarks"],
+                            count=units_form.cleaned_data["count"],
+                        )
+            except IntegrityError:
+                units_form.add_error(None, DUPLICATE_RACE_MESSAGE)
+            else:
+                if is_edit:
+                    messages.success(request, "Product updated successfully.")
+                else:
+                    messages.success(
+                        request,
+                        "Product added successfully." + (f" {created} units recorded." if created else ""),
+                    )
                 return redirect("inventory:product_detail", pk=product.pk)
-            return redirect("inventory:product_list")
     else:
         form = ProductForm(instance=instance)
+        if with_units:
+            units_form = StockUnitBulkForm(product=Product(), require_units=False, prefix="units")
     return render(
         request,
         "inventory/product_form.html",
-        {"form": form, "title": "Edit Product" if is_edit else "Add Product"},
+        {"form": form, "units_form": units_form, "title": "Edit Product" if is_edit else "Add Product"},
     )
 
 
@@ -357,6 +389,28 @@ def product_finish_count(request, pk):
             f"Count finished. Quantity is now {product.quantity} In Stock units (was {recorded}).",
         )
     return redirect("inventory:product_detail", pk=product.pk)
+
+
+@login_required
+@permission_required("inventory.add_stockunit", raise_exception=True)
+def unit_bulk_add(request, pk):
+    """Add a box of units in one go: paste Serial, MAC, GPON lines."""
+    product = get_object_or_404(Product, pk=pk)
+    form = StockUnitBulkForm(request.POST or None, product=product)
+    if request.method == "POST" and form.is_valid():
+        try:
+            created = create_units(
+                product, form.cleaned_data["rows"], user=request.user,
+                date_received=form.cleaned_data["date_received"],
+                remarks=form.cleaned_data["remarks"],
+                count=form.cleaned_data.get("count") or 0,
+            )
+        except IntegrityError:
+            form.add_error(None, DUPLICATE_RACE_MESSAGE)
+        else:
+            messages.success(request, f"{created} units added to {product.name}.")
+            return redirect("inventory:product_detail", pk=product.pk)
+    return render(request, "inventory/unit_bulk_form.html", {"form": form, "product": product})
 
 
 @login_required

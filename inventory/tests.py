@@ -13,7 +13,7 @@ from django.utils import timezone
 
 from .forms import CollectionRecordForm, ProductForm
 from .models import CollectionRecord, EquipmentRelease, Product, StockUnit
-from .units import normalize_mac
+from .units import normalize_mac, parse_unit_lines
 
 
 def _inventory_user(username, codenames=None):
@@ -498,6 +498,172 @@ class ProductDetailTests(TestCase):
         self.assertEqual(self.client.post(url).status_code, 403)
         legacy.refresh_from_db()
         self.assertFalse(legacy.tracks_units)
+
+
+class ParseUnitLinesTests(TestCase):
+    def setUp(self):
+        self.modem = Product.objects.create(name="GPON Vsol WiFi 6", category="modem")
+        self.keyboard = Product.objects.create(name="USB keyboard", category="keyboard")
+
+    def test_excel_tabs_commas_spaces_and_header(self):
+        text = (
+            "Serial #\tMAC Address\tGPON\n"
+            "SN-0001\taa-bb-cc-dd-ee-01\tGPON-0001\n"
+            "SN-0002, AABBCCDDEE02\n"
+            "\n"
+            "SN-0003 aa:bb:cc:dd:ee:03\n"
+        )
+        rows, errors = parse_unit_lines(text, self.modem)
+        self.assertEqual(errors, [])
+        self.assertEqual([r["serial_number"] for r in rows], ["SN-0001", "SN-0002", "SN-0003"])
+        self.assertEqual(rows[0]["mac_address"], "AA:BB:CC:DD:EE:01")
+        self.assertEqual(rows[0]["gpon"], "GPON-0001")
+        self.assertEqual(rows[1]["mac_address"], "AA:BB:CC:DD:EE:02")
+        self.assertEqual(rows[1]["gpon"], "")
+
+    def test_every_problem_is_listed_with_its_line(self):
+        StockUnit.objects.create(product=self.keyboard, serial_number="TAKEN-1", mac_address="AA:BB:CC:DD:EE:99")
+        text = "\n".join([
+            "SN-1",                          # 1: modem without MAC
+            "SN-2, not-a-mac",               # 2: invalid MAC
+            "SN-3, AA:BB:CC:DD:EE:03",       # 3: fine
+            "sn-3, AA:BB:CC:DD:EE:04",       # 4: serial repeats line 3 (case-insensitive)
+            "SN-5, AA:BB:CC:DD:EE:03",       # 5: MAC repeats line 3
+            "taken-1, AA:BB:CC:DD:EE:06",    # 6: serial already recorded
+            "SN-7, aabbccddee99",            # 7: MAC already recorded
+            "a, b, c, d",                    # 8: too many columns
+        ])
+        rows, errors = parse_unit_lines(text, self.modem)
+        joined = "\n".join(errors)
+        for expected in (
+            "Line 1: MAC address is required", "Line 2: not-a-mac is not a valid MAC",
+            "Line 4: serial sn-3 repeats line 3", "Line 5: MAC AA:BB:CC:DD:EE:03 repeats line 3",
+            "Line 6: serial TAKEN-1 is already recorded on USB keyboard",
+            "Line 7: MAC AA:BB:CC:DD:EE:99 is already recorded on USB keyboard",
+            "Line 8: expected Serial, MAC, GPON",
+        ):
+            self.assertIn(expected, joined)
+        self.assertNotIn("Line 3", joined)
+        self.assertEqual([int(e.split()[1].rstrip(":")) for e in errors], sorted(int(e.split()[1].rstrip(":")) for e in errors))
+
+    def test_other_categories_accept_lines_without_serial_or_mac(self):
+        rows, errors = parse_unit_lines("KB-1\n, AA:BB:CC:DD:EE:10\n", self.keyboard)
+        self.assertEqual(errors, [])
+        self.assertEqual(rows[1]["serial_number"], None)
+
+
+class BulkAddUnitsTests(TestCase):
+    def setUp(self):
+        self.user = _inventory_user("bulk")
+        self.client.force_login(self.user)
+        self.modem = Product.objects.create(name="GPON Vsol WiFi 6", category="modem")
+        self.url = reverse("inventory:unit_bulk_add", args=[self.modem.pk])
+
+    def box(self, size=10, start=1):
+        return "\n".join(f"VS-{n:04d}\t4C:D7:C8:00:00:{n:02X}\tGPON00{n:04d}" for n in range(start, start + size))
+
+    def test_box_of_ten_in_one_click(self):
+        response = self.client.post(self.url, {
+            "lines": self.box(), "date_received": "2026-11-24", "remarks": "Box 1",
+        }, follow=True)
+        self.assertContains(response, "10 units added to GPON Vsol WiFi 6.")
+        units = StockUnit.objects.filter(product=self.modem)
+        self.assertEqual(units.count(), 10)
+        self.assertTrue(all(u.status == "in_stock" and u.remarks == "Box 1" and u.created_by == self.user for u in units))
+        self.assertEqual(units.first().date_received, date(2026, 11, 24))
+        self.modem.refresh_from_db()
+        self.assertEqual(self.modem.quantity, 10)
+
+    def test_nothing_is_saved_when_one_line_is_wrong(self):
+        text = self.box(9) + "\nVS-BAD"
+        response = self.client.post(self.url, {"lines": text, "date_received": "2026-11-24"})
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Line 10: MAC address is required")
+        self.assertFalse(StockUnit.objects.exists())
+
+    def test_empty_date_received_means_today(self):
+        self.client.post(self.url, {"lines": self.box(1), "date_received": ""})
+        self.assertEqual(StockUnit.objects.get().date_received, timezone.localdate())
+
+    def test_empty_submission_asks_for_units(self):
+        response = self.client.post(self.url, {"lines": "", "date_received": "2026-11-24"})
+        self.assertContains(response, "Enter at least one unit.")
+
+    def test_modems_have_no_count_field_and_reject_count(self):
+        page = self.client.get(self.url)
+        self.assertNotIn("count", page.context["form"].fields)
+        self.assertContains(page, "Serial and MAC required")
+
+    def test_count_creates_units_without_serials_for_other_items(self):
+        keyboard = Product.objects.create(name="USB keyboard", category="keyboard")
+        url = reverse("inventory:unit_bulk_add", args=[keyboard.pk])
+        self.client.post(url, {"lines": "", "count": "5", "date_received": "2026-11-24"})
+        self.assertEqual(keyboard.units.count(), 5)
+        keyboard.refresh_from_db()
+        self.assertEqual(keyboard.quantity, 5)
+
+    def test_products_awaiting_count_keep_typed_quantity(self):
+        legacy = Product.objects.create(name="Old stock", category="modem", quantity=20, tracks_units=False)
+        url = reverse("inventory:unit_bulk_add", args=[legacy.pk])
+        self.client.post(url, {"lines": self.box(3), "date_received": "2026-11-24"})
+        legacy.refresh_from_db()
+        self.assertEqual(legacy.units.count(), 3)
+        self.assertEqual(legacy.quantity, 20)
+
+    def test_viewer_cannot_add_units(self):
+        self.client.force_login(_inventory_user("bulk-viewer", ReadGateTests.VIEW_PERMS))
+        self.assertEqual(self.client.post(self.url, {"lines": self.box(1)}).status_code, 403)
+        self.assertFalse(StockUnit.objects.exists())
+
+
+class AddProductWithUnitsTests(TestCase):
+    def setUp(self):
+        self.client.force_login(_inventory_user("new-box"))
+        self.url = reverse("inventory:product_create")
+
+    def data(self, **overrides):
+        values = {"name": "GPON Vsol WiFi 6", "serial": "", "category": "modem", "price": "",
+                  "date": "2026-11-24", "units-lines": "", "units-date_received": "2026-11-24",
+                  "units-remarks": "", "units-count": ""}
+        values.update(overrides)
+        return values
+
+    def test_product_and_its_units_in_one_save(self):
+        lines = "\n".join(f"VS-{n}, AA:BB:CC:00:01:{n:02d}" for n in range(1, 11))
+        response = self.client.post(self.url, self.data(**{"units-lines": lines}), follow=True)
+        self.assertContains(response, "Product added successfully. 10 units recorded.")
+        product = Product.objects.get(name="GPON Vsol WiFi 6")
+        self.assertEqual(product.units.count(), 10)
+        self.assertEqual(product.quantity, 10)
+        self.assertRedirects(response, reverse("inventory:product_detail", args=[product.pk]))
+
+    def test_unit_errors_save_neither_product_nor_units(self):
+        response = self.client.post(self.url, self.data(**{"units-lines": "VS-1"}))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "MAC address is required")
+        self.assertFalse(Product.objects.exists())
+        self.assertFalse(StockUnit.objects.exists())
+
+    def test_category_decides_whether_serials_are_required(self):
+        self.client.post(self.url, self.data(name="USB keyboard", category="keyboard", **{"units-count": "3"}))
+        self.assertEqual(Product.objects.get(name="USB keyboard").units.count(), 3)
+        response = self.client.post(self.url, self.data(name="Router X", **{"units-count": "3"}))
+        self.assertContains(response, "need a serial and MAC for every unit")
+        self.assertFalse(Product.objects.filter(name="Router X").exists())
+
+    def test_product_without_units_is_still_allowed(self):
+        self.client.post(self.url, self.data())
+        product = Product.objects.get()
+        self.assertEqual(product.quantity, 0)
+        self.assertTrue(product.tracks_units)
+
+    def test_units_section_hidden_without_add_unit_permission(self):
+        perms = ReadGateTests.VIEW_PERMS + ["add_product"]
+        self.client.force_login(_inventory_user("product-only", perms))
+        page = self.client.get(self.url)
+        self.assertIsNone(page.context["units_form"])
+        self.client.post(self.url, self.data(**{"units-lines": "VS-1, AA:BB:CC:00:01:01"}))
+        self.assertEqual(Product.objects.get().units.count(), 0)
 
 
 class StockUnitPermissionMigrationTests(TestCase):

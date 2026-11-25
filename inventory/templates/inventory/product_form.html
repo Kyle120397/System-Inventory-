@@ -2,6 +2,7 @@
 {% load static %}
 
 {% block title %}{{ title }} | Inventory{% endblock %}
+{% block module_js %}{% if units_form %}<script src="{% static 'inventory/js/unit_bulk.js' %}"></script>{% endif %}{% endblock %}
 
 {% block content %}
 <div class="edit-header mb-4">
@@ -23,6 +24,13 @@
                     </div>
                 {% endfor %}
             </div>
+
+            {% if units_form %}
+            <hr class="my-4">
+            <h5 class="mb-1">Units in this delivery <span class="text-muted fw-normal fs-6">(optional)</span></h5>
+            <p class="text-muted small">Paste the serial numbers and MAC addresses from the box to add the product and its units in one save. You can also add units later from the product page.</p>
+            {% include "inventory/_unit_bulk_fields.html" %}
+            {% endif %}
 
             <div class="d-flex gap-2 mt-4">
                 <button type="submit" class="btn btn-primary">

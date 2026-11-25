@@ -1,9 +1,10 @@
 from decimal import Decimal
 
 from django import forms
+from django.utils import timezone
 
 from .models import CollectionRecord, EquipmentRelease, Product, StockUnit
-from .units import normalize_mac
+from .units import MAX_BULK_UNITS, normalize_mac, parse_unit_lines
 
 MAC_HELP = "Enter 12 hexadecimal digits, e.g. AA:BB:CC:DD:EE:FF (dashes or no separator are fine)."
 
@@ -98,6 +99,67 @@ class StockUnitForm(forms.ModelForm):
                 self.add_error("serial_number", f"Serial # is required for a {category}.")
             if not cleaned.get("mac_address") and "mac_address" not in self.errors:
                 self.add_error("mac_address", f"MAC address is required for a {category}.")
+        return cleaned
+
+
+class StockUnitBulkForm(forms.Form):
+    """Add many units of one product at once, e.g. a box of 10 modems.
+
+    ``product`` may be unsaved (the "add product" page); only its category is used.
+    After validation, ``cleaned_data["rows"]`` holds the parsed units.
+    """
+
+    lines = forms.CharField(
+        label="Units: one per line — Serial, MAC address, GPON (optional)",
+        required=False,
+        widget=forms.Textarea(attrs={"class": "form-control unit-bulk-lines", "rows": 10, "spellcheck": "false",
+                                     "data-unit-lines": "1"}),
+        help_text="Paste straight from Excel (the Serial, MAC and GPON columns), or separate with commas.",
+    )
+    count = forms.IntegerField(
+        label="Or: number of units without serial numbers",
+        required=False,
+        min_value=0,
+        max_value=MAX_BULK_UNITS,
+        widget=forms.NumberInput(attrs={"class": "form-control", "min": 0, "max": MAX_BULK_UNITS}),
+        help_text="For items like keyboards or cables. Not for modems and switches.",
+    )
+    date_received = forms.DateField(
+        required=False,
+        widget=forms.DateInput(attrs={"class": "form-control", "type": "date"}),
+        help_text="Today if left empty.",
+    )
+    remarks = forms.CharField(
+        label="Remarks for every unit (optional)",
+        required=False,
+        max_length=500,
+        widget=forms.TextInput(attrs={"class": "form-control", "placeholder": "e.g. Box 3, delivery receipt no."}),
+    )
+
+    def __init__(self, *args, product, require_units=True, **kwargs):
+        kwargs.setdefault("initial", {}).setdefault("date_received", timezone.localdate())
+        super().__init__(*args, **kwargs)
+        self.product = product
+        self.require_units = require_units
+        if product.pk and product.requires_serial:
+            del self.fields["count"]
+
+    def clean(self):
+        cleaned = super().clean()
+        count = cleaned.get("count") or 0
+        if count and self.product.requires_serial:
+            self.add_error("count", "Modems and switches need a serial and MAC for every unit. Use the lines box.")
+        rows, errors = parse_unit_lines(cleaned.get("lines", ""), self.product)
+        for message in errors:
+            self.add_error("lines", message)
+        if len(rows) + count > MAX_BULK_UNITS:
+            raise forms.ValidationError(f"Add at most {MAX_BULK_UNITS} units at a time.")
+        if self.require_units and not rows and not count and not errors:
+            raise forms.ValidationError("Enter at least one unit.")
+        cleaned["rows"] = rows
+        cleaned["count"] = count
+        if "date_received" not in self.errors:
+            cleaned["date_received"] = cleaned.get("date_received") or timezone.localdate()
         return cleaned
 
 
