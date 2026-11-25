@@ -1,46 +1,55 @@
 {% extends 'inventory/base.html' %}
 {% block title %}Collections — Technical Inventory{% endblock %}
 {% block content %}
-<div class="page-title-row">
-    <div><h2 class="mb-1">Daily Collections</h2><p class="text-muted mb-0">F.E. cash and online payment collection tracking</p></div>
-    {% if perms.inventory.add_collectionrecord %}<a href="{% url 'inventory:collection_create' %}" class="btn btn-primary"><i class="bi bi-plus-circle me-1"></i> Record Collection</a>{% endif %}
-</div>
+<div class="inv-page">
+    <header class="inv-header">
+        <div>
+            <h1>F.E. collections</h1>
+            <p class="inv-sub">Cash and online payments received by the technical team · {{ month_label }}</p>
+        </div>
+        <form method="GET" class="inv-header-tools">
+            <div><label for="coll-month">Month</label><input id="coll-month" type="month" name="month" value="{{ month_value }}" class="form-control"></div>
+            <button class="btn btn-outline-primary">View</button>
+        </form>
+    </header>
 
-<div class="d-flex justify-content-between align-items-end flex-wrap gap-3 mb-3">
-    <form method="GET" class="d-flex gap-2 align-items-end">
-        <div><label class="form-label small mb-1">Month</label><input type="month" name="month" value="{{ month_value }}" class="form-control"></div>
-        <button class="btn btn-outline-primary">View</button>
-    </form>
-    <a href="{% url 'inventory:collection_export_csv' %}?month={{ month_value }}" class="btn btn-outline-secondary"><i class="bi bi-filetype-csv me-1"></i> Export CSV</a>
-</div>
-
-<div class="row g-3 mb-3">
-    <div class="col-md-4"><div class="mini-stat"><span>Cash — {{ month_label }}</span><strong>₱{{ cash_total|floatformat:2 }}</strong></div></div>
-    <div class="col-md-4"><div class="mini-stat"><span>Online Payment</span><strong>₱{{ online_total|floatformat:2 }}</strong></div></div>
-    <div class="col-md-4"><div class="mini-stat"><span>Total Collection</span><strong>₱{{ grand_total|floatformat:2 }}</strong></div></div>
-</div>
-
-<div class="card shadow-sm">
-    <div class="table-responsive">
-        <table class="table table-hover align-middle mb-0 inventory-wide-table">
-            <thead><tr><th>Date</th><th>Cash Amount</th><th>Online Payment</th><th>Total</th><th>Prep by F.E.</th><th>Approver</th><th>Date Received</th><th>Date Remitted</th><th>Status</th><th>Remarks</th><th></th></tr></thead>
-            <tbody>
-            {% for row in page_obj %}
-                <tr>
-                    <td>{{ row.collection_date|date:"m/d/Y" }}</td>
-                    <td>₱{{ row.cash_amount|floatformat:2 }}</td>
-                    <td>₱{{ row.online_payment|floatformat:2 }}</td>
-                    <td><strong>₱{{ row.total_amount|floatformat:2 }}</strong></td>
-                    <td>{{ row.prepared_by }}</td><td>{{ row.approved_by|default:"—" }}</td>
-                    <td>{{ row.date_received|date:"m/d/Y"|default:"—" }}</td><td>{{ row.date_remitted|date:"m/d/Y"|default:"—" }}</td>
-                    <td><span class="status-pill collection-{{ row.status }}">{{ row.get_status_display }}</span></td><td>{{ row.remarks|default:"—" }}</td>
-                    <td>{% if perms.inventory.change_collectionrecord %}<a href="{% url 'inventory:collection_update' row.pk %}" class="btn btn-sm btn-outline-primary">Edit</a>{% endif %}</td>
-                </tr>
-            {% empty %}<tr><td colspan="11" class="text-center text-muted py-4">No collection records for {{ month_label }}.</td></tr>{% endfor %}
-            </tbody>
-        </table>
+    <div class="inv-actions">
+        {% if perms.inventory.add_collectionrecord %}<a href="{% url 'inventory:collection_create' %}" class="btn btn-primary"><i class="bi bi-plus-circle" aria-hidden="true"></i> Record collection</a>{% endif %}
+        <a href="{% url 'inventory:collection_export_csv' %}?month={{ month_value }}" class="btn btn-outline-secondary"><i class="bi bi-filetype-csv" aria-hidden="true"></i> Export CSV</a>
     </div>
-</div>
 
-{% include "core/_pagination.html" %}
+    <div class="inv-stats">
+        <div class="inv-card inv-stat"><span class="inv-stat-label">Cash</span><span class="inv-stat-value is-money">₱{{ cash_total|floatformat:2 }}</span></div>
+        <div class="inv-card inv-stat"><span class="inv-stat-label">Online</span><span class="inv-stat-value is-money">₱{{ online_total|floatformat:2 }}</span></div>
+        <div class="inv-card inv-stat"><span class="inv-stat-label">Total</span><span class="inv-stat-value is-money">₱{{ grand_total|floatformat:2 }}</span></div>
+    </div>
+
+    <section class="inv-card inv-card--flush" aria-label="Collections">
+        <div class="inv-table-wrap">
+            <table class="inv-table">
+                <thead><tr><th>Date</th><th class="num">Cash</th><th class="num">Online</th><th class="num">Total</th><th>Prep by F.E.</th><th>Approver</th><th>Received</th><th>Remitted</th><th>Status</th><th>Remarks</th><th class="end"><span class="visually-hidden">Actions</span></th></tr></thead>
+                <tbody>
+                {% for row in page_obj %}
+                    <tr>
+                        <td class="text-nowrap">{{ row.collection_date|date:"M j, Y" }}</td>
+                        <td class="num">₱{{ row.cash_amount|floatformat:2 }}</td>
+                        <td class="num">₱{{ row.online_payment|floatformat:2 }}</td>
+                        <td class="num strong">₱{{ row.total_amount|floatformat:2 }}</td>
+                        <td>{{ row.prepared_by }}</td>
+                        <td>{{ row.approved_by|default:"—" }}</td>
+                        <td class="text-nowrap">{{ row.date_received|date:"M j"|default:"—" }}</td>
+                        <td class="text-nowrap">{{ row.date_remitted|date:"M j"|default:"—" }}</td>
+                        <td><span class="inv-pill inv-pill--{{ row.status }} collection-{{ row.status }}">{{ row.get_status_display }}</span></td>
+                        <td class="wrap">{{ row.remarks|default:"—" }}</td>
+                        <td class="end">{% if perms.inventory.change_collectionrecord %}<a href="{% url 'inventory:collection_update' row.pk %}" class="btn btn-sm btn-outline-primary">Edit</a>{% endif %}</td>
+                    </tr>
+                {% empty %}
+                    <tr><td colspan="11" class="inv-empty">No collection records for {{ month_label }}.</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+    {% include "core/_pagination.html" %}
+</div>
 {% endblock %}

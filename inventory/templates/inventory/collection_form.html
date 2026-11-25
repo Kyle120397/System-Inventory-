@@ -1,26 +1,32 @@
 {% extends 'inventory/base.html' %}
 {% block title %}{{ title }} — Technical Inventory{% endblock %}
 {% block content %}
-<div class="page-title-row">
-    <div><h2 class="mb-1">{{ title }}</h2><p class="text-muted mb-0">Track end-of-day cash and online payments received by the technical team.</p></div>
-    <a href="{% url 'inventory:collection_list' %}" class="btn btn-outline-secondary">Back to Collections</a>
-</div>
-<div class="card shadow-sm form-card">
-    <div class="card-body">
+<div class="inv-page inv-form">
+    <header class="inv-header">
+        <div>
+            <a href="{% url 'inventory:collection_list' %}" class="inv-back"><i class="bi bi-arrow-left" aria-hidden="true"></i> Collections</a>
+            <h1>{{ title }}</h1>
+            <p class="inv-sub">End-of-day cash and online payments received by the technical team.</p>
+        </div>
+    </header>
+    <form method="POST" class="inv-card">{% csrf_token %}
         {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
-        <form method="POST">{% csrf_token %}
-            <div class="row g-3">
-                {% for field in form %}
-                <div class="{% if field.name == 'remarks' %}col-12{% else %}col-md-4{% endif %}">
-                    <label class="form-label">{{ field.label }}</label>{{ field }}
-                    {% for error in field.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
-                </div>
-                {% endfor %}
-            </div>
-            <div class="inventory-note mt-4 mb-3"><strong>Audit note:</strong> Collection records are edited in place and retain created/updated user and timestamps. They are not hard-deleted from this screen.</div>
-            <button class="btn btn-primary"><i class="bi bi-check2-circle me-1"></i> Save Collection</button>
+        <div class="inv-form-grid">
+            {% include "inventory/_field.html" with field=form.collection_date %}
+            {% include "inventory/_field.html" with field=form.cash_amount %}
+            {% include "inventory/_field.html" with field=form.online_payment %}
+            {% include "inventory/_field.html" with field=form.prepared_by %}
+            {% include "inventory/_field.html" with field=form.approved_by %}
+            {% include "inventory/_field.html" with field=form.status %}
+            {% include "inventory/_field.html" with field=form.date_received %}
+            {% include "inventory/_field.html" with field=form.date_remitted %}
+            {% include "inventory/_field.html" with field=form.remarks wide=True %}
+        </div>
+        <p class="inv-help mt-3 mb-0">Collection records are edited in place and keep who created and last changed them. They are not deleted from this screen.</p>
+        <div class="inv-form-actions">
+            <button class="btn btn-primary"><i class="bi bi-check2-circle" aria-hidden="true"></i> Save collection</button>
             <a href="{% url 'inventory:collection_list' %}" class="btn btn-outline-secondary">Cancel</a>
-        </form>
-    </div>
+        </div>
+    </form>
 </div>
 {% endblock %}

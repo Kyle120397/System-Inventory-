@@ -1,31 +1,28 @@
 {% extends 'inventory/base.html' %}
 {% block title %}Edit unit — {{ product.name }} — Technical Inventory{% endblock %}
 {% block content %}
-<div class="page-title-row">
-    <div>
-        <h2 class="mb-1">Edit unit</h2>
-        <p class="text-muted mb-0">{{ product.name }}{% if product.requires_serial %} · Serial and MAC required{% endif %}</p>
-    </div>
-    <a href="{% url 'inventory:product_detail' product.pk %}" class="btn btn-outline-secondary">Back to {{ product.name }}</a>
-</div>
-<div class="card shadow-sm form-card">
-    <div class="card-body">
+<div class="inv-page inv-form">
+    <header class="inv-header">
+        <div>
+            <a href="{% url 'inventory:product_detail' product.pk %}" class="inv-back"><i class="bi bi-arrow-left" aria-hidden="true"></i> {{ product.name }}</a>
+            <h1>Edit unit</h1>
+            <p class="inv-sub">{{ unit.serial_number|default:"No serial" }}{% if product.requires_serial %} · Serial and MAC required for a {{ product.get_category_display|lower }}{% endif %}</p>
+        </div>
+    </header>
+    <form method="POST" class="inv-card">{% csrf_token %}
         {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
-        <form method="POST">{% csrf_token %}
-            <div class="row g-3">
-                {% for field in form %}
-                <div class="{% if field.name == 'remarks' %}col-12{% else %}col-md-4{% endif %}">
-                    <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}
-                    {% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}
-                    {% for error in field.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
-                </div>
-                {% endfor %}
-            </div>
-            <div class="mt-4 d-flex gap-2">
-                <button class="btn btn-primary"><i class="bi bi-check2-circle me-1"></i> Save unit</button>
-                <a href="{% url 'inventory:product_detail' product.pk %}" class="btn btn-outline-secondary">Cancel</a>
-            </div>
-        </form>
-    </div>
+        <div class="inv-form-grid">
+            {% include "inventory/_field.html" with field=form.serial_number %}
+            {% include "inventory/_field.html" with field=form.mac_address %}
+            {% include "inventory/_field.html" with field=form.gpon %}
+            {% include "inventory/_field.html" with field=form.status %}
+            {% include "inventory/_field.html" with field=form.date_received %}
+            {% include "inventory/_field.html" with field=form.remarks wide=True %}
+        </div>
+        <div class="inv-form-actions">
+            <button class="btn btn-primary"><i class="bi bi-check2-circle" aria-hidden="true"></i> Save unit</button>
+            <a href="{% url 'inventory:product_detail' product.pk %}" class="btn btn-outline-secondary">Cancel</a>
+        </div>
+    </form>
 </div>
 {% endblock %}

@@ -592,7 +592,7 @@ class BulkAddUnitsTests(TestCase):
     def test_modems_have_no_count_field_and_reject_count(self):
         page = self.client.get(self.url)
         self.assertNotIn("count", page.context["form"].fields)
-        self.assertContains(page, "Serial and MAC required")
+        self.assertContains(page, "Serial and MAC are required for every unit")
 
     def test_count_creates_units_without_serials_for_other_items(self):
         keyboard = Product.objects.create(name="USB keyboard", category="keyboard")

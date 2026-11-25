@@ -1,40 +1,25 @@
 {% comment %}Bulk unit fields, shared by "Add units" and "Add product". Expects `units_form`.{% endcomment %}
 {% if units_form.non_field_errors %}<div class="alert alert-danger">{{ units_form.non_field_errors }}</div>{% endif %}
-<div class="row g-3">
-    <div class="col-12">
+<div class="inv-form-grid">
+    <div class="inv-field inv-span-all">
         <label class="form-label" for="{{ units_form.lines.id_for_label }}">{{ units_form.lines.label }}</label>
         {{ units_form.lines }}
-        <div class="d-flex flex-wrap justify-content-between gap-2 mt-1">
-            <div class="form-text m-0">{{ units_form.lines.help_text }}</div>
-            <div class="form-text m-0 fw-semibold" data-unit-count aria-live="polite"></div>
+        <div class="d-flex flex-wrap justify-content-between gap-2">
+            <div class="inv-help">{{ units_form.lines.help_text }}</div>
+            <div class="inv-help fw-semibold" data-unit-count aria-live="polite"></div>
         </div>
         {% if units_form.lines.errors %}
-        <ul class="text-danger small mt-2 mb-0 ps-3">{% for error in units_form.lines.errors %}<li>{{ error }}</li>{% endfor %}</ul>
+        <ul class="inv-error mb-0 ps-3">{% for error in units_form.lines.errors %}<li>{{ error }}</li>{% endfor %}</ul>
         {% endif %}
         <details class="mt-2 small">
             <summary>Example</summary>
             <pre class="unit-bulk-lines mb-0 mt-2">SN-0001, AA:BB:CC:DD:EE:01, GPON-0001
 SN-0002, AA-BB-CC-DD-EE-02
 SN-0003	AABBCCDDEE03</pre>
-            <p class="text-muted mb-0 mt-1">MAC addresses may use colons, dashes or no separator; they are saved as AA:BB:CC:DD:EE:FF. A header row copied from Excel is skipped. If any line has a problem, nothing is saved and every problem is listed.</p>
+            <p class="inv-help mb-0">MAC addresses may use colons, dashes or no separator; they are saved as AA:BB:CC:DD:EE:FF. A header row copied from Excel is skipped. If any line has a problem, nothing is saved and every problem is listed.</p>
         </details>
     </div>
-    {% if units_form.count %}
-    <div class="col-md-4">
-        <label class="form-label" for="{{ units_form.count.id_for_label }}">{{ units_form.count.label }}</label>
-        {{ units_form.count }}
-        <div class="form-text">{{ units_form.count.help_text }}</div>
-        {% for error in units_form.count.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
-    </div>
-    {% endif %}
-    <div class="col-md-4">
-        <label class="form-label" for="{{ units_form.date_received.id_for_label }}">Date received</label>
-        {{ units_form.date_received }}
-        {% for error in units_form.date_received.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
-    </div>
-    <div class="col-md-4">
-        <label class="form-label" for="{{ units_form.remarks.id_for_label }}">{{ units_form.remarks.label }}</label>
-        {{ units_form.remarks }}
-        {% for error in units_form.remarks.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
-    </div>
+    {% if units_form.count %}{% include "inventory/_field.html" with field=units_form.count %}{% endif %}
+    {% include "inventory/_field.html" with field=units_form.date_received %}
+    {% include "inventory/_field.html" with field=units_form.remarks %}
 </div>
