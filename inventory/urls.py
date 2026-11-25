@@ -11,6 +11,9 @@ urlpatterns = [
     path("stockroom/add/", views.product_create, name="product_create"),
     path("stockroom/<int:pk>/edit/", views.product_update, name="product_update"),
     path("stockroom/<int:pk>/delete/", views.product_delete, name="product_delete"),
+    path("stockroom/<int:pk>/", views.product_detail, name="product_detail"),
+    path("stockroom/<int:pk>/finish-count/", views.product_finish_count, name="product_finish_count"),
+    path("stockroom/units/<int:pk>/edit/", views.unit_update, name="unit_update"),
 
     path("releases/", views.release_list, name="release_list"),
     path("releases/add/", views.release_create, name="release_create"),

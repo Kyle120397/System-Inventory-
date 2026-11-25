@@ -7,17 +7,19 @@ from decimal import Decimal
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required, permission_required
 from django.core.paginator import Paginator
-from django.db.models import DecimalField, F, Q, Sum, Value
+from django.db.models import Count, DecimalField, F, Q, Sum, Value
 from django.db.models.functions import Coalesce
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.utils.dateparse import parse_date
+from django.views.decorators.http import require_POST
 
-from .forms import CollectionRecordForm, EquipmentReleaseForm, ProductForm
-from .models import LOCAL_CHOICES, CollectionRecord, EquipmentRelease, Product
+from .forms import CollectionRecordForm, EquipmentReleaseForm, ProductForm, StockUnitForm
+from .models import LOCAL_CHOICES, CollectionRecord, EquipmentRelease, Product, StockUnit
 
 PRODUCTS_PER_PAGE = 10
+UNITS_PER_PAGE = 25
 RELEASES_PER_PAGE = 25
 COLLECTIONS_PER_PAGE = 25
 
@@ -247,11 +249,13 @@ def _product_form_view(request, instance=None):
     if request.method == "POST":
         form = ProductForm(request.POST, request.FILES, instance=instance)
         if form.is_valid():
-            form.save()
+            product = form.save()
             messages.success(
                 request,
                 "Product updated successfully." if is_edit else "Product added successfully.",
             )
+            if is_edit:
+                return redirect("inventory:product_detail", pk=product.pk)
             return redirect("inventory:product_list")
     else:
         form = ProductForm(instance=instance)
@@ -287,6 +291,90 @@ def product_delete(request, pk):
         messages.success(request, "Product deleted successfully.")
         return redirect("inventory:product_list")
     return render(request, "inventory/product_confirm_delete.html", {"product": product})
+
+
+# ---------------------------------------------------------------------------
+# Stock units (one physical item of a product)
+# ---------------------------------------------------------------------------
+@login_required
+def product_detail(request, pk):
+    product = get_object_or_404(Product, pk=pk)
+    search = request.GET.get("search", "").strip()
+    status = request.GET.get("status", "").strip()
+    valid_statuses = {value for value, _ in StockUnit.Status.choices}
+
+    units = product.units.all()
+    if search:
+        units = units.filter(
+            Q(serial_number__icontains=search)
+            | Q(mac_address__icontains=search)
+            | Q(gpon__icontains=search)
+            | Q(remarks__icontains=search)
+        )
+    if status in valid_statuses:
+        units = units.filter(status=status)
+
+    counts = dict(product.units.values_list("status").annotate(total=Count("id")))
+    status_counts = [
+        {"value": value, "label": label, "count": counts.get(value, 0)}
+        for value, label in StockUnit.Status.choices
+    ]
+
+    paginator = Paginator(units.order_by("status", "serial_number", "pk"), UNITS_PER_PAGE)
+    page_obj = paginator.get_page(request.GET.get("page"))
+    return render(
+        request,
+        "inventory/product_detail.html",
+        {
+            "product": product,
+            "page_obj": page_obj,
+            "page_range": paginator.get_elided_page_range(page_obj.number, on_each_side=1, on_ends=1),
+            "pagination_ellipsis": Paginator.ELLIPSIS,
+            "list_query": _list_query(request),
+            "search_query": search,
+            "selected_status": status if status in valid_statuses else "",
+            "statuses": StockUnit.Status.choices,
+            "status_counts": status_counts,
+            "total_units": sum(counts.values()),
+            "in_stock_units": counts.get(StockUnit.Status.IN_STOCK, 0),
+        },
+    )
+
+
+@login_required
+@permission_required("inventory.change_product", raise_exception=True)
+@require_POST
+def product_finish_count(request, pk):
+    """End the physical count: from now on quantity = In Stock units."""
+    product = get_object_or_404(Product, pk=pk)
+    if not product.tracks_units:
+        recorded = product.quantity
+        product.tracks_units = True
+        product.save(update_fields=["tracks_units", "updated_at"])
+        product.refresh_quantity()
+        messages.success(
+            request,
+            f"Count finished. Quantity is now {product.quantity} In Stock units (was {recorded}).",
+        )
+    return redirect("inventory:product_detail", pk=product.pk)
+
+
+@login_required
+@permission_required("inventory.change_stockunit", raise_exception=True)
+def unit_update(request, pk):
+    unit = get_object_or_404(StockUnit.objects.select_related("product"), pk=pk)
+    if request.method == "POST":
+        form = StockUnitForm(request.POST, instance=unit)
+        if form.is_valid():
+            unit = form.save(commit=False)
+            unit.updated_by = request.user
+            unit.save()
+            unit.product.refresh_quantity()
+            messages.success(request, "Unit updated successfully.")
+            return redirect("inventory:product_detail", pk=unit.product_id)
+    else:
+        form = StockUnitForm(instance=unit)
+    return render(request, "inventory/unit_form.html", {"form": form, "unit": unit, "product": unit.product})
 
 
 # ---------------------------------------------------------------------------

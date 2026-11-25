@@ -13,6 +13,7 @@ from django.utils import timezone
 
 from .forms import CollectionRecordForm, ProductForm
 from .models import CollectionRecord, EquipmentRelease, Product, StockUnit
+from .units import normalize_mac
 
 
 def _inventory_user(username, codenames=None):
@@ -373,6 +374,130 @@ class StockUnitModelTests(TestCase):
         response = self.client.post(reverse("inventory:product_delete", args=[self.product.pk]), follow=True)
         self.assertContains(response, "cannot be deleted")
         self.assertTrue(Product.objects.filter(pk=self.product.pk).exists())
+
+
+class NormalizeMacTests(TestCase):
+    def test_workbook_formats(self):
+        for raw in ("08:8A:F1:40:90:DA", "08-8a-f1-40-90-da", "088AF14090DA", "088a.f140.90da", " 08 8A F1 40 90 DA "):
+            with self.subTest(raw=raw):
+                self.assertEqual(normalize_mac(raw), "08:8A:F1:40:90:DA")
+
+    def test_empty_and_invalid(self):
+        self.assertIsNone(normalize_mac(""))
+        self.assertIsNone(normalize_mac(None))
+        for raw in ("08:8A:F1:40:90", "ZZ:8A:F1:40:90:DA", "08:8A:F1:40:90:DA:11"):
+            with self.subTest(raw=raw), self.assertRaises(ValueError):
+                normalize_mac(raw)
+
+
+class ProductDetailTests(TestCase):
+    def setUp(self):
+        self.user = _inventory_user("units")
+        self.client.force_login(self.user)
+        self.modem = Product.objects.create(name="MERCUSYS MR30G", category="modem")
+        self.in_stock = StockUnit.objects.create(product=self.modem, serial_number="MR-001", mac_address="AA:BB:CC:00:00:01")
+        self.released = StockUnit.objects.create(
+            product=self.modem, serial_number="MR-002", mac_address="AA:BB:CC:00:00:02",
+            status=StockUnit.Status.RELEASED, remarks="Weak Wi-Fi on 5 GHz",
+        )
+        self.modem.refresh_quantity()
+        self.url = reverse("inventory:product_detail", args=[self.modem.pk])
+
+    def rows(self, response):
+        return list(response.context["page_obj"].object_list)
+
+    def test_lists_units_with_status_counts_and_remarks(self):
+        response = self.client.get(self.url)
+        self.assertContains(response, "MR-001")
+        self.assertContains(response, "Weak Wi-Fi on 5 GHz")
+        counts = {item["value"]: item["count"] for item in response.context["status_counts"]}
+        self.assertEqual(counts["in_stock"], 1)
+        self.assertEqual(counts["released"], 1)
+        self.assertEqual(response.context["total_units"], 2)
+
+    def test_filter_by_status_and_search(self):
+        self.assertEqual(self.rows(self.client.get(self.url, {"status": "released"})), [self.released])
+        self.assertEqual(self.rows(self.client.get(self.url, {"search": "00:00:01"})), [self.in_stock])
+        self.assertEqual(self.rows(self.client.get(self.url, {"search": "5 GHz"})), [self.released])
+
+    def test_stockroom_row_links_to_product_page(self):
+        response = self.client.get(reverse("inventory:product_list"))
+        self.assertContains(response, self.url)
+
+    def test_viewer_can_read_but_not_edit_units(self):
+        viewer = _inventory_user("unit-viewer", ReadGateTests.VIEW_PERMS)
+        self.client.force_login(viewer)
+        response = self.client.get(self.url)
+        self.assertEqual(response.status_code, 200)
+        self.assertNotContains(response, reverse("inventory:unit_update", args=[self.in_stock.pk]))
+        self.assertEqual(self.client.post(reverse("inventory:unit_update", args=[self.in_stock.pk]), {}).status_code, 403)
+
+    def unit_data(self, **overrides):
+        data = {"serial_number": "MR-001", "mac_address": "aa-bb-cc-00-00-01", "gpon": "",
+                "status": "in_stock", "date_received": "2026-11-20", "remarks": ""}
+        data.update(overrides)
+        return data
+
+    def test_edit_unit_status_and_remarks_updates_quantity(self):
+        url = reverse("inventory:unit_update", args=[self.in_stock.pk])
+        response = self.client.post(url, self.unit_data(status="defective", remarks="No power"), follow=True)
+        self.assertContains(response, "Unit updated successfully.")
+        self.in_stock.refresh_from_db()
+        self.assertEqual(self.in_stock.status, "defective")
+        self.assertEqual(self.in_stock.remarks, "No power")
+        self.assertEqual(self.in_stock.mac_address, "AA:BB:CC:00:00:01")
+        self.assertEqual(self.in_stock.updated_by, self.user)
+        self.modem.refresh_from_db()
+        self.assertEqual(self.modem.quantity, 0)
+
+    def test_modem_unit_requires_serial_and_mac(self):
+        url = reverse("inventory:unit_update", args=[self.in_stock.pk])
+        response = self.client.post(url, self.unit_data(serial_number="", mac_address=""))
+        form = response.context["form"]
+        self.assertIn("serial_number", form.errors)
+        self.assertIn("mac_address", form.errors)
+
+    def test_serial_and_mac_duplicates_are_rejected(self):
+        url = reverse("inventory:unit_update", args=[self.in_stock.pk])
+        response = self.client.post(url, self.unit_data(serial_number="mr-002"))
+        self.assertIn("already recorded", str(response.context["form"].errors["serial_number"]))
+        response = self.client.post(url, self.unit_data(mac_address="AABBCC000002"))
+        self.assertIn("already recorded", str(response.context["form"].errors["mac_address"]))
+
+    def test_invalid_mac_is_rejected(self):
+        url = reverse("inventory:unit_update", args=[self.in_stock.pk])
+        response = self.client.post(url, self.unit_data(mac_address="not-a-mac"))
+        self.assertIn("mac_address", response.context["form"].errors)
+
+    def test_other_categories_do_not_need_serial(self):
+        keyboard = Product.objects.create(name="USB keyboard", category="keyboard")
+        unit = StockUnit.objects.create(product=keyboard)
+        response = self.client.post(
+            reverse("inventory:unit_update", args=[unit.pk]),
+            self.unit_data(serial_number="", mac_address="", remarks="Missing key"),
+        )
+        self.assertRedirects(response, reverse("inventory:product_detail", args=[keyboard.pk]))
+
+    def test_finish_count_switches_quantity_to_units(self):
+        legacy = Product.objects.create(name="Old stock", quantity=20, tracks_units=False)
+        StockUnit.objects.create(product=legacy, serial_number="OLD-1")
+        StockUnit.objects.create(product=legacy, serial_number="OLD-2")
+        page = self.client.get(reverse("inventory:product_detail", args=[legacy.pk]))
+        self.assertContains(page, "Physical count pending")
+        response = self.client.post(reverse("inventory:product_finish_count", args=[legacy.pk]), follow=True)
+        self.assertContains(response, "Quantity is now 2 In Stock units (was 20)")
+        legacy.refresh_from_db()
+        self.assertTrue(legacy.tracks_units)
+        self.assertEqual(legacy.quantity, 2)
+
+    def test_finish_count_needs_post_and_change_permission(self):
+        legacy = Product.objects.create(name="Old stock", quantity=20, tracks_units=False)
+        url = reverse("inventory:product_finish_count", args=[legacy.pk])
+        self.assertEqual(self.client.get(url).status_code, 405)
+        self.client.force_login(_inventory_user("count-viewer", ReadGateTests.VIEW_PERMS))
+        self.assertEqual(self.client.post(url).status_code, 403)
+        legacy.refresh_from_db()
+        self.assertFalse(legacy.tracks_units)
 
 
 class StockUnitPermissionMigrationTests(TestCase):

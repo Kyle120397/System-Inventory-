@@ -2,7 +2,10 @@ from decimal import Decimal
 
 from django import forms
 
-from .models import CollectionRecord, EquipmentRelease, Product
+from .models import CollectionRecord, EquipmentRelease, Product, StockUnit
+from .units import normalize_mac
+
+MAC_HELP = "Enter 12 hexadecimal digits, e.g. AA:BB:CC:DD:EE:FF (dashes or no separator are fine)."
 
 
 class ProductForm(forms.ModelForm):
@@ -46,6 +49,56 @@ class ProductForm(forms.ModelForm):
     def clean_serial(self):
         # Stored as NULL when empty so several products can have no item code.
         return (self.cleaned_data.get("serial") or "").strip() or None
+
+
+class StockUnitForm(forms.ModelForm):
+    """Edit one unit. The product is fixed (``instance.product``)."""
+
+    class Meta:
+        model = StockUnit
+        fields = ["serial_number", "mac_address", "gpon", "status", "date_received", "remarks"]
+        widgets = {
+            "serial_number": forms.TextInput(attrs={"class": "form-control"}),
+            "mac_address": forms.TextInput(attrs={"class": "form-control", "placeholder": "AA:BB:CC:DD:EE:FF"}),
+            "gpon": forms.TextInput(attrs={"class": "form-control"}),
+            "status": forms.Select(attrs={"class": "form-select"}),
+            "date_received": forms.DateInput(attrs={"class": "form-control", "type": "date"}),
+            "remarks": forms.Textarea(attrs={"class": "form-control", "rows": 3}),
+        }
+
+    def clean_serial_number(self):
+        serial = (self.cleaned_data.get("serial_number") or "").strip() or None
+        if serial:
+            clash = StockUnit.objects.filter(serial_number__iexact=serial).exclude(pk=self.instance.pk)
+            clash = clash.select_related("product").first()
+            if clash:
+                raise forms.ValidationError(f"Serial {serial} is already recorded on {clash.product.name}.")
+        return serial
+
+    def clean_mac_address(self):
+        try:
+            mac = normalize_mac(self.cleaned_data.get("mac_address"))
+        except ValueError:
+            raise forms.ValidationError(MAC_HELP)
+        if mac:
+            clash = StockUnit.objects.filter(mac_address=mac).exclude(pk=self.instance.pk)
+            clash = clash.select_related("product").first()
+            if clash:
+                raise forms.ValidationError(f"MAC {mac} is already recorded on {clash.product.name}.")
+        return mac
+
+    def clean_gpon(self):
+        return (self.cleaned_data.get("gpon") or "").strip()
+
+    def clean(self):
+        cleaned = super().clean()
+        if self.instance.product.requires_serial:
+            category = self.instance.product.get_category_display().lower()
+            if not cleaned.get("serial_number") and "serial_number" not in self.errors:
+                self.add_error("serial_number", f"Serial # is required for a {category}.")
+            if not cleaned.get("mac_address") and "mac_address" not in self.errors:
+                self.add_error("mac_address", f"MAC address is required for a {category}.")
+        return cleaned
 
 
 class EquipmentReleaseForm(forms.ModelForm):

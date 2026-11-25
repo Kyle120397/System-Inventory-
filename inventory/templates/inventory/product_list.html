@@ -87,7 +87,7 @@
                 <thead>
                     <tr>
                         <th>Name</th>
-                        <th>Serial</th>
+                        <th>Item code</th>
                         <th>Category</th>
                         <th>Local</th>
                         <th>Qty</th>
@@ -101,11 +101,11 @@
                 <tbody>
                     {% for product in page_obj %}
                     <tr>
-                        <td><strong>{{ product.name }}</strong></td>
-                        <td><code>{{ product.serial }}</code></td>
+                        <td><a href="{% url 'inventory:product_detail' product.pk %}" class="fw-semibold text-decoration-none">{{ product.name }}</a></td>
+                        <td>{% if product.serial %}<code>{{ product.serial }}</code>{% else %}—{% endif %}</td>
                         <td>{{ product.get_category_display }}</td>
                         <td>{{ product.local|default:"—" }}</td>
-                        <td>{{ product.quantity }}</td>
+                        <td>{{ product.quantity }}{% if not product.tracks_units %} <span class="badge text-bg-light border" title="Typed quantity; physical count not finished">count pending</span>{% endif %}</td>
                         <td>{{ product.date|date:"m/d/Y" }}</td>
                         <td>{% if product.price is not None %}₱{{ product.price|floatformat:2 }}{% else %}—{% endif %}</td>
                         <td>{% if product.price is not None %}₱{{ product.total_value|floatformat:2 }}{% else %}—{% endif %}</td>
@@ -118,7 +118,8 @@
                                 <span class="badge bg-danger">Out of Stock</span>
                             {% endif %}
                         </td>
-                        <td class="text-end">
+                        <td class="text-end text-nowrap">
+                            <a href="{% url 'inventory:product_detail' product.pk %}" class="btn btn-sm btn-outline-secondary">Units</a>
                             {% if perms.inventory.change_product %}<a href="{% url 'inventory:product_update' product.pk %}"
                                class="btn btn-sm btn-outline-primary">Edit</a>{% endif %}
                             {% if perms.inventory.delete_product %}<a href="{% url 'inventory:product_delete' product.pk %}"

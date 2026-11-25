@@ -1,0 +1,31 @@
+{% extends 'inventory/base.html' %}
+{% block title %}Edit unit — {{ product.name }} — Technical Inventory{% endblock %}
+{% block content %}
+<div class="page-title-row">
+    <div>
+        <h2 class="mb-1">Edit unit</h2>
+        <p class="text-muted mb-0">{{ product.name }}{% if product.requires_serial %} · Serial and MAC required{% endif %}</p>
+    </div>
+    <a href="{% url 'inventory:product_detail' product.pk %}" class="btn btn-outline-secondary">Back to {{ product.name }}</a>
+</div>
+<div class="card shadow-sm form-card">
+    <div class="card-body">
+        {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
+        <form method="POST">{% csrf_token %}
+            <div class="row g-3">
+                {% for field in form %}
+                <div class="{% if field.name == 'remarks' %}col-12{% else %}col-md-4{% endif %}">
+                    <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}
+                    {% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}
+                    {% for error in field.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+                </div>
+                {% endfor %}
+            </div>
+            <div class="mt-4 d-flex gap-2">
+                <button class="btn btn-primary"><i class="bi bi-check2-circle me-1"></i> Save unit</button>
+                <a href="{% url 'inventory:product_detail' product.pk %}" class="btn btn-outline-secondary">Cancel</a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

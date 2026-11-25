@@ -5,7 +5,7 @@
             </a>
 
             <a href="{% url 'inventory:product_list' %}"
-               class="sidebar-link {% if request.resolver_match.url_name == 'product_list' or request.resolver_match.url_name == 'product_create' or request.resolver_match.url_name == 'product_update' or request.resolver_match.url_name == 'product_delete' %}active{% endif %}" title="Stockroom">
+               class="sidebar-link {% if request.resolver_match.url_name == 'product_list' or request.resolver_match.url_name == 'product_create' or request.resolver_match.url_name == 'product_update' or request.resolver_match.url_name == 'product_delete' or request.resolver_match.url_name == 'product_detail' or request.resolver_match.url_name == 'unit_update' or request.resolver_match.url_name == 'unit_bulk_add' %}active{% endif %}" title="Stockroom">
                 <i class="bi bi-box-seam sidebar-icon"></i>
                 <span class="sidebar-label">Stockroom</span>
             </a>
