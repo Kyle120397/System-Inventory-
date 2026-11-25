@@ -1,0 +1,48 @@
+{% extends 'inventory/base.html' %}
+{% block title %}{{ unit.serial_number|default:unit.mac_address|default:"Unit" }} — {{ product.name }} — Technical Inventory{% endblock %}
+{% block content %}
+<div class="inv-page">
+    <header class="inv-header">
+        <div>
+            <a href="{% url 'inventory:product_detail' product.pk %}" class="inv-back"><i class="bi bi-arrow-left" aria-hidden="true"></i> {{ product.name }}</a>
+            <h1 class="inv-mono" style="font-size:1.5rem">{{ unit.serial_number|default:unit.mac_address|default:"Unit without serial" }}</h1>
+            <p class="inv-sub">{{ product.name }} · <span class="inv-pill inv-pill--{{ unit.status }}">{{ unit.get_status_display }}</span></p>
+        </div>
+        {% if perms.inventory.change_stockunit %}
+        <div class="inv-actions"><a href="{% url 'inventory:unit_update' unit.pk %}" class="btn btn-outline-primary"><i class="bi bi-pencil-square" aria-hidden="true"></i> Edit unit</a></div>
+        {% endif %}
+    </header>
+
+    <div class="inv-grid">
+        <section class="inv-card" aria-labelledby="unit-info">
+            <div class="inv-card-head"><h2 id="unit-info">Details</h2></div>
+            <div class="inv-kv">
+                <div><span class="inv-meta">Serial #</span><span class="inv-mono">{{ unit.serial_number|default:"—" }}</span></div>
+                <div><span class="inv-meta">MAC address</span><span class="inv-mono">{{ unit.mac_address|default:"—" }}</span></div>
+                <div><span class="inv-meta">GPON</span><span class="inv-mono">{{ unit.gpon|default:"—" }}</span></div>
+                <div><span class="inv-meta">Received</span><span>{{ unit.date_received|date:"M j, Y" }}</span></div>
+                <div><span class="inv-meta">Added by</span><span>{% if unit.created_by %}{{ unit.created_by.get_full_name|default:unit.created_by.username }}{% else %}—{% endif %}</span></div>
+                <div><span class="inv-meta">Last change</span><span>{{ unit.updated_at|date:"M j, Y" }}</span></div>
+            </div>
+            <h3 class="inv-section-title mt-3">Remarks / notes</h3>
+            <p class="mb-0">{{ unit.remarks|default:"No notes."|linebreaksbr }}</p>
+        </section>
+
+        <section class="inv-card" aria-labelledby="unit-history">
+            <div class="inv-card-head"><h2 id="unit-history">History</h2><span class="inv-meta">Newest first</span></div>
+            <ol class="inv-timeline">
+                {% for event in events %}
+                <li>
+                    <time datetime="{{ event.date|date:'Y-m-d' }}">{{ event.date|date:"M j, Y" }}</time>
+                    <div>
+                        <strong>{{ event.title }}</strong>
+                        {% if event.detail %}<span class="inv-subline">{{ event.detail }}</span>{% endif %}
+                        {% if event.release and perms.inventory.change_equipmentrelease %}<a href="{% url 'inventory:release_update' event.release.pk %}" class="small">Open release</a>{% endif %}
+                    </div>
+                </li>
+                {% endfor %}
+            </ol>
+        </section>
+    </div>
+</div>
+{% endblock %}

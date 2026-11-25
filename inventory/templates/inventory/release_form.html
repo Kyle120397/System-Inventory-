@@ -1,40 +1,71 @@
 {% extends 'inventory/base.html' %}
+{% load static %}
 {% block title %}{{ title }} — Technical Inventory{% endblock %}
+{% block module_js %}<script src="{% static 'inventory/js/release_form.js' %}"></script>{% endblock %}
 {% block content %}
-<div class="page-title-row">
-    <div>
-        <h2 class="mb-1">{{ title }}</h2>
-        <p class="text-muted mb-0">Release records are tracked separately from stock quantity.</p>
-    </div>
-    <a href="{% url 'inventory:release_list' %}" class="btn btn-outline-secondary">Back to Releases</a>
-</div>
+<div class="inv-page inv-form">
+    <header class="inv-header">
+        <div>
+            <a href="{% url 'inventory:release_list' %}" class="inv-back"><i class="bi bi-arrow-left" aria-hidden="true"></i> Equipment releases</a>
+            <h1>{{ title }}</h1>
+            <p class="inv-sub">Pick the exact unit that goes out; it is marked Released. Leave Status empty until the F.E. confirms through Viber.</p>
+        </div>
+    </header>
 
-<div class="card shadow-sm form-card">
-    <div class="card-body">
+    <form method="POST" class="inv-card" data-release-form data-unit-search-url="{% url 'inventory:unit_search' %}">
+        {% csrf_token %}
         {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
-        <form method="POST">
-            {% csrf_token %}
-            <div class="row g-3">
-                {% for field in form %}
-                    <div class="{% if field.name == 'remarks' or field.name == 'technical_in_charge' or field.name == 'endorsed_to' %}col-md-6{% else %}col-md-4{% endif %}">
-                        <label class="form-label">{{ field.label }}</label>
-                        {{ field }}
-                        {% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}
-                        {% for error in field.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+
+        <fieldset class="inv-fieldset">
+            <legend>What goes out</legend>
+            <p>Equipment still waiting for its physical count uses the typed Serial and MAC instead of the unit picker.</p>
+            <div class="inv-form-grid">
+                {% include "inventory/_field.html" with field=form.release_date %}
+                {% include "inventory/_field.html" with field=form.activity %}
+                {% include "inventory/_field.html" with field=form.product %}
+                <div class="inv-field" data-unit-mode="units">
+                    <label class="form-label" for="{{ form.unit_lookup.id_for_label }}">{{ form.unit_lookup.label }}</label>
+                    <div class="inv-picker">
+                        {{ form.unit_lookup }}
+                        <ul class="inv-picker-list" data-unit-results hidden></ul>
                     </div>
-                {% endfor %}
+                    <div class="inv-help">{{ form.unit_lookup.help_text }}</div>
+                    {% for error in form.unit_lookup.errors %}<div class="inv-error">{{ error }}</div>{% endfor %}
+                </div>
             </div>
-
-            <div class="inventory-note mt-4 mb-3">
-                <strong>Workflow:</strong> Save the release when the equipment leaves the stockroom. Leave Status blank until the Field Engineer confirms the result through Viber, then edit this record to set it.
+            <div class="inv-form-grid mt-3" data-unit-mode="typed">
+                {% include "inventory/_field.html" with field=form.serial_number %}
+                {% include "inventory/_field.html" with field=form.mac_address %}
+                {% include "inventory/_field.html" with field=form.gpon %}
             </div>
+        </fieldset>
 
-            <button class="btn btn-primary">
-                <i class="bi bi-check2-circle me-1"></i>
-                {% if is_edit %}Save Changes{% else %}Save Release{% endif %}
-            </button>
+        <fieldset class="inv-fieldset mt-3">
+            <legend>Where and who</legend>
+            <div class="inv-form-grid">
+                {% include "inventory/_field.html" with field=form.remarks %}
+                {% include "inventory/_field.html" with field=form.technical_in_charge %}
+                {% include "inventory/_field.html" with field=form.endorsed_to %}
+                {% include "inventory/_field.html" with field=form.status %}
+            </div>
+        </fieldset>
+
+        <details class="inv-fieldset mt-3" data-pulled-section {% if form.pulled_serial.value or form.pulled_mac.value or form.pulled_serial.errors or form.pulled_product.errors %}open{% endif %}>
+            <summary class="fw-semibold">Unit taken from the customer <span class="inv-meta fw-normal">(change modem, replacement, pull-out)</span></summary>
+            <p class="mt-2">It is recorded as <strong>Pulled Out</strong>. If the system doesn't know it yet, choose its product or type a new product name.</p>
+            <div class="inv-form-grid">
+                {% include "inventory/_field.html" with field=form.pulled_serial %}
+                {% include "inventory/_field.html" with field=form.pulled_mac %}
+                {% include "inventory/_field.html" with field=form.pulled_product %}
+                {% include "inventory/_field.html" with field=form.pulled_new_product %}
+                {% include "inventory/_field.html" with field=form.pulled_new_category %}
+            </div>
+        </details>
+
+        <div class="inv-form-actions">
+            <button class="btn btn-primary"><i class="bi bi-check2-circle" aria-hidden="true"></i> {% if is_edit %}Save changes{% else %}Save release{% endif %}</button>
             <a href="{% url 'inventory:release_list' %}" class="btn btn-outline-secondary">Cancel</a>
-        </form>
-    </div>
+        </div>
+    </form>
 </div>
 {% endblock %}

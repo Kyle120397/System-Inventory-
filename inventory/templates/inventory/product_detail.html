@@ -61,7 +61,7 @@
                 <tbody>
                 {% for unit in page_obj %}
                     <tr>
-                        <td class="inv-mono strong">{{ unit.serial_number|default:"(no serial)" }}</td>
+                        <td><a href="{% url 'inventory:unit_detail' unit.pk %}" class="inv-mono inv-link-strong">{{ unit.serial_number|default:"(no serial)" }}</a></td>
                         <td class="inv-mono">{{ unit.mac_address|default:"—" }}</td>
                         <td class="inv-mono">{{ unit.gpon|default:"—" }}</td>
                         <td><span class="inv-pill inv-pill--{{ unit.status }}">{{ unit.get_status_display }}</span></td>

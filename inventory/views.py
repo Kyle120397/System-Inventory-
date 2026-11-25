@@ -10,16 +10,19 @@ from django.core.paginator import Paginator
 from django.db import IntegrityError, transaction
 from django.db.models import Count, DecimalField, F, Q, Sum, Value
 from django.db.models.functions import Coalesce
-from django.http import HttpResponse
+from django.core.exceptions import PermissionDenied
+from django.http import HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.utils.dateparse import parse_date
 from django.views.decorators.http import require_POST
 
 from .forms import (
-    CollectionRecordForm, EquipmentReleaseForm, ProductForm, StockUnitBulkForm, StockUnitForm,
+    CollectionRecordForm, EquipmentReleaseForm, ProductForm, ReleaseReturnForm, StockUnitBulkForm,
+    StockUnitForm,
 )
 from .models import LOCAL_CHOICES, CollectionRecord, EquipmentRelease, Product, StockUnit
+from .releases import UnitUnavailable, record_return, save_release, unit_label
 from .units import create_units
 
 PRODUCTS_PER_PAGE = 10
@@ -83,7 +86,7 @@ def _release_queryset_from_request(request):
     when ``range=all`` is given: then every date is searched, so a serial or MAC
     can be traced across months.
     """
-    qs = EquipmentRelease.objects.select_related("created_by", "updated_by")
+    qs = EquipmentRelease.objects.select_related("created_by", "updated_by", "unit", "pulled_unit")
 
     search = request.GET.get("search", "").strip()
     activity = request.GET.get("activity", "").strip()
@@ -115,6 +118,8 @@ def _release_queryset_from_request(request):
             | Q(remarks__icontains=search)
             | Q(technical_in_charge__icontains=search)
             | Q(endorsed_to__icontains=search)
+            | Q(pulled_unit__serial_number__icontains=search)
+            | Q(pulled_unit__mac_address__icontains=search)
         )
 
     valid_activities = {value for value, _ in EquipmentRelease.Activity.choices}
@@ -374,6 +379,31 @@ def product_detail(request, pk):
 
 
 @login_required
+def unit_detail(request, pk):
+    """One unit and its history: received, released, returned, taken back."""
+    unit = get_object_or_404(StockUnit.objects.select_related("product", "created_by", "updated_by"), pk=pk)
+    events = [{"date": unit.date_received, "order": 0, "title": "Received into stock", "detail": "", "release": None}]
+    for release in unit.releases.all():
+        events.append({
+            "date": release.release_date, "order": 1, "release": release,
+            "title": f"Released · {release.get_activity_display()}",
+            "detail": " · ".join(filter(None, [release.remarks, release.technical_in_charge,
+                                               release.get_status_display() if release.status else "awaiting status"])),
+        })
+        if release.returned_on:
+            events.append({"date": release.returned_on, "order": 2, "release": release,
+                           "title": "Returned to the stockroom", "detail": release.remarks})
+    for release in unit.pull_outs.all():
+        events.append({
+            "date": release.release_date, "order": 3, "release": release,
+            "title": f"Taken back from customer · {release.get_activity_display()}",
+            "detail": " · ".join(filter(None, [release.remarks, release.technical_in_charge])),
+        })
+    events.sort(key=lambda event: (event["date"], event["order"]), reverse=True)
+    return render(request, "inventory/unit_detail.html", {"unit": unit, "product": unit.product, "events": events})
+
+
+@login_required
 @permission_required("inventory.change_product", raise_exception=True)
 @require_POST
 def product_finish_count(request, pk):
@@ -469,21 +499,21 @@ def _release_form_view(request, instance=None):
     if request.method == "POST":
         form = EquipmentReleaseForm(request.POST, instance=instance)
         if form.is_valid():
-            release = form.save(commit=False)
-            if not is_edit:
-                release.created_by = request.user
-            release.updated_by = request.user
-            # New records are intentionally independent from stock Product rows.
-            if not is_edit:
-                release.legacy_product = None
-            release.save()
-            messages.success(
-                request,
-                "Release record updated successfully."
-                if is_edit
-                else "Equipment release recorded successfully.",
-            )
-            return redirect("inventory:release_list")
+            try:
+                release = save_release(form, request.user)
+            except UnitUnavailable as exc:
+                form.add_error("unit_lookup", str(exc))
+            else:
+                note = ""
+                if release.unit_id:
+                    note = f" Unit {unit_label(release.unit)} is now {release.unit.get_status_display()}."
+                if release.pulled_unit_id:
+                    note += f" Customer unit {unit_label(release.pulled_unit)} recorded as Pulled Out."
+                messages.success(
+                    request,
+                    ("Release updated." if is_edit else "Equipment release recorded.") + note,
+                )
+                return redirect("inventory:release_list")
     else:
         initial = {"release_date": timezone.localdate()} if not is_edit else None
         form = EquipmentReleaseForm(instance=instance, initial=initial)
@@ -493,10 +523,52 @@ def _release_form_view(request, instance=None):
         "inventory/release_form.html",
         {
             "form": form,
-            "title": "Edit Equipment Release" if is_edit else "Record Equipment Release",
+            "release": instance,
+            "title": "Edit release" if is_edit else "Release equipment",
             "is_edit": is_edit,
         },
     )
+
+
+@login_required
+@permission_required("inventory.change_equipmentrelease", raise_exception=True)
+def release_return(request, pk):
+    """Record return: the unit comes back In Stock (default) or For Checking."""
+    release = get_object_or_404(EquipmentRelease.objects.select_related("unit__product"), pk=pk)
+    if release.unit_id and not request.user.has_perm("inventory.change_stockunit"):
+        raise PermissionDenied
+    form = ReleaseReturnForm(request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        record_return(
+            release, user=request.user, return_to=form.cleaned_data["return_to"],
+            returned_on=form.cleaned_data["returned_on"], note=form.cleaned_data["note"],
+        )
+        if release.unit_id:
+            release.unit.refresh_from_db()
+            messages.success(request, f"Return recorded. Unit {unit_label(release.unit)} is now {release.unit.get_status_display()}.")
+        else:
+            messages.success(request, "Return recorded.")
+        return redirect("inventory:release_list")
+    return render(request, "inventory/release_return.html", {"form": form, "release": release})
+
+
+@login_required
+def unit_search(request):
+    """In Stock units of one product, for the release form's unit picker (JSON)."""
+    product_id = request.GET.get("product", "")
+    query = request.GET.get("q", "").strip()
+    units = StockUnit.objects.none()
+    if product_id.isdigit():
+        units = StockUnit.objects.filter(product_id=int(product_id), status=StockUnit.Status.IN_STOCK)
+        if query:
+            units = units.filter(
+                Q(serial_number__icontains=query) | Q(mac_address__icontains=query) | Q(gpon__icontains=query)
+            )
+    results = [
+        {"value": unit_label(u), "serial": u.serial_number or "", "mac": u.mac_address or "", "gpon": u.gpon}
+        for u in units.order_by("date_received", "pk")[:15]
+    ]
+    return JsonResponse({"results": results})
 
 
 @login_required

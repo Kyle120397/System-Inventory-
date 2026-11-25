@@ -11,8 +11,9 @@ from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
 
-from .forms import CollectionRecordForm, ProductForm
+from .forms import CollectionRecordForm, EquipmentReleaseForm, ProductForm
 from .models import CollectionRecord, EquipmentRelease, Product, StockUnit
+from .releases import UnitUnavailable, save_release
 from .units import normalize_mac, parse_unit_lines
 
 
@@ -58,13 +59,15 @@ class InventoryWorkflowTests(TestCase):
         response = self.client.get(reverse("inventory:dashboard"))
         self.assertEqual(response.status_code, 200)
 
-    def test_release_is_independent_and_can_start_without_status(self):
+    def test_count_pending_product_uses_typed_serial_and_can_start_without_status(self):
+        # Products waiting for their physical count keep the typed flow and typed quantity.
+        Product.objects.filter(pk=self.product.pk).update(tracks_units=False)
         response = self.client.post(
             reverse("inventory:release_create"),
             {
                 "release_date": timezone.localdate().isoformat(),
                 "activity": EquipmentRelease.Activity.INSTALLATION,
-                "equipment": "MERCUSYS MR30G",
+                "product": self.product.pk,
                 "gpon": "GPON001",
                 "serial_number": "UNIT001",
                 "mac_address": "08-8a-f1-ba-87-88",
@@ -82,7 +85,8 @@ class InventoryWorkflowTests(TestCase):
         self.assertEqual(release.equipment, "MERCUSYS MR30G")
         self.assertEqual(release.status, "")
         self.assertIsNone(release.legacy_product)
-        self.assertEqual(release.mac_address, "08-8A-F1-BA-87-88")
+        self.assertIsNone(release.unit)
+        self.assertEqual(release.mac_address, "08:8A:F1:BA:87:88")
 
     def test_release_can_be_updated_after_viber_confirmation(self):
         release = EquipmentRelease.objects.create(
@@ -666,6 +670,211 @@ class AddProductWithUnitsTests(TestCase):
         self.assertEqual(Product.objects.get().units.count(), 0)
 
 
+class ReleaseUnitTests(TestCase):
+    """Releasing, returning and taking back units through the release form."""
+
+    def setUp(self):
+        self.user = _inventory_user("releaser")
+        self.client.force_login(self.user)
+        self.vsol = Product.objects.create(name="GPON Vsol WiFi 6", category="modem")
+        self.u1 = StockUnit.objects.create(product=self.vsol, serial_number="VS-001", mac_address="4C:D7:C8:00:00:01", gpon="GPON0001")
+        self.u2 = StockUnit.objects.create(product=self.vsol, serial_number="VS-002", mac_address="4C:D7:C8:00:00:02")
+        self.vsol.refresh_quantity()
+        self.url = reverse("inventory:release_create")
+
+    def data(self, **overrides):
+        values = {
+            "release_date": "2026-11-25", "activity": "installation", "product": self.vsol.pk,
+            "unit_lookup": "VS-001", "remarks": "Unit 3B, Tower A", "status": "",
+            "technical_in_charge": "Tech A", "endorsed_to": "",
+            "pulled_serial": "", "pulled_mac": "", "pulled_product": "", "pulled_new_product": "",
+            "pulled_new_category": "modem",
+        }
+        values.update(overrides)
+        return values
+
+    def refresh(self, *objects):
+        for obj in objects:
+            obj.refresh_from_db()
+
+    def test_release_marks_unit_released_and_copies_its_details(self):
+        response = self.client.post(self.url, self.data(), follow=True)
+        self.assertContains(response, "Unit VS-001 is now RELEASED")
+        release = EquipmentRelease.objects.get()
+        self.refresh(self.u1, self.vsol)
+        self.assertEqual(release.unit, self.u1)
+        self.assertEqual((release.equipment, release.serial_number, release.mac_address, release.gpon),
+                         ("GPON Vsol WiFi 6", "VS-001", "4C:D7:C8:00:00:01", "GPON0001"))
+        self.assertEqual(self.u1.status, StockUnit.Status.RELEASED)
+        self.assertEqual(self.vsol.quantity, 1)
+
+    def test_unit_can_be_found_by_mac_in_any_format(self):
+        self.client.post(self.url, self.data(unit_lookup="4cd7c8000002"))
+        self.assertEqual(EquipmentRelease.objects.get().unit, self.u2)
+
+    def test_unit_must_be_in_stock_and_of_the_chosen_product(self):
+        self.u1.status = StockUnit.Status.RELEASED
+        self.u1.save()
+        response = self.client.post(self.url, self.data())
+        self.assertIn("is RELEASED, not in stock", str(response.context["form"].errors["unit_lookup"]))
+        other = Product.objects.create(name="MERCUSYS MR30G", category="modem")
+        StockUnit.objects.create(product=other, serial_number="MR-9", mac_address="AA:BB:CC:00:00:99")
+        response = self.client.post(self.url, self.data(unit_lookup="MR-9"))
+        self.assertIn("No GPON Vsol WiFi 6 unit", str(response.context["form"].errors["unit_lookup"]))
+        response = self.client.post(self.url, self.data(unit_lookup=""))
+        self.assertIn("Pick the unit that goes out", str(response.context["form"].errors["unit_lookup"]))
+        self.assertFalse(EquipmentRelease.objects.exists())
+
+    def test_items_without_serials_take_the_oldest_unit_in_stock(self):
+        cable = Product.objects.create(name="LAN cable 5m", category="other")
+        first = StockUnit.objects.create(product=cable, date_received=date(2026, 11, 1))
+        StockUnit.objects.create(product=cable, date_received=date(2026, 11, 20))
+        self.client.post(self.url, self.data(product=cable.pk, unit_lookup="", activity="extra_router"))
+        self.assertEqual(EquipmentRelease.objects.get().unit, first)
+        empty = Product.objects.create(name="USB keyboard", category="keyboard")
+        response = self.client.post(self.url, self.data(product=empty.pk, unit_lookup=""))
+        self.assertIn("No USB keyboard units are in stock", str(response.context["form"].errors["product"]))
+
+    def test_changing_the_unit_puts_the_previous_one_back(self):
+        self.client.post(self.url, self.data())
+        release = EquipmentRelease.objects.get()
+        self.client.post(reverse("inventory:release_update", args=[release.pk]), self.data(unit_lookup="VS-002"))
+        self.refresh(self.u1, self.u2, release, self.vsol)
+        self.assertEqual(release.unit, self.u2)
+        self.assertEqual(self.u1.status, StockUnit.Status.IN_STOCK)
+        self.assertEqual(self.u2.status, StockUnit.Status.RELEASED)
+        self.assertEqual(self.vsol.quantity, 1)
+
+    def test_editing_status_keeps_the_same_unit(self):
+        self.client.post(self.url, self.data())
+        release = EquipmentRelease.objects.get()
+        edit = self.client.get(reverse("inventory:release_update", args=[release.pk]))
+        self.assertEqual(edit.context["form"].initial["unit_lookup"], "VS-001")
+        self.client.post(reverse("inventory:release_update", args=[release.pk]), self.data(status="installed"))
+        self.refresh(self.u1, release)
+        self.assertEqual(release.status, "installed")
+        self.assertEqual(self.u1.status, StockUnit.Status.RELEASED)
+
+    def test_status_returned_brings_the_unit_back_in_stock(self):
+        self.client.post(self.url, self.data())
+        release = EquipmentRelease.objects.get()
+        self.client.post(reverse("inventory:release_update", args=[release.pk]), self.data(status="returned"))
+        self.refresh(self.u1, release, self.vsol)
+        self.assertEqual(self.u1.status, StockUnit.Status.IN_STOCK)
+        self.assertEqual(release.returned_on, timezone.localdate())
+        self.assertEqual(self.vsol.quantity, 2)
+
+    def test_record_return_for_checking_with_note(self):
+        self.client.post(self.url, self.data())
+        release = EquipmentRelease.objects.get()
+        url = reverse("inventory:release_return", args=[release.pk])
+        self.assertContains(self.client.get(url), "Record return")
+        response = self.client.post(url, {"return_to": "for_checking", "returned_on": "2026-11-26", "note": "Box opened"}, follow=True)
+        self.assertContains(response, "Unit VS-001 is now FOR CHECKING")
+        self.refresh(self.u1, release, self.vsol)
+        self.assertEqual(release.status, "returned")
+        self.assertEqual(release.returned_on, date(2026, 11, 26))
+        self.assertEqual(self.u1.status, StockUnit.Status.FOR_CHECKING)
+        self.assertIn("Returned: Box opened", self.u1.remarks)
+        self.assertEqual(self.vsol.quantity, 1)
+
+    def test_record_return_without_unit_only_changes_the_release(self):
+        release = _release(serial_number="TYPED-1")
+        self.client.post(reverse("inventory:release_return", args=[release.pk]),
+                         {"return_to": "in_stock", "returned_on": "2026-11-26", "note": ""})
+        release.refresh_from_db()
+        self.assertEqual(release.status, "returned")
+
+    def test_record_return_needs_change_permissions(self):
+        self.client.post(self.url, self.data())
+        release = EquipmentRelease.objects.get()
+        self.client.force_login(_inventory_user("return-viewer", ReadGateTests.VIEW_PERMS))
+        url = reverse("inventory:release_return", args=[release.pk])
+        self.assertEqual(self.client.post(url, {"return_to": "in_stock", "returned_on": "2026-11-26"}).status_code, 403)
+        self.client.force_login(_inventory_user(
+            "release-only", ReadGateTests.VIEW_PERMS + ["change_equipmentrelease"]))
+        self.assertEqual(self.client.post(url, {"return_to": "in_stock", "returned_on": "2026-11-26"}).status_code, 403)
+
+    def test_pull_out_marks_a_known_unit_pulled_out(self):
+        self.client.post(self.url, self.data())
+        response = self.client.post(self.url, self.data(
+            activity="pull_out", product="", unit_lookup="", pulled_serial="vs-001", remarks="Disconnection"), follow=True)
+        self.assertContains(response, "Customer unit VS-001 recorded as Pulled Out")
+        pull_out = EquipmentRelease.objects.get(activity="pull_out")
+        self.refresh(self.u1)
+        self.assertEqual(pull_out.pulled_unit, self.u1)
+        self.assertEqual(pull_out.equipment, "GPON Vsol WiFi 6")
+        self.assertEqual(self.u1.status, StockUnit.Status.PULLED_OUT)
+        self.assertIn("Pulled out", self.u1.remarks)
+
+    def test_change_modem_releases_new_unit_and_registers_unknown_old_unit(self):
+        self.client.post(self.url, self.data(
+            activity="troubleshoot_change_modem", pulled_serial="OLD-123", pulled_mac="00-11-22-33-44-55",
+            pulled_new_product="Old modems (pulled out)"))
+        release = EquipmentRelease.objects.get()
+        old_product = Product.objects.get(name="Old modems (pulled out)")
+        old_unit = release.pulled_unit
+        self.assertEqual(old_unit.product, old_product)
+        self.assertEqual((old_unit.serial_number, old_unit.mac_address, old_unit.status),
+                         ("OLD-123", "00:11:22:33:44:55", StockUnit.Status.PULLED_OUT))
+        self.assertEqual(release.unit, self.u1)
+        self.assertTrue(old_product.tracks_units)
+        self.assertEqual(old_product.quantity, 0)
+
+    def test_unknown_customer_unit_needs_a_product(self):
+        response = self.client.post(self.url, self.data(activity="replacement", pulled_serial="OLD-9"))
+        self.assertIn("choose its product", str(response.context["form"].errors["pulled_product"]))
+        response = self.client.post(self.url, self.data(activity="replacement", pulled_product=self.vsol.pk))
+        self.assertIn("Enter the serial or MAC", str(response.context["form"].errors["pulled_serial"]))
+        response = self.client.post(self.url, self.data(activity="pull_out", product="", unit_lookup=""))
+        self.assertIn("Enter the unit taken from the customer", str(response.context["form"].errors["pulled_serial"]))
+        response = self.client.post(self.url, self.data(pulled_serial="VS-001"))
+        self.assertIn("cannot be the unit that goes out", str(response.context["form"].errors["pulled_serial"]))
+        self.assertFalse(EquipmentRelease.objects.exists())
+
+    def test_unit_released_by_someone_else_meanwhile_is_refused(self):
+        form = EquipmentReleaseForm(data=self.data())
+        self.assertTrue(form.is_valid(), form.errors)
+        StockUnit.objects.filter(pk=self.u1.pk).update(status=StockUnit.Status.RELEASED)
+        with self.assertRaises(UnitUnavailable):
+            save_release(form, self.user)
+        self.assertFalse(EquipmentRelease.objects.exists())
+
+    def test_count_pending_product_links_a_typed_serial_that_matches_a_unit(self):
+        legacy = Product.objects.create(name="Old stock", category="modem", quantity=20, tracks_units=False)
+        unit = StockUnit.objects.create(product=legacy, serial_number="OLD-1", mac_address="AA:AA:AA:00:00:01")
+        self.client.post(self.url, self.data(product=legacy.pk, unit_lookup="", serial_number="old-1", mac_address=""))
+        release = EquipmentRelease.objects.get()
+        unit.refresh_from_db()
+        legacy.refresh_from_db()
+        self.assertEqual(release.unit, unit)
+        self.assertEqual(unit.status, StockUnit.Status.RELEASED)
+        self.assertEqual(legacy.quantity, 20)
+
+    def test_unit_search_returns_in_stock_units_of_the_product(self):
+        self.u2.status = StockUnit.Status.RELEASED
+        self.u2.save()
+        url = reverse("inventory:unit_search")
+        data = self.client.get(url, {"product": self.vsol.pk, "q": "VS"}).json()
+        self.assertEqual([r["value"] for r in data["results"]], ["VS-001"])
+        self.assertEqual(self.client.get(url, {"product": self.vsol.pk, "q": "c8:00:00:01"}).json()["results"][0]["gpon"], "GPON0001")
+        self.assertEqual(self.client.get(url, {"product": "x"}).json()["results"], [])
+
+    def test_unit_history_and_release_list(self):
+        self.client.post(self.url, self.data())
+        release = EquipmentRelease.objects.get()
+        self.client.post(reverse("inventory:release_return", args=[release.pk]),
+                         {"return_to": "in_stock", "returned_on": "2026-11-26"})
+        history = self.client.get(reverse("inventory:unit_detail", args=[self.u1.pk]))
+        titles = [event["title"] for event in history.context["events"]]
+        self.assertEqual(titles, ["Returned to the stockroom", "Released · INSTALLATION", "Received into stock"])
+        self.client.post(self.url, self.data(unit_lookup="VS-002", activity="troubleshoot_change_modem",
+                                             pulled_serial="OLD-7", pulled_product=self.vsol.pk))
+        listing = self.client.get(reverse("inventory:release_list"))
+        self.assertContains(listing, "Took back:")
+        self.assertContains(listing, reverse("inventory:release_return", args=[EquipmentRelease.objects.latest("pk").pk]))
+
+
 class LinkOldReleasesMigrationTests(TestCase):
     def test_links_by_serial_or_mac_without_changing_unit_status(self):
         product = Product.objects.create(name="MERCUSYS MR30G", category="modem")
@@ -812,4 +1021,4 @@ class PlaceholderTextTests(TestCase):
         form = self.client.get(reverse("inventory:release_create")).content.decode()
         self.assertIn("returns the dispatched equipment", dashboard)
         self.assertNotIn("Workflow:</strong> Notes.", form)
-        self.assertIn("Leave Status blank until", form)
+        self.assertIn("Leave Status empty until", form)
