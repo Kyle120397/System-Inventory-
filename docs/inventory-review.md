@@ -235,8 +235,8 @@ Migrations are additive or data-only, and none drops records.
 | 1 | A1, A2, A3, A4, A5, A7, A11, B1, B2, B5, plus optional price and F18 | Done, 25 Nov 2026. Migrations `0007`–`0009`. See `changelog.md`. |
 | E1 | Untrack the workbooks and lock file, plus `.gitignore` rules | Done, 25 Nov 2026 (commit `975895e`). E2, the history purge, was declined: the repo is private and the portal is internal. |
 | Units 1 | Stock units, product page, bulk add (section 9) | Done, 25 Nov 2026. Migrations `0010`–`0011`. Replaces C1 and is the base for C6. |
-| Units 2 | Releases pick a unit, status sync, Record return, pull-outs | Next |
-| – | Dashboard redesign | Mock-up shared for discussion. To follow units step 2. |
+| Units 2 | Releases pick a unit, status sync, Record return, pull-outs, unit history | Done, 25 Nov 2026. Migrations `0012`–`0013`. Team decisions: typed serial allowed until the count is finished; returns default to In Stock; unknown pulled-out units may create a new product. |
+| UI | Dashboard from the mock-up, Trace a unit, shared `inv-*` page styles | Done, 25 Nov 2026. In review with the team. |
 
 Unrelated pre-existing test failures (also on `main`):
 - `core.test_access` loses its database connection in the protected-media test, and 24 later tests in that class then error.
@@ -266,7 +266,16 @@ Team decisions (25 Nov 2026):
 | Code | `inventory/units.py` (MAC normalisation, line parser, saving), `StockUnitForm` and `StockUnitBulkForm` in `forms.py`, `inventory/static/inventory/js/unit_bulk.js` (live unit counter only). |
 | Access | `stockunit` joined the inventory read and write sets in `core/modules.py`. Migration `0011` gives every group and user the stock-unit permission matching each product permission they hold, so nobody loses access. |
 
-### 9.2 Next steps
+### 9.2 Releases with units (step 2, built)
 
-1. **Releases use units:** the release form picks an IN STOCK unit by serial or MAC and fills in serial, MAC and GPON. Saving marks the unit RELEASED, with a row lock so a unit can't be released twice. "Record return" puts the unit back IN STOCK or FOR CHECKING. A pull-out records the customer's old unit as **PULLED OUT**. Old releases keep their text.
-2. **Dashboard** along the lines of the mock-up: needs-attention cards, unit trace search, stock by product.
+Stock rules live in `inventory/releases.py`:
+
+- **Release:** the form picks an IN STOCK unit of the chosen product (serial, MAC in any format, or `#id`). Saving locks the row and marks it RELEASED, and serial, MAC and GPON are copied into the release. Items without serials take the oldest unit in stock.
+- **Count pending** products keep the typed serial/MAC. A typed value that matches an in-stock unit of that product links and releases it.
+- **Change of unit** on an edit puts the previous unit back IN STOCK.
+- **Return:** status Returned, or Record return, sets the unit IN STOCK (default) or FOR CHECKING and stores `returned_on`.
+- **Taken back:** the customer's unit is marked PULLED OUT. An unknown unit is created under the chosen or a new product.
+- The unit page shows the history built from releases, returns and pull-outs.
+- Release CSV, the printable report and old releases are unchanged.
+
+Possible follow-ups: dashboard tweaks after team review; per-product reorder level (B4); the Returns list in the mock-up's sidebar.

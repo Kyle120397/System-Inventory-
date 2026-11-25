@@ -1,5 +1,26 @@
 # Changelog
 
+## Technical Inventory: releases use units, new dashboard — 25 November 2026
+
+- **Release equipment:** choose the equipment, then the exact unit by serial or MAC
+  (typed, scanned, or picked from the list of In Stock units). The unit becomes Released
+  and its serial, MAC and GPON fill in. Two people cannot release the same unit.
+  Equipment still waiting for its physical count keeps the typed Serial/MAC.
+- **Returns:** "Return" on a release (or setting status Returned) brings the unit back
+  In Stock, or For Checking if chosen. A note can be added to the unit.
+- **Unit taken from the customer** (change modem, replacement, pull-out): recorded as
+  Pulled Out. A unit the system has never seen is created under an existing product or
+  a new one (e.g. "Old modems (pulled out)").
+- **Unit page:** details, notes and history (received, released, returned, taken back).
+- **Dashboard** rebuilt from the mock-up: needs-attention cards, month activity,
+  F.E. collections with remitted share, stock by product, recent releases, and
+  **Trace a unit** (serial, MAC or GPON across all units and releases).
+- All inventory pages use one style set built on the portal theme colours (Light,
+  Dark, Notepad). The printable monthly report keeps its workbook layout.
+- Deploy: `migrate` (inventory `0012`–`0013`: release links; old releases are linked
+  to units by matching serial/MAC, unit statuses unchanged), `collectstatic --noinput`,
+  restart. No permission changes.
+
 ## Technical Inventory stock units — 25 November 2026
 
 - A stockroom row (product, e.g. MERCUSYS MR30G) now opens a page listing its **units**:
