@@ -14,8 +14,8 @@
   Return); the summary cards filter the list; activities in normal case; team shown as
   "Endorsed to"; filters apply as soon as a dropdown changes.
 - **Release form:** wider, fewer descriptions; the GPON field is gone for new releases
-  (the PON S/N is the unit's own code); the unit taken from the customer needs one code
-  and its product; names typed before are suggested for Technical in charge and Endorsed to.
+  (the PON S/N is the unit's own code); the "Pull out modem" section (was "Unit taken from the customer")
+  needs one code and its product; names typed before are suggested for Technical in charge and Endorsed to.
 - Deploy: `migrate` (inventory `0014`), `collectstatic --noinput`, restart the service.
 
 ## Technical Inventory: releases use units, new dashboard — 25 November 2026

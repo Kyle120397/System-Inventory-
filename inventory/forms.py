@@ -386,11 +386,11 @@ class EquipmentReleaseForm(forms.ModelForm):
                 except ValueError:
                     self.add_error("pulled_serial", f"{p_product.name} units are identified by MAC. {MAC_HELP}")
         elif p_product is not None or p_new:
-            self.add_error("pulled_serial", "Enter the S/N, PON S/N or MAC of the unit taken from the customer.")
+            self.add_error("pulled_serial", "Enter the S/N, PON S/N or MAC of the pull out modem.")
 
         has_pulled = existing is not None or bool(p_serial)
         if pull_out and not has_pulled and product is None:
-            self.add_error("pulled_serial", "Enter the unit taken from the customer.")
+            self.add_error("pulled_serial", "Enter the pull out modem.")
         if product is None and not pull_out and not (self.instance.pk and self.instance.equipment):
             self.add_error("product", "Choose the equipment.")
 

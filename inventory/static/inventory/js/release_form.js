@@ -30,7 +30,7 @@
         if (results) { results.hidden = true; }
     }
 
-    // Highlight the "taken from the customer" section for activities that take a unit back.
+    // Highlight the "Pull out modem" section for activities that take a unit back.
     function updatePulled() {
         if (pulled && activity) {
             pulled.classList.toggle("is-expected", TAKE_BACK.indexOf(activity.value) !== -1);

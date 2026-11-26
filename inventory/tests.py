@@ -877,7 +877,7 @@ class ReleaseUnitTests(TestCase):
         response = self.client.post(self.url, self.data(activity="replacement", pulled_product=self.vsol.pk))
         self.assertIn("Enter the S/N, PON S/N or MAC", str(response.context["form"].errors["pulled_serial"]))
         response = self.client.post(self.url, self.data(activity="pull_out", product="", unit_lookup=""))
-        self.assertIn("Enter the unit taken from the customer", str(response.context["form"].errors["pulled_serial"]))
+        self.assertIn("Enter the pull out modem", str(response.context["form"].errors["pulled_serial"]))
         response = self.client.post(self.url, self.data(pulled_serial="VS-001"))
         self.assertIn("cannot be the unit that goes out", str(response.context["form"].errors["pulled_serial"]))
         self.assertFalse(EquipmentRelease.objects.exists())
