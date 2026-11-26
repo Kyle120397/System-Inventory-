@@ -1,5 +1,23 @@
 # Changelog
 
+## Technical Inventory: one identifier per unit, faster releases — 26 November 2026
+
+- **Identified by:** each product says which code tells its units apart: S/N, PON S/N
+  or MAC address. Mercusys products were set to MAC and VSOL to PON S/N automatically
+  (migration `0014`); change any product on its Edit product page.
+- **Adding units:** one code per line, saved as typed (PON S/N in capitals, MACs tidied
+  to `AA:BB:CC:DD:EE:FF` and checked). Duplicates are refused with the line number.
+  The product page lists units by that code only; the unit page and edit form follow it.
+- **Add product:** no item code, wider two-column form, fewer descriptions. Stockroom
+  wording: "Stocked units", "Out" (released units).
+- **Release list:** set the status straight from the list (Returned still goes through
+  Return); the summary cards filter the list; activities in normal case; team shown as
+  "Endorsed to"; filters apply as soon as a dropdown changes.
+- **Release form:** wider, fewer descriptions; the GPON field is gone for new releases
+  (the PON S/N is the unit's own code); the unit taken from the customer needs one code
+  and its product; names typed before are suggested for Technical in charge and Endorsed to.
+- Deploy: `migrate` (inventory `0014`), `collectstatic --noinput`, restart the service.
+
 ## Technical Inventory: releases use units, new dashboard — 25 November 2026
 
 - **Release equipment:** choose the equipment, then the exact unit by serial or MAC

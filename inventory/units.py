@@ -30,29 +30,46 @@ def normalize_mac(raw):
     return ":".join(digits[i:i + 2] for i in range(0, 12, 2))
 
 
-_HEADER_IDENTIFIER = {"identifier", "serial / pon / mac", "mac", "mac address", "pon", "pon serial"}
+MAC_FORMATS = "Use 12 letters/digits, e.g. 08:8A:F1:BA:96:13 or 088AF1BA9613."
+
+_HEADER_IDENTIFIER = {"identifier", "serial / pon / mac", "mac", "mac address", "pon", "pon serial",
+                      "pon s/n", "s/n", "sn"}
 
 
-def normalize_identifier(raw):
-    """One unit identifier as stored: trimmed; a plain MAC becomes ``AA:BB:CC:DD:EE:FF``.
+def normalize_identifier(raw, kind="serial"):
+    """One unit identifier as stored, for a product identified by ``kind``.
 
-    Anything else (a serial, a PON serial, a longer code such as
-    ``22:0A:36:01:48:29:1``) is kept exactly as typed.
+    - ``mac``: must be a MAC address; saved as ``AA:BB:CC:DD:EE:FF`` (ValueError if not).
+    - ``pon``: PON S/N such as ``GPON003AFADD``; saved in capitals.
+    - ``serial``: kept exactly as typed.
+    Returns None for an empty value.
     """
     value = (raw or "").strip()
     if not value:
         return None
-    try:
-        return normalize_mac(value)
-    except ValueError:
-        return value
+    if kind == "mac":
+        mac = normalize_mac(value)
+        if not mac:
+            raise ValueError(value)
+        return mac
+    if kind == "pon":
+        return value.upper()
+    return value
+
+
+def identifier_fields(product, identifier):
+    """Model fields for a new unit of ``product`` with this identifier."""
+    if product.identifies_by_mac:
+        return {"serial_number": None, "mac_address": identifier}
+    return {"serial_number": identifier, "mac_address": None}
 
 
 def parse_unit_lines(text, product):
-    """Parse one identifier per line (serial, PON serial or MAC) for ``product``.
+    """Parse one identifier per line for ``product`` (its S/N, PON S/N or MAC).
 
     Returns ``(rows, errors)``. Each row is a dict with ``line``, ``serial_number``,
-    ``mac_address`` and ``gpon``; the identifier goes in ``serial_number``.
+    ``mac_address`` and ``gpon``; the identifier goes in ``mac_address`` for MAC
+    products and in ``serial_number`` otherwise.
     ``errors`` lists every problem with its line number, so the whole box can be
     fixed in one pass. Callers save nothing when there are errors. A header row
     copied from Excel is skipped.
@@ -71,30 +88,46 @@ def parse_unit_lines(text, product):
             continue
         first = False
         if _CELL_SEPARATORS.search(value):
-            errors.append(f"Line {number}: enter one identifier per line (serial, PON serial or MAC).")
+            errors.append(f"Line {number}: enter one {product.identifier_label} per line.")
             continue
-        identifier = normalize_identifier(value)
+        try:
+            identifier = normalize_identifier(value, product.identifier_kind)
+        except ValueError:
+            errors.append(f"Line {number}: {value} is not a MAC address. {MAC_FORMATS}")
+            continue
         key = identifier.upper()
         if key in seen:
             errors.append(f"Line {number}: {identifier} repeats line {seen[key]}.")
             continue
         seen[key] = number
-        rows.append({"line": number, "serial_number": identifier, "mac_address": None, "gpon": ""})
+        rows.append({"line": number, **identifier_fields(product, identifier), "gpon": ""})
 
     if len(rows) > MAX_BULK_UNITS:
         errors.append(f"Add at most {MAX_BULK_UNITS} units at a time ({len(rows)} entered).")
 
-    # Identifiers already recorded on any unit, as its serial (any case) or its MAC.
+    # Identifiers already recorded on any unit, as its serial (any case) or its MAC
+    # (a MAC typed in any format still matches).
     if seen:
+        as_mac = {}
+        for key, number in seen.items():
+            try:
+                mac = normalize_mac(key)
+            except ValueError:
+                mac = None
+            if mac:
+                as_mac[mac] = number
         taken = (
             StockUnit.objects.annotate(serial_upper=Upper("serial_number"))
-            .filter(Q(serial_upper__in=list(seen)) | Q(mac_address__in=list(seen)))
+            .filter(Q(serial_upper__in=list(seen)) | Q(mac_address__in=list(seen) + list(as_mac)))
             .select_related("product")
         )
         for unit in taken:
+            lines = set()
             for value in {unit.serial_number, unit.mac_address} - {None, ""}:
-                if value.upper() in seen:
-                    errors.append(f"Line {seen[value.upper()]}: {value} is already recorded on {unit.product.name}.")
+                number = seen.get(value.upper()) or as_mac.get(value)
+                if number and number not in lines:
+                    lines.add(number)
+                    errors.append(f"Line {number}: {value} is already recorded on {unit.product.name}.")
 
     errors.sort(key=lambda message: int(message.split(":")[0].split()[1]) if message.startswith("Line ") else 0)
     return rows, errors

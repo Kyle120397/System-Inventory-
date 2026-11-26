@@ -23,7 +23,7 @@
                 <tbody>
                 {% for unit in units %}
                     <tr>
-                        <td><a href="{% url 'inventory:unit_detail' unit.pk %}" class="inv-mono inv-link-strong">{{ unit.serial_number|default:"(no serial)" }}</a></td>
+                        <td><a href="{% url 'inventory:unit_detail' unit.pk %}" class="inv-mono inv-link-strong">{{ unit.identifier|default:"(none)" }}</a></td>
                         <td class="inv-mono">{{ unit.mac_address|default:"—" }}</td>
                         <td class="inv-mono">{{ unit.gpon|default:"—" }}</td>
                         <td><a href="{% url 'inventory:product_detail' unit.product_id %}">{{ unit.product.name }}</a></td>

@@ -22,6 +22,7 @@ urlpatterns = [
     path("releases/add/", views.release_create, name="release_create"),
     path("releases/<int:pk>/edit/", views.release_update, name="release_update"),
     path("releases/<int:pk>/return/", views.release_return, name="release_return"),
+    path("releases/<int:pk>/status/", views.release_set_status, name="release_set_status"),
     path("stockroom/units/search/", views.unit_search, name="unit_search"),
 
     path("collections/", views.collection_list, name="collection_list"),

@@ -68,9 +68,7 @@ class InventoryWorkflowTests(TestCase):
                 "release_date": timezone.localdate().isoformat(),
                 "activity": EquipmentRelease.Activity.INSTALLATION,
                 "product": self.product.pk,
-                "gpon": "GPON001",
-                "serial_number": "UNIT001",
-                "mac_address": "08-8a-f1-ba-87-88",
+                "serial_number": "08-8a-f1-ba-87-88",
                 "remarks": "2F-17 Wharton",
                 "status": "",
                 "technical_in_charge": "Field Engineer",
@@ -470,7 +468,7 @@ class ProductDetailTests(TestCase):
         form = self.client.get(reverse("inventory:unit_update", args=[bare.pk])).context["form"]
         self.assertNotIn("mac_address", form.fields)
         self.assertNotIn("gpon", form.fields)
-        self.assertEqual(form.fields["serial_number"].label, "Identifier")
+        self.assertEqual(form.fields["serial_number"].label, "S/N")
 
     def test_serial_and_mac_duplicates_are_rejected(self):
         url = reverse("inventory:unit_update", args=[self.in_stock.pk])
@@ -533,7 +531,7 @@ class ParseUnitLinesTests(TestCase):
         self.assertEqual(errors, [])
         self.assertEqual(
             [r["serial_number"] for r in rows],
-            ["22:0A:36:01:48:29:1", "22:0A:36:03:91:74:5", "ZTEGC8F21A07", "AA:BB:CC:DD:EE:01"],
+            ["22:0A:36:01:48:29:1", "22:0A:36:03:91:74:5", "ZTEGC8F21A07", "aa-bb-cc-dd-ee-01"],
         )
         self.assertTrue(all(r["mac_address"] is None and r["gpon"] == "" for r in rows))
 
@@ -551,13 +549,60 @@ class ParseUnitLinesTests(TestCase):
         joined = "\n".join(errors)
         for expected in (
             "Line 2: sn-1 repeats line 1",
-            "Line 3: enter one identifier per line",
+            "Line 3: enter one S/N per line",
             "Line 4: TAKEN-1 is already recorded on USB keyboard",
             "Line 5: AA:BB:CC:DD:EE:99 is already recorded on USB keyboard",
         ):
             self.assertIn(expected, joined)
         self.assertNotIn("Line 1:", joined)
         self.assertNotIn("Line 6", joined)
+
+
+class IdentifierKindTests(TestCase):
+    """Mercusys units are known by MAC, VSOL by PON S/N, other products by S/N."""
+
+    def setUp(self):
+        self.mercusys = Product.objects.create(name="Mercusys MR30G", category="modem", identifier_kind="mac")
+        self.vsol = Product.objects.create(name="VSOL V2802GWT", category="modem", identifier_kind="pon")
+
+    def test_mac_products_store_and_check_macs(self):
+        rows, errors = parse_unit_lines("08-8a-f1-ba-96-13\n088af1ba9614\nNOT-A-MAC", self.mercusys)
+        self.assertEqual([(r["serial_number"], r["mac_address"]) for r in rows],
+                         [(None, "08:8A:F1:BA:96:13"), (None, "08:8A:F1:BA:96:14")])
+        self.assertEqual(len(errors), 1)
+        self.assertIn("Line 3: NOT-A-MAC is not a MAC address", errors[0])
+
+    def test_pon_products_store_pon_serials_in_capitals(self):
+        rows, errors = parse_unit_lines("gpon003afadd\nGPON003AFADE", self.vsol)
+        self.assertEqual(errors, [])
+        self.assertEqual([r["serial_number"] for r in rows], ["GPON003AFADD", "GPON003AFADE"])
+
+    def test_unit_identifier_and_pages_follow_the_product(self):
+        user = _inventory_user("kinds")
+        self.client.force_login(user)
+        mac_unit = StockUnit.objects.create(product=self.mercusys, serial_number="OLD-SN-1", mac_address="08:8A:F1:BA:96:13")
+        pon_unit = StockUnit.objects.create(product=self.vsol, serial_number="GPON003AFADD")
+        self.assertEqual(mac_unit.identifier, "08:8A:F1:BA:96:13")
+        self.assertEqual(pon_unit.identifier, "GPON003AFADD")
+        page = self.client.get(reverse("inventory:product_detail", args=[self.mercusys.pk]))
+        self.assertContains(page, "<th scope=\"col\">MAC address</th>", html=False)
+        self.assertContains(page, "08:8A:F1:BA:96:13")
+        form = self.client.get(reverse("inventory:unit_update", args=[mac_unit.pk])).context["form"]
+        self.assertEqual(form.main_field, "mac_address")
+        self.assertEqual(form.fields["mac_address"].label, "MAC address")
+        self.assertIn("serial_number", form.fields)  # older record keeps its S/N visible
+        bulk = self.client.get(reverse("inventory:unit_bulk_add", args=[self.vsol.pk]))
+        self.assertContains(bulk, "PON S/N, one per line")
+
+    def test_migration_sets_known_brands(self):
+        migration = importlib.import_module("inventory.migrations.0014_product_identifier_kind")
+        Product.objects.filter(pk__in=[self.mercusys.pk, self.vsol.pk]).update(identifier_kind="serial")
+        other = Product.objects.create(name="TP-Link switch", category="switch")
+        migration.set_known_brands(django_apps, None)
+        kinds = dict(Product.objects.values_list("name", "identifier_kind"))
+        self.assertEqual(kinds["Mercusys MR30G"], "mac")
+        self.assertEqual(kinds["VSOL V2802GWT"], "pon")
+        self.assertEqual(kinds[other.name], "serial")
 
 
 class BulkAddUnitsTests(TestCase):
@@ -586,7 +631,7 @@ class BulkAddUnitsTests(TestCase):
         text = self.box(9) + "\nVS-BAD, AA:BB:CC:DD:EE:FF"
         response = self.client.post(self.url, {"lines": text, "date_received": "2026-11-24"})
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, "Line 10: enter one identifier per line")
+        self.assertContains(response, "Line 10: enter one S/N per line")
         self.assertFalse(StockUnit.objects.exists())
 
     def test_empty_date_received_means_today(self):
@@ -656,7 +701,7 @@ class AddProductWithUnitsTests(TestCase):
         self.client.post(self.url, self.data(name="USB keyboard", category="keyboard", **{"units-count": "3"}))
         self.assertEqual(Product.objects.get(name="USB keyboard").units.count(), 3)
         response = self.client.post(self.url, self.data(name="Router X", **{"units-count": "3"}))
-        self.assertContains(response, "need an identifier for every unit")
+        self.assertContains(response, "needs its S/N")
         self.assertFalse(Product.objects.filter(name="Router X").exists())
 
     def test_product_without_units_is_still_allowed(self):
@@ -814,14 +859,14 @@ class ReleaseUnitTests(TestCase):
 
     def test_change_modem_releases_new_unit_and_registers_unknown_old_unit(self):
         self.client.post(self.url, self.data(
-            activity="troubleshoot_change_modem", pulled_serial="OLD-123", pulled_mac="00-11-22-33-44-55",
+            activity="troubleshoot_change_modem", pulled_serial="OLD-123",
             pulled_new_product="Old modems (pulled out)"))
         release = EquipmentRelease.objects.get()
         old_product = Product.objects.get(name="Old modems (pulled out)")
         old_unit = release.pulled_unit
         self.assertEqual(old_unit.product, old_product)
         self.assertEqual((old_unit.serial_number, old_unit.mac_address, old_unit.status),
-                         ("OLD-123", "00:11:22:33:44:55", StockUnit.Status.PULLED_OUT))
+                         ("OLD-123", None, StockUnit.Status.PULLED_OUT))
         self.assertEqual(release.unit, self.u1)
         self.assertTrue(old_product.tracks_units)
         self.assertEqual(old_product.quantity, 0)
@@ -830,7 +875,7 @@ class ReleaseUnitTests(TestCase):
         response = self.client.post(self.url, self.data(activity="replacement", pulled_serial="OLD-9"))
         self.assertIn("choose its product", str(response.context["form"].errors["pulled_product"]))
         response = self.client.post(self.url, self.data(activity="replacement", pulled_product=self.vsol.pk))
-        self.assertIn("Enter the serial or MAC", str(response.context["form"].errors["pulled_serial"]))
+        self.assertIn("Enter the S/N, PON S/N or MAC", str(response.context["form"].errors["pulled_serial"]))
         response = self.client.post(self.url, self.data(activity="pull_out", product="", unit_lookup=""))
         self.assertIn("Enter the unit taken from the customer", str(response.context["form"].errors["pulled_serial"]))
         response = self.client.post(self.url, self.data(pulled_serial="VS-001"))
@@ -862,7 +907,7 @@ class ReleaseUnitTests(TestCase):
         url = reverse("inventory:unit_search")
         data = self.client.get(url, {"product": self.vsol.pk, "q": "VS"}).json()
         self.assertEqual([r["value"] for r in data["results"]], ["VS-001"])
-        self.assertEqual(self.client.get(url, {"product": self.vsol.pk, "q": "c8:00:00:01"}).json()["results"][0]["gpon"], "GPON0001")
+        self.assertEqual(self.client.get(url, {"product": self.vsol.pk, "q": "c8:00:00:01"}).json()["results"][0]["value"], "VS-001")
         self.assertEqual(self.client.get(url, {"product": "x"}).json()["results"], [])
 
     def test_unit_history_and_release_list(self):
@@ -876,8 +921,50 @@ class ReleaseUnitTests(TestCase):
         self.client.post(self.url, self.data(unit_lookup="VS-002", activity="troubleshoot_change_modem",
                                              pulled_serial="OLD-7", pulled_product=self.vsol.pk))
         listing = self.client.get(reverse("inventory:release_list"))
-        self.assertContains(listing, "Took back:")
+        self.assertContains(listing, "Took back")
         self.assertContains(listing, reverse("inventory:release_return", args=[EquipmentRelease.objects.latest("pk").pk]))
+
+
+class ReleaseListQuickStatusTests(TestCase):
+    def setUp(self):
+        self.client.force_login(_inventory_user("quick"))
+        self.release = _release(status="")
+        self.url = reverse("inventory:release_set_status", args=[self.release.pk])
+
+    def test_status_is_set_from_the_list_and_returns_to_the_same_page(self):
+        back = reverse("inventory:release_list") + "?status=blank"
+        response = self.client.post(self.url, {"status": "installed", "next": back})
+        self.assertRedirects(response, back, fetch_redirect_response=False)
+        self.release.refresh_from_db()
+        self.assertEqual(self.release.status, "installed")
+
+    def test_returned_and_unknown_statuses_are_refused(self):
+        self.client.post(self.url, {"status": "returned"})
+        self.release.refresh_from_db()
+        self.assertEqual(self.release.status, "")
+        self.release.status = "returned"
+        self.release.save()
+        self.client.post(self.url, {"status": "installed"})
+        self.release.refresh_from_db()
+        self.assertEqual(self.release.status, "returned")
+
+    def test_outside_links_are_not_followed_and_get_is_ignored(self):
+        response = self.client.post(self.url, {"status": "pending", "next": "https://example.com/"})
+        self.assertRedirects(response, reverse("inventory:release_list"), fetch_redirect_response=False)
+        self.assertRedirects(self.client.get(self.url), reverse("inventory:release_list"), fetch_redirect_response=False)
+
+    def test_view_only_users_cannot_set_status_and_see_no_dropdown(self):
+        self.client.force_login(_inventory_user("viewer", ["view_product", "view_stockunit", "view_equipmentrelease", "view_collectionrecord"]))
+        self.assertEqual(self.client.post(self.url, {"status": "installed"}).status_code, 403)
+        listing = self.client.get(reverse("inventory:release_list"), {"range": "all"})
+        self.assertNotContains(listing, "data-quick-status")
+
+    def test_release_form_suggests_names_used_before(self):
+        _release(technical_in_charge="Kian", endorsed_to="Denver")
+        form = self.client.get(reverse("inventory:release_create")).content.decode()
+        self.assertIn('<datalist id="release-people">', form)
+        self.assertIn('<option value="Kian">', form)
+        self.assertIn('<option value="Denver">', form)
 
 
 class DashboardAndTraceTests(TestCase):

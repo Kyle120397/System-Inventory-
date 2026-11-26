@@ -13,7 +13,7 @@ from django.db import transaction
 from django.utils import timezone
 
 from .models import EquipmentRelease, Product, StockUnit
-from .units import normalize_mac
+from .units import identifier_fields, normalize_identifier, normalize_mac
 
 
 class UnitUnavailable(Exception):
@@ -44,7 +44,7 @@ def unit_label(unit):
     """What the release form shows and accepts back for a unit."""
     if unit is None:
         return ""
-    return unit.serial_number or unit.mac_address or f"#{unit.pk}"
+    return unit.identifier or f"#{unit.pk}"
 
 
 def _append_note(unit, text):
@@ -133,8 +133,8 @@ def _save_pulled_unit(data, release, user):
             unit.save(update_fields=["status", "remarks", "updated_by", "updated_at"])
         return unit
 
-    serial, mac = data.get("pulled_serial"), data.get("pulled_mac")
-    if not (serial or mac):
+    identifier = data.get("pulled_serial")
+    if not identifier:
         return None
     product = data.get("pulled_product")
     if product is None:
@@ -143,8 +143,18 @@ def _save_pulled_unit(data, release, user):
             name=name, category=data.get("pulled_new_category") or "modem",
             description="Created for a unit taken back from a customer.",
         )
+        try:
+            identifier = normalize_identifier(identifier, product.identifier_kind)
+        except ValueError:
+            pass  # an existing MAC product typed by name: keep the code as typed
+    fields = identifier_fields(product, identifier)
+    if fields["mac_address"]:
+        try:
+            fields["mac_address"] = normalize_mac(fields["mac_address"])
+        except ValueError:
+            fields = {"serial_number": identifier, "mac_address": None}
     return StockUnit.objects.create(
-        product=product, serial_number=serial or None, mac_address=mac or None,
+        product=product, **fields,
         status=StockUnit.Status.PULLED_OUT, date_received=release.release_date,
         remarks=f"Pulled out ({release.get_activity_display()}{', ' + release.remarks if release.remarks else ''}).",
         created_by=user, updated_by=user,

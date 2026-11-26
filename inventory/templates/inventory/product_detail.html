@@ -70,6 +70,7 @@
                 <div><dt>Category</dt><dd>{{ product.get_category_display }}</dd></div>
                 <div><dt>Local</dt><dd>{{ product.local|default:"—" }}</dd></div>
                 {% if product.serial %}<div><dt>Item code</dt><dd class="inv-mono">{{ product.serial }}</dd></div>{% endif %}
+                <div><dt>Identified by</dt><dd>{{ product.identifier_label }}</dd></div>
                 <div><dt>Received</dt><dd>{{ product.date|date:"M j, Y" }}</dd></div>
                 <div><dt>Price each</dt><dd>{% if product.price is not None %}₱{{ product.price|floatformat:"2g" }}{% else %}—{% endif %}</dd></div>
                 <div><dt>On-hand value</dt><dd>{% if product.price is not None %}₱{{ product.total_value|floatformat:"2g" }}{% else %}—{% endif %}</dd></div>
@@ -92,7 +93,7 @@
                 <label for="unit-search">Search units</label>
                 <div class="inv-search">
                     <i class="bi bi-search" aria-hidden="true"></i>
-                    <input id="unit-search" type="search" name="search" value="{{ search_query }}" class="form-control" placeholder="Serial, PON serial, MAC or remarks">
+                    <input id="unit-search" type="search" name="search" value="{{ search_query }}" class="form-control" placeholder="{{ product.identifier_label }} or remarks">
                 </div>
             </div>
             <div class="inv-filter-buttons">
@@ -102,18 +103,17 @@
         </form>
         <div class="inv-table-wrap">
             <table class="inv-table">
-                <thead><tr><th scope="col">Identifier</th><th scope="col">Status</th><th scope="col">Received</th><th scope="col">Remarks / notes</th><th scope="col" class="end"><span class="visually-hidden">Actions</span></th></tr></thead>
+                <thead><tr><th scope="col">{{ product.identifier_label }}</th><th scope="col">Status</th><th scope="col">Received</th><th scope="col">Remarks / notes</th><th scope="col" class="end"><span class="visually-hidden">Actions</span></th></tr></thead>
                 <tbody>
                 {% for unit in page_obj %}
                     <tr>
                         <td>
-                            <a href="{% url 'inventory:unit_detail' unit.pk %}" class="inv-link-strong inv-mono">{{ unit.serial_number|default:unit.mac_address|default:"(no identifier)" }}</a>
-                            {% if unit.serial_number and unit.mac_address or unit.gpon %}<span class="inv-subline inv-mono">{% if unit.serial_number and unit.mac_address %}{{ unit.mac_address }}{% endif %}{% if unit.serial_number and unit.mac_address and unit.gpon %} · {% endif %}{{ unit.gpon }}</span>{% endif %}
+                            <a href="{% url 'inventory:unit_detail' unit.pk %}" class="inv-link-strong inv-mono">{{ unit.identifier|default:"(none)" }}</a>
                         </td>
                         <td><span class="inv-pill inv-pill--{{ unit.status }}">{{ unit.get_status_display }}</span></td>
                         <td class="text-nowrap">{{ unit.date_received|date:"M j, Y" }}</td>
                         <td class="wrap">{{ unit.remarks|default:"—"|linebreaksbr }}</td>
-                        <td class="end">{% if perms.inventory.change_stockunit %}<a href="{% url 'inventory:unit_update' unit.pk %}" class="btn btn-sm btn-outline-primary inv-icon-btn" aria-label="Edit unit {{ unit.serial_number|default:unit.pk }}" title="Edit unit"><i class="bi bi-pencil" aria-hidden="true"></i></a>{% endif %}</td>
+                        <td class="end">{% if perms.inventory.change_stockunit %}<a href="{% url 'inventory:unit_update' unit.pk %}" class="btn btn-sm btn-outline-primary inv-icon-btn" aria-label="Edit unit {{ unit.identifier|default:unit.pk }}" title="Edit unit"><i class="bi bi-pencil" aria-hidden="true"></i></a>{% endif %}</td>
                     </tr>
                 {% empty %}
                     <tr><td colspan="5" class="inv-empty">{% if search_query or selected_status %}No units match these filters. <a href="?">Show all units</a>{% else %}No units recorded yet.{% if perms.inventory.add_stockunit %} Use <strong>Add units</strong> to paste their identifiers.{% endif %}{% endif %}</td></tr>

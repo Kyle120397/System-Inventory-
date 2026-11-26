@@ -30,9 +30,10 @@
         if (results) { results.hidden = true; }
     }
 
+    // Highlight the "taken from the customer" section for activities that take a unit back.
     function updatePulled() {
-        if (pulled && activity && TAKE_BACK.indexOf(activity.value) !== -1) {
-            pulled.open = true;
+        if (pulled && activity) {
+            pulled.classList.toggle("is-expected", TAKE_BACK.indexOf(activity.value) !== -1);
         }
     }
 
@@ -50,10 +51,10 @@
             button.type = "button";
             var main = document.createElement("span");
             main.className = "inv-mono";
-            main.textContent = item.serial || item.mac || item.value;
+            main.textContent = item.value;
             var sub = document.createElement("span");
             sub.className = "inv-subline";
-            sub.textContent = [item.mac, item.gpon].filter(Boolean).join(" · ");
+            sub.textContent = item.received ? "Received " + item.received : "";
             button.appendChild(main);
             button.appendChild(sub);
             button.addEventListener("click", function () {

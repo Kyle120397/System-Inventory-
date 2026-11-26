@@ -24,6 +24,7 @@
                     <div class="inv-form-grid">
                         {% include "inventory/_field.html" with field=form.name wide=True %}
                         {% include "inventory/_field.html" with field=form.category %}
+                        {% include "inventory/_field.html" with field=form.identifier_kind %}
                         {% include "inventory/_field.html" with field=form.local %}
                         {% if form.quantity %}{% include "inventory/_field.html" with field=form.quantity %}{% endif %}
                         <div class="inv-field">

@@ -12,6 +12,7 @@ from django.db.models import Case, Count, DecimalField, F, IntegerField, Q, Sum,
 from django.db.models.functions import Coalesce
 from django.core.exceptions import PermissionDenied
 from django.http import HttpResponse, JsonResponse
+from django.utils.http import url_has_allowed_host_and_scheme
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.utils.dateparse import parse_date
@@ -103,7 +104,9 @@ def _release_queryset_from_request(request):
     when ``range=all`` is given: then every date is searched, so a serial or MAC
     can be traced across months.
     """
-    qs = EquipmentRelease.objects.select_related("created_by", "updated_by", "unit", "pulled_unit")
+    qs = EquipmentRelease.objects.select_related(
+        "created_by", "updated_by", "unit__product", "pulled_unit__product"
+    )
 
     search = request.GET.get("search", "").strip()
     activity = request.GET.get("activity", "").strip()
@@ -379,6 +382,8 @@ def _product_form_view(request, instance=None):
             # Category comes from the product form; an unsaved product is enough to validate.
             draft = form.instance
             draft.category = request.POST.get("category", draft.category)
+            if request.POST.get("identifier_kind") in Product.IdentifierKind.values:
+                draft.identifier_kind = request.POST["identifier_kind"]
             units_form = StockUnitBulkForm(request.POST, product=draft, require_units=False, prefix="units")
         if form.is_valid() and (units_form is None or units_form.is_valid()):
             try:
@@ -607,6 +612,8 @@ def release_list(request):
         "this_month_query": _list_query(request, drop=("start_date", "end_date", "month", "range", "search")),
         "activities": EquipmentRelease.Activity.choices,
         "statuses": EquipmentRelease.Status.choices,
+        "quick_statuses": QUICK_STATUSES,
+        "current_url": request.get_full_path(),
         "total": total,
         "awaiting_status": awaiting_status,
         "installed": installed,
@@ -644,11 +651,62 @@ def _release_form_view(request, instance=None):
         "inventory/release_form.html",
         {
             "form": form,
+            "people": _release_people(),
             "release": instance,
             "title": "Edit release" if is_edit else "Release equipment",
             "is_edit": is_edit,
         },
     )
+
+
+def _release_people():
+    """Names typed before in releases, plus active team members, for suggestions."""
+    names = set()
+    recent = EquipmentRelease.objects.order_by("-pk").values_list("technical_in_charge", "endorsed_to")[:500]
+    for tech, endorsed in recent:
+        names.update(name.strip() for name in (tech, endorsed) if name and name.strip())
+    try:
+        from technical_schedule.models import StaffMember
+        names.update(StaffMember.objects.filter(is_active=True).values_list("name", flat=True))
+    except Exception:  # the schedule app is optional for this list
+        pass
+    return sorted(names, key=str.casefold)
+
+
+# Statuses that can be set straight from the release list. RETURNED goes through
+# Record return, which also brings the unit back.
+QUICK_STATUSES = [
+    ("", "No status yet"),
+    (EquipmentRelease.Status.INSTALLED, "Installed"),
+    (EquipmentRelease.Status.PENDING, "Pending"),
+    (EquipmentRelease.Status.RESCHEDULE, "Reschedule"),
+    (EquipmentRelease.Status.MODEM_REPLACEMENT, "Modem replacement"),
+]
+
+
+@login_required
+@permission_required("inventory.change_equipmentrelease", raise_exception=True)
+def release_set_status(request, pk):
+    """Set a release's status from the list (POST), then go back to the same list."""
+    if request.method != "POST":
+        return redirect("inventory:release_list")
+    release = get_object_or_404(EquipmentRelease, pk=pk)
+    status = request.POST.get("status", "")
+    allowed = {value for value, _ in QUICK_STATUSES}
+    if release.status == EquipmentRelease.Status.RETURNED:
+        messages.error(request, "This release is already returned. Open it to change it.")
+    elif status not in allowed:
+        messages.error(request, "Choose a status from the list.")
+    elif status != release.status:
+        release.status = status
+        release.updated_by = request.user
+        release.save(update_fields=["status", "updated_by", "updated_at"])
+        label = dict(QUICK_STATUSES)[status]
+        messages.success(request, f"{release.equipment} on {release.release_date:%b} {release.release_date.day}: status set to {label}.")
+    back = request.POST.get("next", "")
+    if back and url_has_allowed_host_and_scheme(back, allowed_hosts={request.get_host()}, require_https=request.is_secure()):
+        return redirect(back)
+    return redirect("inventory:release_list")
 
 
 @login_required
@@ -686,8 +744,8 @@ def unit_search(request):
                 Q(serial_number__icontains=query) | Q(mac_address__icontains=query) | Q(gpon__icontains=query)
             )
     results = [
-        {"value": unit_label(u), "serial": u.serial_number or "", "mac": u.mac_address or "", "gpon": u.gpon}
-        for u in units.order_by("date_received", "pk")[:15]
+        {"value": unit_label(u), "received": f"{u.date_received:%b} {u.date_received.day}, {u.date_received.year}" if u.date_received else ""}
+        for u in units.select_related("product").order_by("date_received", "pk")[:15]
     ]
     return JsonResponse({"results": results})
 

@@ -12,8 +12,8 @@
     <form method="POST" class="inv-card">{% csrf_token %}
         {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
         <div class="inv-form-grid">
-            {% include "inventory/_field.html" with field=form.serial_number %}
-            {% if "mac_address" in form.fields %}{% include "inventory/_field.html" with field=form.mac_address %}{% endif %}
+            {% if form.main_field == "mac_address" %}{% include "inventory/_field.html" with field=form.mac_address %}{% if "serial_number" in form.fields %}{% include "inventory/_field.html" with field=form.serial_number %}{% endif %}
+            {% else %}{% include "inventory/_field.html" with field=form.serial_number %}{% if "mac_address" in form.fields %}{% include "inventory/_field.html" with field=form.mac_address %}{% endif %}{% endif %}
             {% if "gpon" in form.fields %}{% include "inventory/_field.html" with field=form.gpon %}{% endif %}
             {% include "inventory/_field.html" with field=form.status %}
             {% include "inventory/_field.html" with field=form.date_received %}

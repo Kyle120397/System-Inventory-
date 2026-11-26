@@ -16,6 +16,7 @@ class ProductForm(forms.ModelForm):
         fields = [
             "name",
             "category",
+            "identifier_kind",
             "local",
             "quantity",
             "price",
@@ -25,6 +26,7 @@ class ProductForm(forms.ModelForm):
         ]
         widgets = {
             "name": forms.TextInput(attrs={"class": "form-control"}),
+            "identifier_kind": forms.Select(attrs={"class": "form-select"}),
             "category": forms.Select(attrs={"class": "form-select"}),
             "local": forms.Select(attrs={"class": "form-select"}),
             "quantity": forms.NumberInput(attrs={"class": "form-control", "min": 0}),
@@ -40,6 +42,7 @@ class ProductForm(forms.ModelForm):
         super().__init__(*args, **kwargs)
         for field in self.fields.values():
             field.help_text = ""
+        self.fields["identifier_kind"].required = False
         # Quantity is typed only while a product still waits for its physical count.
         if self.instance.tracks_units:
             del self.fields["quantity"]
@@ -47,21 +50,24 @@ class ProductForm(forms.ModelForm):
     def clean_name(self):
         return self.cleaned_data["name"].strip()
 
+    def clean_identifier_kind(self):
+        return self.cleaned_data.get("identifier_kind") or self.instance.identifier_kind or Product.IdentifierKind.SERIAL
+
 
 class StockUnitForm(forms.ModelForm):
     """Edit one unit. The product is fixed (``instance.product``).
 
-    A unit has one identifier (serial, PON serial or MAC), kept in ``serial_number``.
-    MAC and GPON fields only appear for older units that already have one.
+    The unit's identifier follows the product: the MAC for MAC products (Mercusys),
+    else the S/N or PON S/N in ``serial_number``. The other field and GPON only
+    appear for older units that already have a value.
     """
 
     class Meta:
         model = StockUnit
         fields = ["serial_number", "mac_address", "gpon", "status", "date_received", "remarks"]
-        labels = {"serial_number": "Identifier"}
         widgets = {
-            "serial_number": forms.TextInput(attrs={"class": "form-control", "placeholder": "Serial, PON serial or MAC"}),
-            "mac_address": forms.TextInput(attrs={"class": "form-control", "placeholder": "AA:BB:CC:DD:EE:FF"}),
+            "serial_number": forms.TextInput(attrs={"class": "form-control"}),
+            "mac_address": forms.TextInput(attrs={"class": "form-control", "placeholder": "08:8A:F1:BA:96:13"}),
             "gpon": forms.TextInput(attrs={"class": "form-control"}),
             "status": forms.Select(attrs={"class": "form-select"}),
             "date_received": forms.DateInput(attrs={"class": "form-control", "type": "date"}),
@@ -70,12 +76,20 @@ class StockUnitForm(forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        for name in ("mac_address", "gpon"):
+        product = self.instance.product
+        self.main_field = "mac_address" if product.identifies_by_mac else "serial_number"
+        other = "serial_number" if self.main_field == "mac_address" else "mac_address"
+        self.fields[self.main_field].label = product.identifier_label
+        self.fields[other].label = "S/N (older record)" if other == "serial_number" else "MAC address (older record)"
+        for name in (other, "gpon"):
             if not getattr(self.instance, name):
                 del self.fields[name]
+        for field in self.fields.values():
+            field.help_text = ""
 
     def clean_serial_number(self):
-        serial = normalize_identifier(self.cleaned_data.get("serial_number"))
+        kind = self.instance.product.identifier_kind if self.main_field == "serial_number" else "serial"
+        serial = normalize_identifier(self.cleaned_data.get("serial_number"), kind)
         if serial:
             clash = StockUnit.objects.filter(Q(serial_number__iexact=serial) | Q(mac_address=serial))
             clash = clash.exclude(pk=self.instance.pk).select_related("product").first()
@@ -89,10 +103,10 @@ class StockUnitForm(forms.ModelForm):
         except ValueError:
             raise forms.ValidationError(MAC_HELP)
         if mac:
-            clash = StockUnit.objects.filter(mac_address=mac).exclude(pk=self.instance.pk)
-            clash = clash.select_related("product").first()
+            clash = StockUnit.objects.filter(Q(mac_address=mac) | Q(serial_number__iexact=mac))
+            clash = clash.exclude(pk=self.instance.pk).select_related("product").first()
             if clash:
-                raise forms.ValidationError(f"MAC {mac} is already recorded on {clash.product.name}.")
+                raise forms.ValidationError(f"{mac} is already recorded on {clash.product.name}.")
         return mac
 
     def clean_gpon(self):
@@ -100,10 +114,9 @@ class StockUnitForm(forms.ModelForm):
 
     def clean(self):
         cleaned = super().clean()
-        if self.instance.product.requires_serial:
-            if not cleaned.get("serial_number") and "serial_number" not in self.errors:
-                category = self.instance.product.get_category_display().lower()
-                self.add_error("serial_number", f"Each {category} needs an identifier.")
+        product = self.instance.product
+        if product.requires_serial and not cleaned.get(self.main_field) and self.main_field not in self.errors:
+            self.add_error(self.main_field, f"Each {product.get_category_display().lower()} needs its {product.identifier_label}.")
         return cleaned
 
 
@@ -119,7 +132,7 @@ class StockUnitBulkForm(forms.Form):
         required=False,
         widget=forms.Textarea(attrs={"class": "form-control unit-bulk-lines", "rows": 12, "spellcheck": "false",
                                      "data-unit-lines": "1",
-                                     "placeholder": "Serial, PON serial or MAC address, one per line"}),
+                                     "placeholder": "One per line, as chosen in Identified by"}),
     )
     count = forms.IntegerField(
         label="Or: number of units (no identifiers)",
@@ -144,14 +157,20 @@ class StockUnitBulkForm(forms.Form):
         super().__init__(*args, **kwargs)
         self.product = product
         self.require_units = require_units
-        if product.pk and product.requires_serial:
-            del self.fields["count"]
+        if product.pk:
+            label = product.identifier_label
+            self.fields["lines"].label = f"{label}, one per line"
+            self.fields["lines"].widget.attrs["placeholder"] = {
+                "mac": "08:8A:F1:BA:96:13", "pon": "GPON003AFADD",
+            }.get(product.identifier_kind, "One S/N per line")
+            if product.requires_serial:
+                del self.fields["count"]
 
     def clean(self):
         cleaned = super().clean()
         count = cleaned.get("count") or 0
         if count and self.product.requires_serial:
-            self.add_error("count", "Modems and switches need an identifier for every unit. Paste them in the units box.")
+            self.add_error("count", f"Each {self.product.get_category_display().lower()} needs its {self.product.identifier_label}. Paste them in the units box.")
         rows, errors = parse_unit_lines(cleaned.get("lines", ""), self.product)
         for message in errors:
             self.add_error("lines", message)
@@ -194,11 +213,10 @@ class EquipmentReleaseForm(forms.ModelForm):
     unit_lookup = forms.CharField(
         label="Unit that goes out", required=False, max_length=100,
         widget=forms.TextInput(attrs={"class": "form-control", "autocomplete": "off",
-                                      "placeholder": "Type or scan the serial or MAC", "data-unit-picker": "1"}),
-        help_text="Only In Stock units of the chosen equipment are accepted.",
+                                      "placeholder": "Type or scan its S/N, PON S/N or MAC", "data-unit-picker": "1"}),
     )
     pulled_serial = forms.CharField(
-        label="Serial #", required=False, max_length=100,
+        label="Its S/N, PON S/N or MAC", required=False, max_length=100,
         widget=forms.TextInput(attrs={"class": "form-control", "autocomplete": "off"}),
     )
     pulled_mac = forms.CharField(
@@ -208,11 +226,10 @@ class EquipmentReleaseForm(forms.ModelForm):
     pulled_product = forms.ModelChoiceField(
         queryset=Product.objects.none(), required=False, label="Its product",
         widget=forms.Select(attrs={"class": "form-select"}),
-        help_text="Needed only when this unit is not in the system yet.",
     )
     pulled_new_product = forms.CharField(
         label="Or a new product name", required=False, max_length=200,
-        widget=forms.TextInput(attrs={"class": "form-control", "placeholder": "e.g. Old modems (pulled out)"}),
+        widget=forms.TextInput(attrs={"class": "form-control", "placeholder": "If it is not in the list"}),
     )
     pulled_new_category = forms.ChoiceField(
         label="New product category", required=False, choices=Product.CATEGORY_CHOICES, initial="modem",
@@ -238,13 +255,14 @@ class EquipmentReleaseForm(forms.ModelForm):
             ),
             "activity": forms.Select(attrs={"class": "form-select"}),
             "gpon": forms.TextInput(attrs={"class": "form-control"}),
-            "serial_number": forms.TextInput(attrs={"class": "form-control"}),
+            "serial_number": forms.TextInput(attrs={"class": "form-control", "placeholder": "S/N, PON S/N or MAC"}),
             "mac_address": forms.TextInput(attrs={"class": "form-control"}),
-            "remarks": forms.TextInput(attrs={"class": "form-control"}),
+            "remarks": forms.TextInput(attrs={"class": "form-control", "placeholder": "Address or account"}),
             "status": forms.Select(attrs={"class": "form-select"}),
-            "technical_in_charge": forms.TextInput(attrs={"class": "form-control"}),
-            "endorsed_to": forms.TextInput(attrs={"class": "form-control"}),
+            "technical_in_charge": forms.TextInput(attrs={"class": "form-control", "list": "release-people", "autocomplete": "off"}),
+            "endorsed_to": forms.TextInput(attrs={"class": "form-control", "list": "release-people", "autocomplete": "off"}),
         }
+        labels = {"remarks": "Location", "serial_number": "Unit (typed)", "technical_in_charge": "Technical in charge"}
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -259,9 +277,23 @@ class EquipmentReleaseForm(forms.ModelForm):
         }
         self.fields["product"].empty_label = "Choose equipment"
         self.fields["pulled_product"].empty_label = "Not in the list"
-        self.fields["serial_number"].help_text = "Typed only for equipment still waiting for its physical count."
+        # GPON, MAC and the new-product category only stay for older records that use them.
+        for name in ("gpon", "mac_address"):
+            if not getattr(self.instance, name):
+                del self.fields[name]
+        del self.fields["pulled_mac"]
+        del self.fields["pulled_new_category"]
+        for field in self.fields.values():
+            field.help_text = ""
         self.fields["status"].required = False
-        self.fields["status"].choices = [("", "No status yet")] + list(EquipmentRelease.Status.choices)
+        self.status_help = "Leave Status empty until the F.E. confirms through Viber."
+        # Readable labels in the dropdowns; the stored values stay the same.
+        self.fields["activity"].choices = [
+            (value, label[:1] + label[1:].lower() if value else label) for value, label in self.fields["activity"].choices
+        ]
+        self.fields["status"].choices = [("", "No status yet")] + [
+            (value, label[:1] + label[1:].lower()) for value, label in EquipmentRelease.Status.choices
+        ]
 
         instance = self.instance
         self.initial_unit_id = instance.unit_id if instance.pk else None
@@ -273,8 +305,7 @@ class EquipmentReleaseForm(forms.ModelForm):
                 match = next((p for p in products if p.name.casefold() == (instance.equipment or "").casefold()), None)
                 self.initial["product"] = match.pk if match else None
             if instance.pulled_unit_id:
-                self.initial["pulled_serial"] = instance.pulled_unit.serial_number or ""
-                self.initial["pulled_mac"] = instance.pulled_unit.mac_address or ""
+                self.initial["pulled_serial"] = instance.pulled_unit.identifier
 
     def clean_mac_address(self):
         raw = (self.cleaned_data.get("mac_address") or "").strip()
@@ -285,12 +316,6 @@ class EquipmentReleaseForm(forms.ModelForm):
 
     def clean_serial_number(self):
         return (self.cleaned_data.get("serial_number") or "").strip()
-
-    def clean_pulled_mac(self):
-        try:
-            return normalize_mac(self.cleaned_data.get("pulled_mac"))
-        except ValueError:
-            raise forms.ValidationError(MAC_HELP)
 
     def clean_pulled_serial(self):
         return (self.cleaned_data.get("pulled_serial") or "").strip() or None
@@ -313,13 +338,13 @@ class EquipmentReleaseForm(forms.ModelForm):
             if lookup:
                 unit = find_unit(lookup, product=product)
                 if unit is None:
-                    self.add_error("unit_lookup", f"No {product.name} unit with serial or MAC {lookup}.")
+                    self.add_error("unit_lookup", f"No {product.name} unit with {product.identifier_label} {lookup}.")
                 elif unit.status != in_stock and unit.pk != self.initial_unit_id:
                     self.add_error("unit_lookup", f"{unit_label(unit)} is {unit.get_status_display()}, not in stock.")
                     unit = None
             elif not pull_out:
                 if product.requires_serial:
-                    self.add_error("unit_lookup", "Pick the unit that goes out: type or scan its serial or MAC.")
+                    self.add_error("unit_lookup", f"Pick the unit that goes out: type or scan its {product.identifier_label}.")
                 else:
                     # Items without serials: keep the current unit, else take the oldest in stock.
                     current = self.instance.unit if self.instance.unit_id and self.instance.unit.product_id == product.pk else None
@@ -327,29 +352,43 @@ class EquipmentReleaseForm(forms.ModelForm):
                     if unit is None:
                         self.add_error("product", f"No {product.name} units are in stock.")
         elif product is not None:
-            # Physical count pending: typed serial/MAC; link an in-stock unit when one matches.
+            # Physical count pending: one typed identifier. A MAC is kept in mac_address.
+            typed = cleaned.get("serial_number") or ""
+            if typed and "mac_address" not in self.fields:
+                try:
+                    mac = normalize_mac(typed)
+                except ValueError:
+                    mac = None
+                if mac:
+                    cleaned["serial_number"], cleaned["mac_address"] = "", mac
+                    self.instance.mac_address = mac
+            # Link an in-stock unit when one matches.
             for text in (cleaned.get("serial_number"), cleaned.get("mac_address")):
                 match = find_unit(text, product=product)
                 if match and (match.status == in_stock or match.pk == self.initial_unit_id):
                     unit = match
                     break
 
-        # The customer's unit taken back.
-        p_serial, p_mac = cleaned.get("pulled_serial"), cleaned.get("pulled_mac")
+        # The customer's unit taken back: one identifier (S/N, PON S/N or MAC).
+        p_serial = cleaned.get("pulled_serial")
         p_product, p_new = cleaned.get("pulled_product"), cleaned.get("pulled_new_product")
         existing = find_unit(p_serial) if p_serial else None
-        existing = existing or (find_unit(p_mac) if p_mac else None)
         if existing is not None:
             if unit is not None and existing.pk == unit.pk:
                 self.add_error("pulled_serial", "The unit taken back cannot be the unit that goes out.")
             cleaned["pulled_existing"] = existing
-        elif p_serial or p_mac:
+        elif p_serial:
             if p_product is None and not p_new:
                 self.add_error("pulled_product", "This unit is not in the system yet: choose its product or type a new product name.")
+            elif p_product is not None:
+                try:
+                    cleaned["pulled_serial"] = normalize_identifier(p_serial, p_product.identifier_kind)
+                except ValueError:
+                    self.add_error("pulled_serial", f"{p_product.name} units are identified by MAC. {MAC_HELP}")
         elif p_product is not None or p_new:
-            self.add_error("pulled_serial", "Enter the serial or MAC of the unit taken from the customer.")
+            self.add_error("pulled_serial", "Enter the S/N, PON S/N or MAC of the unit taken from the customer.")
 
-        has_pulled = existing is not None or bool(p_serial or p_mac)
+        has_pulled = existing is not None or bool(p_serial)
         if pull_out and not has_pulled and product is None:
             self.add_error("pulled_serial", "Enter the unit taken from the customer.")
         if product is None and not pull_out and not (self.instance.pk and self.instance.equipment):

@@ -1,5 +1,7 @@
 {% extends 'inventory/base.html' %}
+{% load static %}
 {% block title %}Equipment releases — Technical Inventory{% endblock %}
+{% block module_js %}<script src="{% static 'inventory/js/filters.js' %}" defer></script>{% endblock %}
 {% block content %}
 <div class="inv-page">
     <header class="inv-header">
@@ -13,20 +15,40 @@
     </header>
 
     <div class="inv-stats">
-        <div class="inv-card inv-stat"><span class="inv-stat-label">Releases</span><span class="inv-stat-value">{{ total }}</span></div>
-        <div class="inv-card inv-stat"><span class="inv-stat-label">Awaiting status {% if awaiting_status %}<span class="inv-flag">to do</span>{% endif %}</span><span class="inv-stat-value">{{ awaiting_status }}</span></div>
-        <div class="inv-card inv-stat"><span class="inv-stat-label">Installed</span><span class="inv-stat-value">{{ installed }}</span></div>
-        <div class="inv-card inv-stat"><span class="inv-stat-label">Returned</span><span class="inv-stat-value">{{ returned }}</span></div>
+        <a href="?{{ this_month_query }}" class="inv-card inv-stat inv-stat--link{% if not selected_status %} is-current{% endif %}">
+            <span class="inv-stat-label">Releases</span><span class="inv-stat-value">{{ total }}</span>
+            <span class="inv-stat-note">{% if date_scope == "month" %}{{ scope_month_label }}{% elif date_scope == "all" %}All dates{% else %}Selected dates{% endif %}</span>
+        </a>
+        <a href="?status=blank{% if start_date %}&amp;start_date={{ start_date|date:'Y-m-d' }}{% endif %}{% if end_date %}&amp;end_date={{ end_date|date:'Y-m-d' }}{% endif %}" class="inv-card inv-stat inv-stat--link{% if selected_status == 'blank' %} is-current{% endif %}">
+            <span class="inv-stat-label">Awaiting status {% if awaiting_status %}<span class="inv-flag">to do</span>{% endif %}</span>
+            <span class="inv-stat-value">{{ awaiting_status }}</span>
+            <span class="inv-stat-note">Waiting for the F.E. to confirm</span>
+        </a>
+        <a href="?status=installed{% if start_date %}&amp;start_date={{ start_date|date:'Y-m-d' }}{% endif %}{% if end_date %}&amp;end_date={{ end_date|date:'Y-m-d' }}{% endif %}" class="inv-card inv-stat inv-stat--link{% if selected_status == 'installed' %} is-current{% endif %}">
+            <span class="inv-stat-label">Installed</span><span class="inv-stat-value">{{ installed }}</span>
+            <span class="inv-stat-note">Confirmed installs</span>
+        </a>
+        <a href="?status=returned{% if start_date %}&amp;start_date={{ start_date|date:'Y-m-d' }}{% endif %}{% if end_date %}&amp;end_date={{ end_date|date:'Y-m-d' }}{% endif %}" class="inv-card inv-stat inv-stat--link{% if selected_status == 'returned' %} is-current{% endif %}">
+            <span class="inv-stat-label">Returned</span><span class="inv-stat-value">{{ returned }}</span>
+            <span class="inv-stat-note">Units back in the stockroom</span>
+        </a>
     </div>
 
-    <section class="inv-card inv-card--flush" aria-label="Releases">
-        <form method="GET" class="inv-filter">
-            <div class="inv-filter-wide"><label for="rel-search">Search</label><input id="rel-search" type="search" name="search" value="{{ search_query }}" class="form-control" placeholder="Serial, MAC, GPON, location, name"></div>
-            <div><label for="rel-activity">Activity</label><select id="rel-activity" name="activity" class="form-select"><option value="">All activities</option>{% for value, label in activities %}<option value="{{ value }}" {% if selected_activity == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
-            <div><label for="rel-status">Status</label><select id="rel-status" name="status" class="form-select"><option value="">All statuses</option><option value="blank" {% if selected_status == 'blank' %}selected{% endif %}>No status yet</option><option value="open" {% if selected_status == 'open' %}selected{% endif %}>Pending or reschedule</option>{% for value, label in statuses %}<option value="{{ value }}" {% if selected_status == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+    <section class="inv-card inv-card--flush" aria-labelledby="releases-title">
+        <h2 id="releases-title" class="visually-hidden">Releases</h2>
+        <form method="GET" class="inv-filter inv-filter--releases" data-auto-filter>
+            <div class="inv-filter-search">
+                <label for="rel-search">Search</label>
+                <div class="inv-search">
+                    <i class="bi bi-search" aria-hidden="true"></i>
+                    <input id="rel-search" type="search" name="search" value="{{ search_query }}" class="form-control" placeholder="S/N, PON S/N, MAC, location or name">
+                </div>
+            </div>
+            <div><label for="rel-activity">Activity</label><select id="rel-activity" name="activity" class="form-select"><option value="">All activities</option>{% for value, label in activities %}<option value="{{ value }}" {% if selected_activity == value %}selected{% endif %}>{{ label|lower|capfirst }}</option>{% endfor %}</select></div>
+            <div><label for="rel-status">Status</label><select id="rel-status" name="status" class="form-select"><option value="">All statuses</option><option value="blank" {% if selected_status == 'blank' %}selected{% endif %}>No status yet</option><option value="open" {% if selected_status == 'open' %}selected{% endif %}>Pending or reschedule</option>{% for value, label in statuses %}<option value="{{ value }}" {% if selected_status == value %}selected{% endif %}>{{ label|lower|capfirst }}</option>{% endfor %}</select></div>
             <div><label for="rel-from">From</label><input id="rel-from" type="date" name="start_date" value="{{ start_date|date:'Y-m-d' }}" class="form-control"></div>
             <div><label for="rel-to">To</label><input id="rel-to" type="date" name="end_date" value="{{ end_date|date:'Y-m-d' }}" class="form-control"></div>
-            <div><button class="btn btn-outline-primary w-100">Search</button></div>
+            <div class="inv-filter-buttons"><button class="btn btn-outline-primary">Search</button></div>
         </form>
         <div class="inv-scope release-scope">
             {% if date_scope == "month" %}Showing <strong>{{ scope_month_label }}</strong>. <a href="?{{ all_dates_query }}">Show all dates</a>
@@ -34,34 +56,46 @@
             {% else %}Showing the selected date range. <a href="?{{ this_month_query }}">Back to this month</a>{% endif %}
         </div>
         <div class="inv-table-wrap">
-            <table class="inv-table">
-                <thead><tr><th>Date</th><th>Activity</th><th>Equipment / unit</th><th>Location</th><th>Team</th><th>Status</th><th class="end"><span class="visually-hidden">Actions</span></th></tr></thead>
+            <table class="inv-table inv-table--releases">
+                <thead><tr><th scope="col">Date</th><th scope="col">Activity</th><th scope="col">Equipment / unit</th><th scope="col">Location</th><th scope="col">Team</th><th scope="col">Status</th><th scope="col" class="end"><span class="visually-hidden">Actions</span></th></tr></thead>
                 <tbody>
                 {% for row in page_obj %}
                     <tr>
                         <td class="text-nowrap">{{ row.release_date|date:"M j, Y" }}</td>
-                        <td>{{ row.get_activity_display }}</td>
+                        <td>{{ row.get_activity_display|lower|capfirst }}</td>
                         <td>
                             <span class="strong">{{ row.equipment|default:"—" }}</span>
-                            {% if row.serial_number or row.mac_address %}<span class="inv-subline inv-mono">{% if row.unit_id %}<a href="{% url 'inventory:unit_detail' row.unit_id %}">{{ row.serial_number|default:row.mac_address }}</a>{% else %}{{ row.serial_number|default:row.mac_address }}{% endif %}{% if row.serial_number and row.mac_address %} · {{ row.mac_address }}{% endif %}</span>{% endif %}
-                            {% if row.gpon %}<span class="inv-subline inv-mono">{{ row.gpon }}</span>{% endif %}
-                            {% if row.pulled_unit_id %}<span class="inv-subline">Took back: <a href="{% url 'inventory:unit_detail' row.pulled_unit_id %}" class="inv-mono">{{ row.pulled_unit.serial_number|default:row.pulled_unit.mac_address }}</a></span>{% endif %}
+                            {% if row.unit_id %}<a href="{% url 'inventory:unit_detail' row.unit_id %}" class="inv-subline inv-mono inv-nowrap">{{ row.unit.identifier }}</a>
+                            {% elif row.serial_number or row.mac_address %}<span class="inv-subline inv-mono inv-nowrap">{{ row.serial_number|default:row.mac_address }}</span>{% endif %}
+                            {% if row.gpon %}<span class="inv-subline inv-mono inv-nowrap">GPON {{ row.gpon }}</span>{% endif %}
+                            {% if row.pulled_unit_id %}<span class="inv-subline">Took back <a href="{% url 'inventory:unit_detail' row.pulled_unit_id %}" class="inv-mono inv-nowrap">{{ row.pulled_unit.identifier }}</a></span>{% endif %}
                         </td>
                         <td class="wrap">{{ row.remarks|default:"—" }}</td>
-                        <td>{{ row.technical_in_charge }}{% if row.endorsed_to %}<span class="inv-subline">to {{ row.endorsed_to }}</span>{% endif %}</td>
+                        <td>{{ row.technical_in_charge }}{% if row.endorsed_to %}<span class="inv-subline">Endorsed to {{ row.endorsed_to }}</span>{% endif %}</td>
                         <td>
-                            {% if row.status %}<span class="inv-pill inv-pill--{{ row.status }}">{{ row.get_status_display }}</span>{% else %}<span class="inv-pill inv-pill--awaiting">AWAITING</span>{% endif %}
+                            {% if perms.inventory.change_equipmentrelease and row.status != 'returned' %}
+                            <form method="POST" action="{% url 'inventory:release_set_status' row.pk %}" class="inv-quick-status" data-quick-status>
+                                {% csrf_token %}
+                                <input type="hidden" name="next" value="{{ current_url }}">
+                                <label class="visually-hidden" for="status-{{ row.pk }}">Status of the {{ row.equipment }} release on {{ row.release_date|date:"M j" }}</label>
+                                <select id="status-{{ row.pk }}" name="status" class="form-select form-select-sm inv-status-select inv-status-select--{{ row.status|default:'awaiting' }}">
+                                    {% for value, label in quick_statuses %}<option value="{{ value }}" {% if row.status == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
+                                </select>
+                                <noscript><button class="btn btn-sm btn-outline-primary">Set</button></noscript>
+                            </form>
+                            {% elif row.status %}<span class="inv-pill inv-pill--{{ row.status }}">{{ row.get_status_display }}</span>
+                            {% else %}<span class="inv-pill inv-pill--awaiting">AWAITING</span>{% endif %}
                             {% if row.returned_on %}<span class="inv-subline">on {{ row.returned_on|date:"M j" }}</span>{% endif %}
                         </td>
                         <td class="end">
                             {% if perms.inventory.change_equipmentrelease %}
-                                <a href="{% url 'inventory:release_update' row.pk %}" class="btn btn-sm btn-outline-primary">{% if row.status %}Edit{% else %}Set status{% endif %}</a>
+                                <a href="{% url 'inventory:release_update' row.pk %}" class="btn btn-sm btn-outline-primary inv-icon-btn" aria-label="Edit the {{ row.equipment }} release on {{ row.release_date|date:'M j' }}" title="Edit release"><i class="bi bi-pencil" aria-hidden="true"></i></a>
                                 {% if row.status != 'returned' and row.activity != 'pull_out' %}{% if not row.unit_id or row.unit.status == 'released' %}<a href="{% url 'inventory:release_return' row.pk %}" class="btn btn-sm btn-outline-secondary">Return</a>{% endif %}{% endif %}
                             {% endif %}
                         </td>
                     </tr>
                 {% empty %}
-                    <tr><td colspan="7" class="inv-empty">No releases found.</td></tr>
+                    <tr><td colspan="7" class="inv-empty">No releases found.{% if perms.inventory.add_equipmentrelease %} Use <strong>Release equipment</strong> to record one.{% endif %}</td></tr>
                 {% endfor %}
                 </tbody>
             </table>

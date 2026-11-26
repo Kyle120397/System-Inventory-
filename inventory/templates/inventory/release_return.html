@@ -11,7 +11,7 @@
     </header>
     <form method="POST" class="inv-card">{% csrf_token %}
         {% if release.unit_id %}
-        <p class="mb-3">Unit <a href="{% url 'inventory:unit_detail' release.unit_id %}" class="inv-mono">{{ release.unit.serial_number|default:release.unit.mac_address }}</a> is currently <span class="inv-pill inv-pill--{{ release.unit.status }}">{{ release.unit.get_status_display }}</span></p>
+        <p class="mb-3">Unit <a href="{% url 'inventory:unit_detail' release.unit_id %}" class="inv-mono">{{ release.unit.identifier }}</a> is currently <span class="inv-pill inv-pill--{{ release.unit.status }}">{{ release.unit.get_status_display }}</span></p>
         <div class="inv-field mb-3">
             <span class="form-label d-block">{{ form.return_to.label }}</span>
             {% for radio in form.return_to %}<div class="form-check">{{ radio.tag }} <label class="form-check-label" for="{{ radio.id_for_label }}">{{ radio.choice_label }}</label></div>{% endfor %}

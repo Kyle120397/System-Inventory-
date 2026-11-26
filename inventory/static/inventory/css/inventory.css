@@ -317,6 +317,33 @@ html[data-bs-theme="dark"] .inv-warn-num { color: #f2b54a; }
     .inv-form-cols.has-units > .inv-form-col + .inv-form-col { border-left: 0; padding-left: 0; border-top: 1px solid var(--table-border); padding-top: 1.25rem; }
 }
 
+/* Equipment releases — 26 Nov 2026 */
+.inv-filter--releases { grid-template-columns: minmax(220px, 2fr) repeat(4, minmax(140px, 1fr)) auto; }
+@media (max-width: 1100px) {
+    .inv-filter--releases { grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); }
+    .inv-filter--releases .inv-filter-search { grid-column: 1 / -1; }
+}
+@media (max-width: 640px) {
+    .inv-filter--releases { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .inv-filter--releases .inv-filter-search, .inv-filter--releases .inv-filter-buttons { grid-column: 1 / -1; }
+}
+.inv-nowrap { white-space: nowrap; }
+.inv-table--releases td { vertical-align: middle; }
+.inv-quick-status { display: flex; gap: .35rem; align-items: center; margin: 0; }
+.inv-page .inv-quick-status .inv-status-select { min-width: 165px; font-weight: 600; font-size: .8rem; border-radius: 999px; padding-top: .3rem; padding-bottom: .3rem; }
+.inv-page .inv-quick-status .inv-status-select--awaiting { border-color: #e3a72f; background-color: #fff6e0; color: #6b4200; }
+.inv-page .inv-quick-status .inv-status-select--installed { border-color: #6cc4a1; background-color: #e7f7f0; color: #0b5c40; }
+.inv-page .inv-quick-status .inv-status-select--pending,
+.inv-page .inv-quick-status .inv-status-select--reschedule { border-color: #e39a12; background-color: #fff3df; color: #6b4200; }
+.inv-page .inv-quick-status .inv-status-select--modem_replacement { border-color: #8b9ff0; background-color: #eef1fd; color: #27348a; }
+html[data-bs-theme="dark"] .inv-page .inv-quick-status .inv-status-select { background-color: var(--surface-raised); color: var(--text); }
+.inv-form-col > .inv-section + .inv-section { margin-top: 1.5rem; padding-top: 1.25rem; border-top: 1px solid var(--table-border); }
+[data-pulled-section] { transition: background-color .2s; }
+[data-pulled-section].is-expected { background: rgba(227, 154, 18, .08); border-radius: 12px; padding: 1rem 1.1rem 1.1rem !important; }
+[data-pulled-section].is-expected > legend { float: left; width: 100%; color: #7a4b00; }
+[data-pulled-section].is-expected > legend + * { clear: both; }
+@media (prefers-reduced-motion: reduce) { [data-pulled-section] { transition: none; } }
+
 /* ---- Older report/print styles below (reports page keeps the workbook layout) ---- */
 .page-title-row {
     display: flex;

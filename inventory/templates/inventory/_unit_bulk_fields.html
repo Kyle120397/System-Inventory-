@@ -5,7 +5,7 @@
         <label class="form-label" for="{{ units_form.lines.id_for_label }}">{{ units_form.lines.label }}</label>
         {{ units_form.lines }}
         <div class="d-flex flex-wrap justify-content-between gap-2">
-            <div class="inv-help">Serial, PON serial or MAC address.</div>
+            <div class="inv-help">{% if product.pk %}{{ product.identifier_label }} of each unit.{% else %}The code chosen in Identified by: S/N, PON S/N or MAC.{% endif %}</div>
             <div class="inv-help fw-semibold" data-unit-count aria-live="polite"></div>
         </div>
         {% if units_form.lines.errors %}

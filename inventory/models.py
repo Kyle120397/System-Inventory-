@@ -40,6 +40,17 @@ class Product(models.Model):
     serial = models.CharField(
         "Item code", max_length=50, unique=True, null=True, blank=True
     )
+
+    class IdentifierKind(models.TextChoices):
+        SERIAL = "serial", "S/N"
+        PON = "pon", "PON S/N"
+        MAC = "mac", "MAC address"
+
+    # Which code tells this product's units apart: VSOL modems use the PON S/N,
+    # Mercusys the MAC, switches and most other items the S/N.
+    identifier_kind = models.CharField(
+        "Identified by", max_length=10, choices=IdentifierKind.choices, default=IdentifierKind.SERIAL,
+    )
     category = models.CharField(
         max_length=50, choices=CATEGORY_CHOICES, default="other"
     )
@@ -87,6 +98,14 @@ class Product(models.Model):
     @property
     def requires_serial(self):
         return self.category in self.SERIALIZED_CATEGORIES
+
+    @property
+    def identifier_label(self):
+        return self.get_identifier_kind_display()
+
+    @property
+    def identifies_by_mac(self):
+        return self.identifier_kind == self.IdentifierKind.MAC
 
     def in_stock_units(self):
         return self.units.filter(status=StockUnit.Status.IN_STOCK).count()
@@ -159,7 +178,14 @@ class StockUnit(models.Model):
         indexes = [models.Index(fields=["product", "status"], name="inv_unit_prod_status_idx")]
 
     def __str__(self):
-        return f"{self.product.name} {self.serial_number or self.mac_address or f'#{self.pk}'}"
+        return f"{self.product.name} {self.identifier or f'#{self.pk}'}"
+
+    @property
+    def identifier(self):
+        """The code this unit is known by: the MAC for MAC products, else the S/N or PON S/N."""
+        if self.product.identifies_by_mac:
+            return self.mac_address or self.serial_number or ""
+        return self.serial_number or self.mac_address or ""
 
 
 class EquipmentRelease(models.Model):

@@ -1,12 +1,12 @@
 {% extends 'inventory/base.html' %}
-{% block title %}{{ unit.serial_number|default:unit.mac_address|default:"Unit" }} — {{ product.name }} — Technical Inventory{% endblock %}
+{% block title %}{{ unit.identifier|default:"Unit" }} — {{ product.name }} — Technical Inventory{% endblock %}
 {% block content %}
 <div class="inv-page">
     <header class="inv-header">
         <div>
             <a href="{% url 'inventory:product_detail' product.pk %}" class="inv-back"><i class="bi bi-arrow-left" aria-hidden="true"></i> {{ product.name }}</a>
-            <h1 class="inv-mono inv-h1-mono">{{ unit.serial_number|default:unit.mac_address|default:"Unit without identifier" }}</h1>
-            <p class="inv-sub inv-sub--pill"><span class="inv-pill inv-pill--{{ unit.status }}">{{ unit.get_status_display }}</span> {{ product.name }}{% if unit.mac_address and unit.serial_number %} · <span class="inv-mono">{{ unit.mac_address }}</span>{% endif %}</p>
+            <h1 class="inv-mono inv-h1-mono">{{ unit.identifier|default:"Unit without identifier" }}</h1>
+            <p class="inv-sub inv-sub--pill"><span class="inv-pill inv-pill--{{ unit.status }}">{{ unit.get_status_display }}</span> {{ product.name }}</p>
         </div>
         {% if perms.inventory.change_stockunit %}
         <div class="inv-actions"><a href="{% url 'inventory:unit_update' unit.pk %}" class="btn btn-outline-primary"><i class="bi bi-pencil-square" aria-hidden="true"></i> Edit unit</a></div>
@@ -17,8 +17,9 @@
         <section class="inv-card" aria-labelledby="unit-info">
             <div class="inv-card-head"><h2 id="unit-info">Details</h2></div>
             <dl class="inv-dl">
-                <div><dt>Identifier</dt><dd class="inv-mono">{{ unit.serial_number|default:"—" }}</dd></div>
-                {% if unit.mac_address %}<div><dt>MAC address</dt><dd class="inv-mono">{{ unit.mac_address }}</dd></div>{% endif %}
+                <div><dt>{{ product.identifier_label }}</dt><dd class="inv-mono">{{ unit.identifier|default:"—" }}</dd></div>
+                {% if product.identifies_by_mac %}{% if unit.serial_number and unit.mac_address %}<div><dt>S/N (older record)</dt><dd class="inv-mono">{{ unit.serial_number }}</dd></div>{% endif %}
+                {% elif unit.mac_address and unit.serial_number %}<div><dt>MAC address</dt><dd class="inv-mono">{{ unit.mac_address }}</dd></div>{% endif %}
                 {% if unit.gpon %}<div><dt>GPON</dt><dd class="inv-mono">{{ unit.gpon }}</dd></div>{% endif %}
                 <div><dt>Status</dt><dd><span class="inv-pill inv-pill--{{ unit.status }}">{{ unit.get_status_display }}</span></dd></div>
                 <div><dt>Received</dt><dd>{{ unit.date_received|date:"M j, Y" }}</dd></div>
