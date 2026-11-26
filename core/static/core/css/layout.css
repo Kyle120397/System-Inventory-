@@ -96,6 +96,33 @@ body::before {
     font-weight: 650;
     letter-spacing: .035em;
 }
+/* "All modules": a plain, visible way back to the module selector (26 Nov 2026).
+   The logo still links there too. Collapsed, it becomes a grid icon with a tooltip. */
+.sidebar-home {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    margin: 0 16px 12px;
+    padding: 9px 12px;
+    min-height: 42px;
+    border: 1px solid var(--sidebar-border, rgba(255, 255, 255, .22));
+    border-radius: 10px;
+    background: rgba(255, 255, 255, .07);
+    color: var(--sidebar-link-hover, #ffffff);
+    font-size: .86rem;
+    font-weight: 600;
+    text-decoration: none;
+    white-space: nowrap;
+}
+.sidebar-home:hover { background: var(--sidebar-hover, rgba(255, 255, 255, .14)); color: var(--sidebar-link-hover, #ffffff); }
+.sidebar-home:focus-visible { outline: 2px solid #c0bbff; outline-offset: 2px; }
+.sidebar-home .bi { font-size: 1rem; line-height: 1; }
+.sidebar-home-grid { display: none; }
+.sidebar.collapsed .sidebar-home { justify-content: center; width: 42px; margin: 0 auto 12px; padding: 0; }
+.sidebar.collapsed .sidebar-home-text, .sidebar.collapsed .sidebar-home-back { display: none; }
+.sidebar.collapsed .sidebar-home-grid { display: block; }
+/* Collapsed, the logo's grid symbol would duplicate this button. */
+.sidebar.collapsed .sidebar-brand { display: none; }
 .sidebar-divider { flex: 0 0 auto; height: 2px; margin: 0 16px 10px; border-radius: 2px; background: var(--nav-accent, var(--accent)); }
 .sidebar.collapsed .sidebar-divider { margin: 4px 16px 10px; }
 .sidebar.collapsed .sidebar-brand { width: 34px; height: 34px; padding: 0; background: transparent; }

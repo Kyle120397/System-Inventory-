@@ -62,6 +62,14 @@ html[data-theme="notepad"] .sidebar-toggle {
 html[data-theme="notepad"] .sidebar-toggle:hover { background: var(--np-band); color: var(--np-ink); }
 html[data-theme="notepad"] .sidebar-brand:focus-visible,
 html[data-theme="notepad"] .sidebar-toggle:focus-visible { outline-color: var(--np-accent); }
+html[data-theme="notepad"] .sidebar-home {
+    border: 1px solid var(--np-line);
+    background: var(--np-sheet);
+    color: var(--np-ink);
+    box-shadow: var(--np-shadow);
+}
+html[data-theme="notepad"] .sidebar-home:hover { background: var(--np-band); color: var(--np-ink); }
+html[data-theme="notepad"] .sidebar-home:focus-visible { outline-color: var(--np-accent); }
 html[data-theme="notepad"] .sidebar-module {
     justify-content: flex-start;
     padding: 6px 20px 10px;
@@ -165,6 +173,7 @@ html:is([data-theme="light"], [data-theme="dark"]) .sidebar-toggle:focus-visible
 html:is([data-theme="light"], [data-theme="dark"]) .sidebar.collapsed .sidebar-brand { width: 34px; height: 34px; align-items: center; }
 html:is([data-theme="light"], [data-theme="dark"]) .sidebar.collapsed .sidebar-header { padding: 16px 10px 10px; }
 html:is([data-theme="light"], [data-theme="dark"]) .sidebar-brand-symbol { color: var(--sidebar-link); }
+html:is([data-theme="light"], [data-theme="dark"]) .sidebar-home:focus-visible { outline-color: var(--np-signal); }
 html:is([data-theme="light"], [data-theme="dark"]) .sidebar-module {
     justify-content: flex-start;
     padding: 6px 20px 12px;

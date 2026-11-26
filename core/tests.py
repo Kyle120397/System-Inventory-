@@ -207,6 +207,9 @@ class AccountSettingsTests(TestCase):
                 self.assertNotContains(response, 'Back to Records')
                 if name != "landing_page":
                     self.assertContains(response, 'class="sidebar-brand"')
+                    # A visible "All modules" button leads back to the module selector.
+                    self.assertContains(response, 'class="sidebar-home" title="All modules" aria-label="All modules"')
+                    self.assertContains(response, '<span class="sidebar-home-text">All modules</span>', html=False)
 
     def test_access_overview_checks_each_auth_permission(self):
         from django.contrib.auth.models import Permission
