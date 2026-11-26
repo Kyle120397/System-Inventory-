@@ -18,12 +18,12 @@
         <a href="{% url 'inventory:product_list' %}" class="inv-card inv-stat inv-stat--link{% if not filtered %} is-current{% endif %}">
             <span class="inv-stat-label">Products</span>
             <span class="inv-stat-value">{{ total_products }}</span>
-            <span class="inv-stat-note">{{ total_quantity }} unit{{ total_quantity|pluralize }} on hand</span>
+            <span class="inv-stat-note">Stocked units {{ total_quantity }}</span>
         </a>
         <div class="inv-card inv-stat">
-            <span class="inv-stat-label">Out with the team</span>
+            <span class="inv-stat-label">Out</span>
             <span class="inv-stat-value">{{ out_with_team }}</span>
-            <span class="inv-stat-note">Released units not yet installed back or returned</span>
+            <span class="inv-stat-note">Released units</span>
         </div>
         <div class="inv-card inv-stat">
             <span class="inv-stat-label">Stock value</span>
@@ -33,7 +33,7 @@
         <a href="?stock=low" class="inv-card inv-stat inv-stat--link{% if selected_stock == 'low' %} is-current{% endif %}">
             <span class="inv-stat-label">Low stock {% if low_stock %}<span class="inv-flag">reorder</span>{% endif %}</span>
             <span class="inv-stat-value">{{ low_stock }}</span>
-            <span class="inv-stat-note">Fewer than {{ low_stock_below }} on hand</span>
+            <span class="inv-stat-note">Fewer than {{ low_stock_below }} stocked units</span>
         </a>
         <a href="?stock=out" class="inv-card inv-stat inv-stat--link{% if selected_stock == 'out' %} is-current{% endif %}">
             <span class="inv-stat-label">Out of stock {% if out_of_stock %}<span class="inv-flag inv-flag--danger">empty</span>{% endif %}</span>
@@ -49,7 +49,7 @@
                 <label for="stock-search">Search</label>
                 <div class="inv-search">
                     <i class="bi bi-search" aria-hidden="true"></i>
-                    <input id="stock-search" type="search" name="search" class="form-control" placeholder="Product name or item code" value="{{ search_query }}">
+                    <input id="stock-search" type="search" name="search" class="form-control" placeholder="Product name, serial or MAC" value="{{ search_query }}">
                 </div>
             </div>
             <div><label for="stock-category">Category</label>
@@ -87,7 +87,7 @@
                     <tr>
                         <th scope="col">Product</th>
                         <th scope="col">Local</th>
-                        <th scope="col" class="num">On hand</th>
+                        <th scope="col" class="num">Stocked</th>
                         <th scope="col" class="num">Out</th>
                         <th scope="col" class="num" title="For checking or defective">Check</th>
                         <th scope="col" class="num">Price</th>

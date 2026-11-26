@@ -1,10 +1,11 @@
 from decimal import Decimal
 
 from django import forms
+from django.db.models import Q
 from django.utils import timezone
 
 from .models import CollectionRecord, EquipmentRelease, Product, StockUnit
-from .units import MAX_BULK_UNITS, normalize_mac, parse_unit_lines
+from .units import MAX_BULK_UNITS, normalize_identifier, normalize_mac, parse_unit_lines
 
 MAC_HELP = "Enter 12 hexadecimal digits, e.g. AA:BB:CC:DD:EE:FF (dashes or no separator are fine)."
 
@@ -14,7 +15,6 @@ class ProductForm(forms.ModelForm):
         model = Product
         fields = [
             "name",
-            "serial",
             "category",
             "local",
             "quantity",
@@ -25,7 +25,6 @@ class ProductForm(forms.ModelForm):
         ]
         widgets = {
             "name": forms.TextInput(attrs={"class": "form-control"}),
-            "serial": forms.TextInput(attrs={"class": "form-control"}),
             "category": forms.Select(attrs={"class": "form-select"}),
             "local": forms.Select(attrs={"class": "form-select"}),
             "quantity": forms.NumberInput(attrs={"class": "form-control", "min": 0}),
@@ -39,7 +38,8 @@ class ProductForm(forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields["serial"].help_text = "Optional. Serial numbers and MAC addresses are entered per unit."
+        for field in self.fields.values():
+            field.help_text = ""
         # Quantity is typed only while a product still waits for its physical count.
         if self.instance.tracks_units:
             del self.fields["quantity"]
@@ -47,19 +47,20 @@ class ProductForm(forms.ModelForm):
     def clean_name(self):
         return self.cleaned_data["name"].strip()
 
-    def clean_serial(self):
-        # Stored as NULL when empty so several products can have no item code.
-        return (self.cleaned_data.get("serial") or "").strip() or None
-
 
 class StockUnitForm(forms.ModelForm):
-    """Edit one unit. The product is fixed (``instance.product``)."""
+    """Edit one unit. The product is fixed (``instance.product``).
+
+    A unit has one identifier (serial, PON serial or MAC), kept in ``serial_number``.
+    MAC and GPON fields only appear for older units that already have one.
+    """
 
     class Meta:
         model = StockUnit
         fields = ["serial_number", "mac_address", "gpon", "status", "date_received", "remarks"]
+        labels = {"serial_number": "Identifier"}
         widgets = {
-            "serial_number": forms.TextInput(attrs={"class": "form-control"}),
+            "serial_number": forms.TextInput(attrs={"class": "form-control", "placeholder": "Serial, PON serial or MAC"}),
             "mac_address": forms.TextInput(attrs={"class": "form-control", "placeholder": "AA:BB:CC:DD:EE:FF"}),
             "gpon": forms.TextInput(attrs={"class": "form-control"}),
             "status": forms.Select(attrs={"class": "form-select"}),
@@ -67,13 +68,19 @@ class StockUnitForm(forms.ModelForm):
             "remarks": forms.Textarea(attrs={"class": "form-control", "rows": 3}),
         }
 
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        for name in ("mac_address", "gpon"):
+            if not getattr(self.instance, name):
+                del self.fields[name]
+
     def clean_serial_number(self):
-        serial = (self.cleaned_data.get("serial_number") or "").strip() or None
+        serial = normalize_identifier(self.cleaned_data.get("serial_number"))
         if serial:
-            clash = StockUnit.objects.filter(serial_number__iexact=serial).exclude(pk=self.instance.pk)
-            clash = clash.select_related("product").first()
+            clash = StockUnit.objects.filter(Q(serial_number__iexact=serial) | Q(mac_address=serial))
+            clash = clash.exclude(pk=self.instance.pk).select_related("product").first()
             if clash:
-                raise forms.ValidationError(f"Serial {serial} is already recorded on {clash.product.name}.")
+                raise forms.ValidationError(f"{serial} is already recorded on {clash.product.name}.")
         return serial
 
     def clean_mac_address(self):
@@ -94,11 +101,9 @@ class StockUnitForm(forms.ModelForm):
     def clean(self):
         cleaned = super().clean()
         if self.instance.product.requires_serial:
-            category = self.instance.product.get_category_display().lower()
             if not cleaned.get("serial_number") and "serial_number" not in self.errors:
-                self.add_error("serial_number", f"Serial # is required for a {category}.")
-            if not cleaned.get("mac_address") and "mac_address" not in self.errors:
-                self.add_error("mac_address", f"MAC address is required for a {category}.")
+                category = self.instance.product.get_category_display().lower()
+                self.add_error("serial_number", f"Each {category} needs an identifier.")
         return cleaned
 
 
@@ -110,27 +115,25 @@ class StockUnitBulkForm(forms.Form):
     """
 
     lines = forms.CharField(
-        label="Units: one per line — Serial, MAC address, GPON (optional)",
+        label="Units, one per line",
         required=False,
-        widget=forms.Textarea(attrs={"class": "form-control unit-bulk-lines", "rows": 10, "spellcheck": "false",
-                                     "data-unit-lines": "1"}),
-        help_text="Paste straight from Excel (the Serial, MAC and GPON columns), or separate with commas.",
+        widget=forms.Textarea(attrs={"class": "form-control unit-bulk-lines", "rows": 12, "spellcheck": "false",
+                                     "data-unit-lines": "1",
+                                     "placeholder": "Serial, PON serial or MAC address, one per line"}),
     )
     count = forms.IntegerField(
-        label="Or: number of units without serial numbers",
+        label="Or: number of units (no identifiers)",
         required=False,
         min_value=0,
         max_value=MAX_BULK_UNITS,
         widget=forms.NumberInput(attrs={"class": "form-control", "min": 0, "max": MAX_BULK_UNITS}),
-        help_text="For items like keyboards or cables. Not for modems and switches.",
     )
     date_received = forms.DateField(
         required=False,
         widget=forms.DateInput(attrs={"class": "form-control", "type": "date"}),
-        help_text="Today if left empty.",
     )
     remarks = forms.CharField(
-        label="Remarks for every unit (optional)",
+        label="Remarks (optional)",
         required=False,
         max_length=500,
         widget=forms.TextInput(attrs={"class": "form-control", "placeholder": "e.g. Box 3, delivery receipt no."}),
@@ -148,7 +151,7 @@ class StockUnitBulkForm(forms.Form):
         cleaned = super().clean()
         count = cleaned.get("count") or 0
         if count and self.product.requires_serial:
-            self.add_error("count", "Modems and switches need a serial and MAC for every unit. Use the lines box.")
+            self.add_error("count", "Modems and switches need an identifier for every unit. Paste them in the units box.")
         rows, errors = parse_unit_lines(cleaned.get("lines", ""), self.product)
         for message in errors:
             self.add_error("lines", message)

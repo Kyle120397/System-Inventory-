@@ -5,19 +5,12 @@
         <label class="form-label" for="{{ units_form.lines.id_for_label }}">{{ units_form.lines.label }}</label>
         {{ units_form.lines }}
         <div class="d-flex flex-wrap justify-content-between gap-2">
-            <div class="inv-help">{{ units_form.lines.help_text }}</div>
+            <div class="inv-help">Serial, PON serial or MAC address.</div>
             <div class="inv-help fw-semibold" data-unit-count aria-live="polite"></div>
         </div>
         {% if units_form.lines.errors %}
         <ul class="inv-error mb-0 ps-3">{% for error in units_form.lines.errors %}<li>{{ error }}</li>{% endfor %}</ul>
         {% endif %}
-        <details class="mt-2 small">
-            <summary>Example</summary>
-            <pre class="unit-bulk-lines mb-0 mt-2">SN-0001, AA:BB:CC:DD:EE:01, GPON-0001
-SN-0002, AA-BB-CC-DD-EE-02
-SN-0003	AABBCCDDEE03</pre>
-            <p class="inv-help mb-0">MAC addresses may use colons, dashes or no separator; they are saved as AA:BB:CC:DD:EE:FF. A header row copied from Excel is skipped. If any line has a problem, nothing is saved and every problem is listed.</p>
-        </details>
     </div>
     {% if units_form.count %}{% include "inventory/_field.html" with field=units_form.count %}{% endif %}
     {% include "inventory/_field.html" with field=units_form.date_received %}

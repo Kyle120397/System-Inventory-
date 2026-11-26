@@ -3,6 +3,7 @@
 import re
 
 from django.db import transaction
+from django.db.models import Q
 from django.db.models.functions import Upper
 
 MAX_BULK_UNITS = 500
@@ -29,76 +30,71 @@ def normalize_mac(raw):
     return ":".join(digits[i:i + 2] for i in range(0, 12, 2))
 
 
-def _split_line(line):
-    """Cells of one pasted line: tab (Excel), comma or semicolon; otherwise spaces."""
-    if _CELL_SEPARATORS.search(line):
-        return [cell.strip() for cell in _CELL_SEPARATORS.split(line)]
-    return line.split()
+_HEADER_IDENTIFIER = {"identifier", "serial / pon / mac", "mac", "mac address", "pon", "pon serial"}
+
+
+def normalize_identifier(raw):
+    """One unit identifier as stored: trimmed; a plain MAC becomes ``AA:BB:CC:DD:EE:FF``.
+
+    Anything else (a serial, a PON serial, a longer code such as
+    ``22:0A:36:01:48:29:1``) is kept exactly as typed.
+    """
+    value = (raw or "").strip()
+    if not value:
+        return None
+    try:
+        return normalize_mac(value)
+    except ValueError:
+        return value
 
 
 def parse_unit_lines(text, product):
-    """Parse "Serial, MAC, GPON" lines (one unit per line) for ``product``.
+    """Parse one identifier per line (serial, PON serial or MAC) for ``product``.
 
     Returns ``(rows, errors)``. Each row is a dict with ``line``, ``serial_number``,
-    ``mac_address`` and ``gpon``. ``errors`` lists every problem with its line number,
-    so the whole box can be fixed in one pass. Callers save nothing when there are
-    errors. A header row copied from Excel is skipped.
+    ``mac_address`` and ``gpon``; the identifier goes in ``serial_number``.
+    ``errors`` lists every problem with its line number, so the whole box can be
+    fixed in one pass. Callers save nothing when there are errors. A header row
+    copied from Excel is skipped.
     """
     from .models import StockUnit
 
     rows, errors = [], []
-    serial_lines, mac_lines = {}, {}
+    seen = {}
     first = True
     for number, line in enumerate((text or "").splitlines(), start=1):
-        if not line.strip():
+        value = line.strip()
+        if not value:
             continue
-        cells = _split_line(line)
-        if first and cells and cells[0].strip().lower() in _HEADER_WORDS:
+        if first and value.lower() in _HEADER_WORDS | _HEADER_IDENTIFIER:
             first = False
             continue
         first = False
-        if len(cells) > 3:
-            errors.append(f"Line {number}: expected Serial, MAC, GPON but found {len(cells)} columns.")
+        if _CELL_SEPARATORS.search(value):
+            errors.append(f"Line {number}: enter one identifier per line (serial, PON serial or MAC).")
             continue
-        cells += [""] * (3 - len(cells))
-        serial, mac_raw, gpon = (cell.strip() for cell in cells)
-        try:
-            mac = normalize_mac(mac_raw)
-        except ValueError:
-            errors.append(f"Line {number}: {mac_raw} is not a valid MAC address.")
+        identifier = normalize_identifier(value)
+        key = identifier.upper()
+        if key in seen:
+            errors.append(f"Line {number}: {identifier} repeats line {seen[key]}.")
             continue
-        if product.requires_serial:
-            if not serial:
-                errors.append(f"Line {number}: Serial # is required for this product.")
-            if not mac:
-                errors.append(f"Line {number}: MAC address is required for this product.")
-        if serial:
-            key = serial.upper()
-            if key in serial_lines:
-                errors.append(f"Line {number}: serial {serial} repeats line {serial_lines[key]}.")
-            serial_lines.setdefault(key, number)
-        if mac:
-            if mac in mac_lines:
-                errors.append(f"Line {number}: MAC {mac} repeats line {mac_lines[mac]}.")
-            mac_lines.setdefault(mac, number)
-        rows.append({"line": number, "serial_number": serial or None, "mac_address": mac, "gpon": gpon})
+        seen[key] = number
+        rows.append({"line": number, "serial_number": identifier, "mac_address": None, "gpon": ""})
 
     if len(rows) > MAX_BULK_UNITS:
         errors.append(f"Add at most {MAX_BULK_UNITS} units at a time ({len(rows)} entered).")
 
-    # Serials and MACs already recorded on any product (serials compared case-insensitively).
-    if serial_lines:
+    # Identifiers already recorded on any unit, as its serial (any case) or its MAC.
+    if seen:
         taken = (
             StockUnit.objects.annotate(serial_upper=Upper("serial_number"))
-            .filter(serial_upper__in=list(serial_lines))
+            .filter(Q(serial_upper__in=list(seen)) | Q(mac_address__in=list(seen)))
             .select_related("product")
         )
         for unit in taken:
-            line = serial_lines[unit.serial_number.upper()]
-            errors.append(f"Line {line}: serial {unit.serial_number} is already recorded on {unit.product.name}.")
-    if mac_lines:
-        for unit in StockUnit.objects.filter(mac_address__in=list(mac_lines)).select_related("product"):
-            errors.append(f"Line {mac_lines[unit.mac_address]}: MAC {unit.mac_address} is already recorded on {unit.product.name}.")
+            for value in {unit.serial_number, unit.mac_address} - {None, ""}:
+                if value.upper() in seen:
+                    errors.append(f"Line {seen[value.upper()]}: {value} is already recorded on {unit.product.name}.")
 
     errors.sort(key=lambda message: int(message.split(":")[0].split()[1]) if message.startswith("Line ") else 0)
     return rows, errors

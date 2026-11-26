@@ -304,6 +304,19 @@ html[data-bs-theme="dark"] .inv-warn-num { color: #f2b54a; }
     .inv-filter--stock .inv-filter-search, .inv-filter--stock .inv-filter-buttons { grid-column: 1 / -1; }
 }
 
+/* Add / edit product: wide form, product fields beside the units box — 26 Nov 2026 */
+.inv-form.inv-form--wide { max-width: 1280px; }
+.inv-form-cols { display: grid; gap: 1.5rem 2.25rem; grid-template-columns: minmax(0, 1fr); }
+.inv-form-cols.has-units { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); }
+.inv-form-cols .inv-section { border-top: 0; padding-top: 0; margin-top: 0; }
+.inv-form-cols .inv-form-grid { grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr)); }
+.inv-form-cols.has-units > .inv-form-col + .inv-form-col { border-left: 1px solid var(--table-border); padding-left: 2.25rem; }
+.inv-form-cols .unit-bulk-lines { min-height: 18rem; }
+@media (max-width: 1000px) {
+    .inv-form-cols.has-units { grid-template-columns: minmax(0, 1fr); }
+    .inv-form-cols.has-units > .inv-form-col + .inv-form-col { border-left: 0; padding-left: 0; border-top: 1px solid var(--table-border); padding-top: 1.25rem; }
+}
+
 /* ---- Older report/print styles below (reports page keeps the workbook layout) ---- */
 .page-title-row {
     display: flex;

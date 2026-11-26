@@ -6,15 +6,15 @@
         <div>
             <a href="{% url 'inventory:product_detail' product.pk %}" class="inv-back"><i class="bi bi-arrow-left" aria-hidden="true"></i> {{ product.name }}</a>
             <h1>Edit unit</h1>
-            <p class="inv-sub">{{ unit.serial_number|default:"No serial" }}{% if product.requires_serial %} · Serial and MAC required for a {{ product.get_category_display|lower }}{% endif %}</p>
+            <p class="inv-sub">{{ product.name }}</p>
         </div>
     </header>
     <form method="POST" class="inv-card">{% csrf_token %}
         {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
         <div class="inv-form-grid">
             {% include "inventory/_field.html" with field=form.serial_number %}
-            {% include "inventory/_field.html" with field=form.mac_address %}
-            {% include "inventory/_field.html" with field=form.gpon %}
+            {% if "mac_address" in form.fields %}{% include "inventory/_field.html" with field=form.mac_address %}{% endif %}
+            {% if "gpon" in form.fields %}{% include "inventory/_field.html" with field=form.gpon %}{% endif %}
             {% include "inventory/_field.html" with field=form.status %}
             {% include "inventory/_field.html" with field=form.date_received %}
             {% include "inventory/_field.html" with field=form.remarks wide=True %}

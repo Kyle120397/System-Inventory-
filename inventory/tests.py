@@ -300,8 +300,9 @@ class ProductTests(TestCase):
     def test_create_edit_delete_with_visible_messages(self):
         response = self.client.post(reverse("inventory:product_create"), self.form_data(), follow=True)
         self.assertContains(response, "Product added successfully.")
-        product = Product.objects.get(serial="R-1")
+        product = Product.objects.get(name="Router")
         self.assertTrue(product.tracks_units)
+        self.assertIsNone(product.serial)
         response = self.client.post(
             reverse("inventory:product_update", args=[product.pk]),
             self.form_data(name="Router v2", quantity=4), follow=True,
@@ -314,13 +315,14 @@ class ProductTests(TestCase):
         self.assertContains(response, "Product deleted successfully.")
         self.assertFalse(Product.objects.filter(pk=product.pk).exists())
 
-    def test_duplicate_serial_is_rejected(self):
-        self.product("DUP-1")
-        self.assertFalse(ProductForm(data=self.form_data(serial="DUP-1")).is_valid())
-
-    def test_item_code_is_optional_and_empty_is_stored_as_null(self):
+    def test_item_code_is_not_asked_and_old_codes_are_kept(self):
+        self.assertNotIn("serial", ProductForm().fields)
+        old = self.product("OLD-CODE")
+        form = ProductForm(data=self.form_data(name="Modem v2"), instance=old)
+        self.assertTrue(form.is_valid(), form.errors)
+        self.assertEqual(form.save().serial, "OLD-CODE")
         for name in ("Keyboard", "Mouse"):
-            form = ProductForm(data=self.form_data(name=name, serial="  "))
+            form = ProductForm(data=self.form_data(name=name))
             self.assertTrue(form.is_valid(), form.errors)
             self.assertIsNone(form.save().serial)
 
@@ -454,12 +456,21 @@ class ProductDetailTests(TestCase):
         self.modem.refresh_from_db()
         self.assertEqual(self.modem.quantity, 0)
 
-    def test_modem_unit_requires_serial_and_mac(self):
+    def test_modem_unit_requires_an_identifier_but_not_a_mac(self):
         url = reverse("inventory:unit_update", args=[self.in_stock.pk])
         response = self.client.post(url, self.unit_data(serial_number="", mac_address=""))
         form = response.context["form"]
         self.assertIn("serial_number", form.errors)
-        self.assertIn("mac_address", form.errors)
+        self.assertNotIn("mac_address", form.errors)
+        response = self.client.post(url, self.unit_data(serial_number="22:0A:36:01:48:29:1", mac_address=""))
+        self.assertEqual(response.status_code, 302)
+
+    def test_mac_and_gpon_fields_only_for_units_that_have_them(self):
+        bare = StockUnit.objects.create(product=self.modem, serial_number="22:0B:36:00:84:51:2")
+        form = self.client.get(reverse("inventory:unit_update", args=[bare.pk])).context["form"]
+        self.assertNotIn("mac_address", form.fields)
+        self.assertNotIn("gpon", form.fields)
+        self.assertEqual(form.fields["serial_number"].label, "Identifier")
 
     def test_serial_and_mac_duplicates_are_rejected(self):
         url = reverse("inventory:unit_update", args=[self.in_stock.pk])
@@ -506,54 +517,47 @@ class ProductDetailTests(TestCase):
 
 class ParseUnitLinesTests(TestCase):
     def setUp(self):
-        self.modem = Product.objects.create(name="GPON Vsol WiFi 6", category="modem")
+        self.modem = Product.objects.create(name="Mercusys 50G", category="modem")
         self.keyboard = Product.objects.create(name="USB keyboard", category="keyboard")
 
-    def test_excel_tabs_commas_spaces_and_header(self):
+    def test_one_identifier_per_line_kept_as_typed(self):
         text = (
-            "Serial #\tMAC Address\tGPON\n"
-            "SN-0001\taa-bb-cc-dd-ee-01\tGPON-0001\n"
-            "SN-0002, AABBCCDDEE02\n"
+            "Serial\n"
+            "22:0A:36:01:48:29:1\n"
+            "  22:0A:36:03:91:74:5  \n"
             "\n"
-            "SN-0003 aa:bb:cc:dd:ee:03\n"
+            "ZTEGC8F21A07\n"
+            "aa-bb-cc-dd-ee-01\n"
         )
         rows, errors = parse_unit_lines(text, self.modem)
         self.assertEqual(errors, [])
-        self.assertEqual([r["serial_number"] for r in rows], ["SN-0001", "SN-0002", "SN-0003"])
-        self.assertEqual(rows[0]["mac_address"], "AA:BB:CC:DD:EE:01")
-        self.assertEqual(rows[0]["gpon"], "GPON-0001")
-        self.assertEqual(rows[1]["mac_address"], "AA:BB:CC:DD:EE:02")
-        self.assertEqual(rows[1]["gpon"], "")
+        self.assertEqual(
+            [r["serial_number"] for r in rows],
+            ["22:0A:36:01:48:29:1", "22:0A:36:03:91:74:5", "ZTEGC8F21A07", "AA:BB:CC:DD:EE:01"],
+        )
+        self.assertTrue(all(r["mac_address"] is None and r["gpon"] == "" for r in rows))
 
     def test_every_problem_is_listed_with_its_line(self):
         StockUnit.objects.create(product=self.keyboard, serial_number="TAKEN-1", mac_address="AA:BB:CC:DD:EE:99")
         text = "\n".join([
-            "SN-1",                          # 1: modem without MAC
-            "SN-2, not-a-mac",               # 2: invalid MAC
-            "SN-3, AA:BB:CC:DD:EE:03",       # 3: fine
-            "sn-3, AA:BB:CC:DD:EE:04",       # 4: serial repeats line 3 (case-insensitive)
-            "SN-5, AA:BB:CC:DD:EE:03",       # 5: MAC repeats line 3
-            "taken-1, AA:BB:CC:DD:EE:06",    # 6: serial already recorded
-            "SN-7, aabbccddee99",            # 7: MAC already recorded
-            "a, b, c, d",                    # 8: too many columns
+            "SN-1",                       # 1: fine
+            "sn-1",                       # 2: repeats line 1 (case-insensitive)
+            "SN-3, AA:BB:CC:DD:EE:03",    # 3: two values on one line
+            "taken-1",                    # 4: already recorded as a serial
+            "aabbccddee99",               # 5: already recorded as a MAC
+            "SN-6",                       # 6: fine
         ])
         rows, errors = parse_unit_lines(text, self.modem)
         joined = "\n".join(errors)
         for expected in (
-            "Line 1: MAC address is required", "Line 2: not-a-mac is not a valid MAC",
-            "Line 4: serial sn-3 repeats line 3", "Line 5: MAC AA:BB:CC:DD:EE:03 repeats line 3",
-            "Line 6: serial TAKEN-1 is already recorded on USB keyboard",
-            "Line 7: MAC AA:BB:CC:DD:EE:99 is already recorded on USB keyboard",
-            "Line 8: expected Serial, MAC, GPON",
+            "Line 2: sn-1 repeats line 1",
+            "Line 3: enter one identifier per line",
+            "Line 4: TAKEN-1 is already recorded on USB keyboard",
+            "Line 5: AA:BB:CC:DD:EE:99 is already recorded on USB keyboard",
         ):
             self.assertIn(expected, joined)
-        self.assertNotIn("Line 3", joined)
-        self.assertEqual([int(e.split()[1].rstrip(":")) for e in errors], sorted(int(e.split()[1].rstrip(":")) for e in errors))
-
-    def test_other_categories_accept_lines_without_serial_or_mac(self):
-        rows, errors = parse_unit_lines("KB-1\n, AA:BB:CC:DD:EE:10\n", self.keyboard)
-        self.assertEqual(errors, [])
-        self.assertEqual(rows[1]["serial_number"], None)
+        self.assertNotIn("Line 1:", joined)
+        self.assertNotIn("Line 6", joined)
 
 
 class BulkAddUnitsTests(TestCase):
@@ -564,7 +568,7 @@ class BulkAddUnitsTests(TestCase):
         self.url = reverse("inventory:unit_bulk_add", args=[self.modem.pk])
 
     def box(self, size=10, start=1):
-        return "\n".join(f"VS-{n:04d}\t4C:D7:C8:00:00:{n:02X}\tGPON00{n:04d}" for n in range(start, start + size))
+        return "\n".join(f"22:0A:36:01:48:{n:02d}:1" for n in range(start, start + size))
 
     def test_box_of_ten_in_one_click(self):
         response = self.client.post(self.url, {
@@ -579,10 +583,10 @@ class BulkAddUnitsTests(TestCase):
         self.assertEqual(self.modem.quantity, 10)
 
     def test_nothing_is_saved_when_one_line_is_wrong(self):
-        text = self.box(9) + "\nVS-BAD"
+        text = self.box(9) + "\nVS-BAD, AA:BB:CC:DD:EE:FF"
         response = self.client.post(self.url, {"lines": text, "date_received": "2026-11-24"})
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, "Line 10: MAC address is required")
+        self.assertContains(response, "Line 10: enter one identifier per line")
         self.assertFalse(StockUnit.objects.exists())
 
     def test_empty_date_received_means_today(self):
@@ -596,7 +600,7 @@ class BulkAddUnitsTests(TestCase):
     def test_modems_have_no_count_field_and_reject_count(self):
         page = self.client.get(self.url)
         self.assertNotIn("count", page.context["form"].fields)
-        self.assertContains(page, "Serial and MAC are required for every unit")
+        self.assertContains(page, "One identifier per line")
 
     def test_count_creates_units_without_serials_for_other_items(self):
         keyboard = Product.objects.create(name="USB keyboard", category="keyboard")
@@ -633,7 +637,7 @@ class AddProductWithUnitsTests(TestCase):
         return values
 
     def test_product_and_its_units_in_one_save(self):
-        lines = "\n".join(f"VS-{n}, AA:BB:CC:00:01:{n:02d}" for n in range(1, 11))
+        lines = "\n".join(f"22:0A:36:01:48:{n:02d}:1" for n in range(1, 11))
         response = self.client.post(self.url, self.data(**{"units-lines": lines}), follow=True)
         self.assertContains(response, "Product added successfully. 10 units recorded.")
         product = Product.objects.get(name="GPON Vsol WiFi 6")
@@ -642,9 +646,9 @@ class AddProductWithUnitsTests(TestCase):
         self.assertRedirects(response, reverse("inventory:product_detail", args=[product.pk]))
 
     def test_unit_errors_save_neither_product_nor_units(self):
-        response = self.client.post(self.url, self.data(**{"units-lines": "VS-1"}))
+        response = self.client.post(self.url, self.data(**{"units-lines": "VS-1\nvs-1"}))
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, "MAC address is required")
+        self.assertContains(response, "Line 2: vs-1 repeats line 1")
         self.assertFalse(Product.objects.exists())
         self.assertFalse(StockUnit.objects.exists())
 
@@ -652,7 +656,7 @@ class AddProductWithUnitsTests(TestCase):
         self.client.post(self.url, self.data(name="USB keyboard", category="keyboard", **{"units-count": "3"}))
         self.assertEqual(Product.objects.get(name="USB keyboard").units.count(), 3)
         response = self.client.post(self.url, self.data(name="Router X", **{"units-count": "3"}))
-        self.assertContains(response, "need a serial and MAC for every unit")
+        self.assertContains(response, "need an identifier for every unit")
         self.assertFalse(Product.objects.filter(name="Router X").exists())
 
     def test_product_without_units_is_still_allowed(self):
@@ -666,7 +670,7 @@ class AddProductWithUnitsTests(TestCase):
         self.client.force_login(_inventory_user("product-only", perms))
         page = self.client.get(self.url)
         self.assertIsNone(page.context["units_form"])
-        self.client.post(self.url, self.data(**{"units-lines": "VS-1, AA:BB:CC:00:01:01"}))
+        self.client.post(self.url, self.data(**{"units-lines": "VS-1"}))
         self.assertEqual(Product.objects.get().units.count(), 0)
 
 
@@ -677,7 +681,8 @@ class ReleaseUnitTests(TestCase):
         self.user = _inventory_user("releaser")
         self.client.force_login(self.user)
         self.vsol = Product.objects.create(name="GPON Vsol WiFi 6", category="modem")
-        self.u1 = StockUnit.objects.create(product=self.vsol, serial_number="VS-001", mac_address="4C:D7:C8:00:00:01", gpon="GPON0001")
+        self.u1 = StockUnit.objects.create(product=self.vsol, serial_number="VS-001", mac_address="4C:D7:C8:00:00:01", gpon="GPON0001",
+                                           date_received=date(2026, 11, 20))
         self.u2 = StockUnit.objects.create(product=self.vsol, serial_number="VS-002", mac_address="4C:D7:C8:00:00:02")
         self.vsol.refresh_quantity()
         self.url = reverse("inventory:release_create")

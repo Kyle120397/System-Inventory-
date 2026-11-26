@@ -5,7 +5,7 @@
     <header class="inv-header">
         <div>
             <a href="{% url 'inventory:product_detail' product.pk %}" class="inv-back"><i class="bi bi-arrow-left" aria-hidden="true"></i> {{ product.name }}</a>
-            <h1 class="inv-mono inv-h1-mono">{{ unit.serial_number|default:unit.mac_address|default:"Unit without serial" }}</h1>
+            <h1 class="inv-mono inv-h1-mono">{{ unit.serial_number|default:unit.mac_address|default:"Unit without identifier" }}</h1>
             <p class="inv-sub inv-sub--pill"><span class="inv-pill inv-pill--{{ unit.status }}">{{ unit.get_status_display }}</span> {{ product.name }}{% if unit.mac_address and unit.serial_number %} · <span class="inv-mono">{{ unit.mac_address }}</span>{% endif %}</p>
         </div>
         {% if perms.inventory.change_stockunit %}
@@ -17,9 +17,9 @@
         <section class="inv-card" aria-labelledby="unit-info">
             <div class="inv-card-head"><h2 id="unit-info">Details</h2></div>
             <dl class="inv-dl">
-                <div><dt>Serial #</dt><dd class="inv-mono">{{ unit.serial_number|default:"—" }}</dd></div>
-                <div><dt>MAC address</dt><dd class="inv-mono">{{ unit.mac_address|default:"—" }}</dd></div>
-                <div><dt>GPON</dt><dd class="inv-mono">{{ unit.gpon|default:"—" }}</dd></div>
+                <div><dt>Identifier</dt><dd class="inv-mono">{{ unit.serial_number|default:"—" }}</dd></div>
+                {% if unit.mac_address %}<div><dt>MAC address</dt><dd class="inv-mono">{{ unit.mac_address }}</dd></div>{% endif %}
+                {% if unit.gpon %}<div><dt>GPON</dt><dd class="inv-mono">{{ unit.gpon }}</dd></div>{% endif %}
                 <div><dt>Status</dt><dd><span class="inv-pill inv-pill--{{ unit.status }}">{{ unit.get_status_display }}</span></dd></div>
                 <div><dt>Received</dt><dd>{{ unit.date_received|date:"M j, Y" }}</dd></div>
                 <div><dt>Added by</dt><dd>{% if unit.created_by %}{{ unit.created_by.get_full_name|default:unit.created_by.username }}{% else %}—{% endif %}</dd></div>

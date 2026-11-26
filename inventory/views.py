@@ -295,7 +295,12 @@ def product_list(request):
         total_units=Count("units"),
     )
     if query:
-        products = products.filter(Q(name__icontains=query) | Q(serial__icontains=query))
+        matching = StockUnit.objects.filter(
+            Q(serial_number__icontains=query) | Q(mac_address__icontains=query)
+        ).values("product_id")
+        products = products.filter(
+            Q(name__icontains=query) | Q(serial__icontains=query) | Q(pk__in=matching)
+        )
     if selected_category:
         products = products.filter(category=selected_category)
     if selected_local:
