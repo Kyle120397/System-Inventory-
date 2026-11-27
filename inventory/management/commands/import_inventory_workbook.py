@@ -6,6 +6,10 @@
 
 Always run with --dry-run first and read the summary. Rows already imported are
 skipped, so running it again is safe. Stock counts are never changed.
+
+--update-collections corrects F.E. collection days imported before (status,
+amounts, names, dates) from the sheet. Edits made in the portal to those days are
+replaced by the sheet's values.
 """
 
 from django.contrib.auth import get_user_model
@@ -24,8 +28,10 @@ class Command(BaseCommand):
                             help="Match an Excel equipment name to a product (repeat for each name)")
         parser.add_argument("--sheets", nargs="+", choices=MONTH_SHEETS, help="Only these month sheets")
         parser.add_argument("--dry-run", action="store_true", help="Show what would be imported; save nothing")
+        parser.add_argument("--update-collections", action="store_true",
+                            help="Correct collection days imported before from the sheet instead of skipping them")
 
-    def handle(self, *args, path, user, map, sheets, dry_run, **options):
+    def handle(self, *args, path, user, map, sheets, dry_run, update_collections, **options):
         account = get_user_model().objects.filter(username=user).first()
         if account is None:
             raise CommandError(f'No user "{user}".')
@@ -36,14 +42,18 @@ class Command(BaseCommand):
             excel, product = item.split("=", 1)
             name_map[excel.strip()] = product.strip()
 
-        report = import_workbook(path, user=account, name_map=name_map, sheets=sheets, dry_run=dry_run)
+        report = import_workbook(path, user=account, name_map=name_map, sheets=sheets, dry_run=dry_run,
+                                 update_collections=update_collections)
 
         out = self.stdout
         out.write(self.style.MIGRATE_HEADING("DRY RUN, nothing saved" if dry_run else "Imported"))
-        out.write(f"{'Month':<6} {'Releases':>9} {'Collections':>12}")
+        extra = f" {'Corrected':>10}" if update_collections else ""
+        out.write(f"{'Month':<6} {'Releases':>9} {'Collections':>12}{extra}")
         for sheet in report.releases:
-            out.write(f"{sheet:<6} {report.releases[sheet]:>9} {report.collections[sheet]:>12}")
-        out.write(f"{'Total':<6} {sum(report.releases.values()):>9} {sum(report.collections.values()):>12}")
+            fixed = f" {report.collections_updated.get(sheet, 0):>10}" if update_collections else ""
+            out.write(f"{sheet:<6} {report.releases[sheet]:>9} {report.collections[sheet]:>12}{fixed}")
+        fixed = f" {sum(report.collections_updated.values()):>10}" if update_collections else ""
+        out.write(f"{'Total':<6} {sum(report.releases.values()):>9} {sum(report.collections.values()):>12}{fixed}")
         if report.skipped_existing:
             out.write(f"Already imported before (skipped): {report.skipped_existing}")
         out.write(self.style.MIGRATE_HEADING("Equipment names"))

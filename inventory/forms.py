@@ -494,6 +494,11 @@ class CollectionRecordForm(forms.ModelForm):
             "remarks": forms.TextInput(attrs={"class": "form-control"}),
         }
 
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        # Optional for No collection days; required otherwise (see clean).
+        self.fields["prepared_by"].required = False
+
     def clean(self):
         cleaned = super().clean()
         cash = cleaned.get("cash_amount") or Decimal("0.00")
@@ -506,10 +511,15 @@ class CollectionRecordForm(forms.ModelForm):
 
         if cash < 0 or online < 0:
             raise forms.ValidationError("Collection amounts cannot be negative.")
-        if status == CollectionRecord.Status.RECEIVED and not date_received:
+        # Asked when a day is set to Received / Remitted; days imported from the Excel
+        # history without these dates can still be edited.
+        previous = self.instance.status if self.instance.pk else None
+        if status == CollectionRecord.Status.RECEIVED and not date_received and previous != status:
             self.add_error("date_received", "Date received is required for Received status.")
-        if status == CollectionRecord.Status.REMITTED and not date_remitted:
+        if status == CollectionRecord.Status.REMITTED and not date_remitted and previous != status:
             self.add_error("date_remitted", "Date remitted is required for Remitted status.")
+        if status != CollectionRecord.Status.NO_COLLECTION and not (cleaned.get("prepared_by") or "").strip():
+            self.add_error("prepared_by", "Enter who prepared it (the F.E.).")
         if status == CollectionRecord.Status.NO_COLLECTION and (cash or online):
             self.add_error("status", "No Collection records must have zero cash and online amounts.")
 

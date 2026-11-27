@@ -8,7 +8,7 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required, permission_required
 from django.core.paginator import Paginator
 from django.db import IntegrityError, transaction
-from django.db.models import Case, Count, DecimalField, F, IntegerField, Q, Sum, Value, When
+from django.db.models import Case, Count, DecimalField, ExpressionWrapper, F, IntegerField, Q, Sum, Value, When
 from django.db.models.functions import Coalesce
 from django.core.exceptions import PermissionDenied
 from django.http import HttpResponse, JsonResponse
@@ -50,7 +50,20 @@ DUPLICATE_RACE_MESSAGE = (
     "Nothing was added; check the list and try again."
 )
 RELEASES_PER_PAGE = 25
-COLLECTIONS_PER_PAGE = 25
+COLLECTIONS_PER_PAGE = 31  # a whole month on one page
+
+# ?sort= keys for the collection table: label, order field, numeric column, first-click direction.
+COLLECTION_COLUMNS = (
+    ("date", "Date", "collection_date", False),
+    ("cash", "Cash", "cash_amount", True),
+    ("online", "Online", "online_payment", True),
+    ("total", "Total", "total", True),
+    ("prepared", "Prep by F.E.", "prepared_by", False),
+    ("approver", "Approver", "approved_by", False),
+    ("received", "Received", "date_received", False),
+    ("remitted", "Remitted", "date_remitted", False),
+    ("status", "Status", "status", False),
+)
 
 
 def _month_bounds(raw_month):
@@ -805,12 +818,13 @@ def collection_list(request):
     records = CollectionRecord.objects.filter(
         collection_date__range=(month_start, month_end)
     ).order_by("-collection_date", "-created_at")
+    sort, columns, sorted_records = _sorted_collections(request, records)
 
     cash_total = _money_total(records, "cash_amount")
     online_total = _money_total(records, "online_payment")
     daily_chart, remit_chart = _collection_charts(records, month_start, month_end)
 
-    paginator = Paginator(records, COLLECTIONS_PER_PAGE)
+    paginator = Paginator(sorted_records, COLLECTIONS_PER_PAGE)
     page_obj = paginator.get_page(request.GET.get("page"))
     page_range = paginator.get_elided_page_range(page_obj.number, on_each_side=1, on_ends=1)
 
@@ -818,6 +832,9 @@ def collection_list(request):
         request,
         "inventory/collection_list.html",
         {
+            "columns": columns,
+            "sort": sort,
+            "return_to": request.get_full_path(),
             "page_obj": page_obj,
             "page_range": page_range,
             "pagination_ellipsis": Paginator.ELLIPSIS,
@@ -831,6 +848,36 @@ def collection_list(request):
             "remit_chart": remit_chart,
         },
     )
+
+
+def _sorted_collections(request, records):
+    """The month's records in the order picked by clicking a column header (?sort=cash, ?sort=-cash)."""
+    keys = {key: (label, field, numeric) for key, label, field, numeric in COLLECTION_COLUMNS}
+    raw = request.GET.get("sort") or "-date"
+    key = raw.lstrip("-")
+    if key not in keys:
+        raw, key = "-date", "date"
+    descending = raw.startswith("-")
+    money = DecimalField(max_digits=14, decimal_places=2)
+    records = records.annotate(total=ExpressionWrapper(F("cash_amount") + F("online_payment"), output_field=money))
+    field = keys[key][1]
+    primary = F(field).desc(nulls_last=True) if descending else F(field).asc(nulls_last=True)
+    ordered = records.order_by(primary, "-collection_date", "-created_at")
+
+    columns = []
+    for column_key, label, _field, numeric in COLLECTION_COLUMNS:
+        active = column_key == key
+        if active:
+            next_sort = column_key if descending else f"-{column_key}"
+        else:
+            next_sort = f"-{column_key}" if numeric else column_key  # money: biggest first
+        columns.append({
+            "key": column_key, "label": label, "numeric": numeric, "active": active,
+            "descending": active and descending,
+            "aria_sort": ("descending" if descending else "ascending") if active else None,
+            "query": _list_query(request, sort=next_sort),
+        })
+    return raw, columns, ordered
 
 
 def _collection_charts(records, month_start, month_end):
@@ -877,8 +924,23 @@ def _collection_charts(records, month_start, month_end):
     return daily, remit
 
 
+def _collection_return_to(request, record=None):
+    """Where to go after saving or cancelling: the list page it was opened from, else the record's month."""
+    target = request.POST.get("return_to") or request.GET.get("return_to") or ""
+    list_url = reverse("inventory:collection_list")
+    if (
+        target.startswith(list_url)
+        and url_has_allowed_host_and_scheme(target, allowed_hosts={request.get_host()}, require_https=request.is_secure())
+    ):
+        return target
+    if record is not None and record.collection_date:
+        return f"{list_url}?month={record.collection_date:%Y-%m}"
+    return list_url
+
+
 def _collection_form_view(request, instance=None):
     is_edit = instance is not None
+    in_dialog = request.GET.get("dialog") == "1" or request.POST.get("dialog") == "1"
     if request.method == "POST":
         form = CollectionRecordForm(request.POST, instance=instance)
         if form.is_valid():
@@ -887,20 +949,26 @@ def _collection_form_view(request, instance=None):
                 record.created_by = request.user
             record.updated_by = request.user
             record.save()
-            messages.success(
-                request,
-                "Collection updated successfully." if is_edit else "Collection recorded successfully.",
-            )
-            return redirect("inventory:collection_list")
+            day = f"{record.collection_date:%b} {record.collection_date.day}"
+            messages.success(request, f"Collection for {day} updated." if is_edit else f"Collection for {day} added.")
+            target = _collection_return_to(request, record)
+            if in_dialog:
+                return JsonResponse({"ok": True, "redirect": target})
+            return redirect(target)
     else:
         # "Prep by F.E." is the field engineer, not the office user entering the record.
         initial = {"collection_date": timezone.localdate()} if not is_edit else None
         form = CollectionRecordForm(instance=instance, initial=initial)
-    return render(
-        request,
-        "inventory/collection_form.html",
-        {"form": form, "title": "Edit Collection" if is_edit else "Record Daily Collection"},
-    )
+    context = {
+        "form": form,
+        "record": instance,
+        "title": "Edit collection" if is_edit else "Add collection",
+        "return_to": _collection_return_to(request, instance),
+        "in_dialog": in_dialog,
+        "form_action": request.path,
+    }
+    template = "inventory/_collection_dialog.html" if in_dialog else "inventory/collection_form.html"
+    return render(request, template, context)
 
 
 @login_required

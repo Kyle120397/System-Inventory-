@@ -592,3 +592,24 @@ html[data-bs-theme="dark"] .inv-page { --coll-cash: #8c86ec; --coll-online: #3fb
     .report-reminder { color: #000; background: #fff; border: 1px solid #000; }
     .report-table { font-size: 9px; }
 }
+
+/* Sortable column headers (F.E. collections) */
+.inv-table th .inv-sort {
+    display: inline-flex; align-items: center; gap: .3rem; color: inherit; text-decoration: none;
+    font: inherit; letter-spacing: inherit; text-transform: inherit; white-space: nowrap;
+}
+.inv-table th.num .inv-sort { flex-direction: row-reverse; }
+.inv-table th .inv-sort .bi { font-size: .7rem; opacity: .45; }
+.inv-table th .inv-sort:hover, .inv-table th .inv-sort.is-active { color: var(--text); }
+.inv-table th .inv-sort.is-active .bi { opacity: 1; color: var(--accent); }
+.inv-table th .inv-sort:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+
+/* Popup form (collections) */
+.inv-modal .inv-modal-card {
+    background: var(--card-bg, var(--bs-body-bg)); color: var(--text, inherit);
+    border: 1px solid var(--card-border); border-radius: 16px;
+}
+.inv-modal .modal-header, .inv-modal .modal-footer { border-color: var(--table-border); }
+.inv-modal .modal-header { align-items: flex-start; }
+.inv-modal .modal-title { font-weight: 700; }
+.inv-modal .inv-form-grid { gap: .9rem 1rem; }

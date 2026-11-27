@@ -1,0 +1,14 @@
+{% comment %}Collection form fields, shared by the full page and the popup.{% endcomment %}
+{% if form.non_field_errors %}<div class="alert alert-danger" role="alert">{{ form.non_field_errors }}</div>{% endif %}
+<input type="hidden" name="return_to" value="{{ return_to }}">
+<div class="inv-form-grid">
+    {% include "inventory/_field.html" with field=form.collection_date %}
+    {% include "inventory/_field.html" with field=form.status %}
+    {% include "inventory/_field.html" with field=form.cash_amount %}
+    {% include "inventory/_field.html" with field=form.online_payment %}
+    {% include "inventory/_field.html" with field=form.prepared_by %}
+    {% include "inventory/_field.html" with field=form.approved_by %}
+    {% include "inventory/_field.html" with field=form.date_received %}
+    {% include "inventory/_field.html" with field=form.date_remitted %}
+    {% include "inventory/_field.html" with field=form.remarks wide=True %}
+</div>

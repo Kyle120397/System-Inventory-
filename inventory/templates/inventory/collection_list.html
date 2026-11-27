@@ -1,4 +1,6 @@
 {% extends 'inventory/base.html' %}
+{% load static %}
+{% block module_js %}<script src="{% static 'inventory/js/collections.js' %}" defer></script>{% endblock %}
 {% block title %}Collections — Technical Inventory{% endblock %}
 {% block content %}
 <div class="inv-page">
@@ -9,12 +11,13 @@
         </div>
         <form method="GET" class="inv-header-tools">
             <div><label for="coll-month">Month</label><input id="coll-month" type="month" name="month" value="{{ month_value }}" class="form-control"></div>
+            {% if sort != "-date" %}<input type="hidden" name="sort" value="{{ sort }}">{% endif %}
             <button class="btn btn-outline-primary">View</button>
         </form>
     </header>
 
     <div class="inv-actions">
-        {% if perms.inventory.add_collectionrecord %}<a href="{% url 'inventory:collection_create' %}" class="btn btn-primary"><i class="bi bi-plus-circle" aria-hidden="true"></i> Add collection</a>{% endif %}
+        {% if perms.inventory.add_collectionrecord %}<a href="{% url 'inventory:collection_create' %}?return_to={{ return_to|urlencode }}" class="btn btn-primary" data-collection-dialog><i class="bi bi-plus-circle" aria-hidden="true"></i> Add collection</a>{% endif %}
         <a href="{% url 'inventory:collection_export_csv' %}?month={{ month_value }}" class="btn btn-outline-secondary"><i class="bi bi-filetype-csv" aria-hidden="true"></i> Export CSV</a>
     </div>
 
@@ -71,10 +74,13 @@
     <section class="inv-card inv-card--flush" aria-label="Collections">
         <div class="inv-table-wrap">
             <table class="inv-table inv-table--collections">
-                <thead><tr><th>Date</th><th class="num">Cash</th><th class="num">Online</th><th class="num">Total</th><th>Prep by F.E.</th><th>Approver</th><th>Received</th><th>Remitted</th><th>Status</th><th>Remarks</th><th class="end"><span class="visually-hidden">Actions</span></th></tr></thead>
+                <thead><tr>
+                    {% for col in columns %}<th{% if col.numeric %} class="num"{% endif %}{% if col.aria_sort %} aria-sort="{{ col.aria_sort }}"{% endif %}><a href="?{{ col.query }}" class="inv-sort{% if col.active %} is-active{% endif %}" title="Sort by {{ col.label|lower }}">{{ col.label }}<i class="bi {% if col.active %}{% if col.descending %}bi-caret-down-fill{% else %}bi-caret-up-fill{% endif %}{% else %}bi-chevron-expand{% endif %}" aria-hidden="true"></i></a></th>{% endfor %}
+                    <th>Remarks</th><th class="end"><span class="visually-hidden">Actions</span></th>
+                </tr></thead>
                 <tbody>
                 {% for row in page_obj %}
-                    <tr>
+                    <tr id="collection-{{ row.pk }}">
                         <td class="text-nowrap">{{ row.collection_date|date:"D, M j" }}</td>
                         <td class="num">₱{{ row.cash_amount|floatformat:"2g" }}</td>
                         <td class="num">₱{{ row.online_payment|floatformat:"2g" }}</td>
@@ -85,7 +91,7 @@
                         <td class="text-nowrap">{{ row.date_remitted|date:"M j"|default:"—" }}</td>
                         <td><span class="inv-pill inv-pill--{{ row.status }} collection-{{ row.status }}">{{ row.get_status_display }}</span></td>
                         <td class="wrap">{{ row.remarks|default:"—" }}</td>
-                        <td class="end">{% if perms.inventory.change_collectionrecord %}<a href="{% url 'inventory:collection_update' row.pk %}" class="btn btn-sm btn-outline-primary inv-icon-btn" aria-label="Edit the collection on {{ row.collection_date|date:'M j' }}" title="Edit collection"><i class="bi bi-pencil" aria-hidden="true"></i></a>{% endif %}</td>
+                        <td class="end">{% if perms.inventory.change_collectionrecord %}<a href="{% url 'inventory:collection_update' row.pk %}?return_to={{ return_to|urlencode }}" class="btn btn-sm btn-outline-primary inv-icon-btn" data-collection-dialog aria-label="Edit the collection on {{ row.collection_date|date:'M j' }}" title="Edit collection"><i class="bi bi-pencil" aria-hidden="true"></i></a>{% endif %}</td>
                     </tr>
                 {% empty %}
                     <tr><td colspan="11" class="inv-empty">No collection records for {{ month_label }}.</td></tr>
@@ -95,5 +101,8 @@
         </div>
     </section>
     {% include "core/_pagination.html" %}
+</div>
+<div class="modal fade inv-modal" id="collectionDialog" tabindex="-1" aria-labelledby="collectionDialogTitle" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable" data-collection-dialog-body></div>
 </div>
 {% endblock %}

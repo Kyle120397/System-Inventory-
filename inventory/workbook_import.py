@@ -14,8 +14,12 @@ Rules agreed with the team (27 Nov 2026):
 - Collections: NO COLLECTION days are imported; an empty status with money is
   Remitted when a remitted date is filled, else Not yet remitted; empty template
   rows (no money, no status) are skipped.
+- The collection columns differ by month (Jan-Mar have no received/remitted dates,
+  Apr-Jun only a remitted date), so they are found from each sheet's own header
+  row. Merged cells (one "REMITTED" over several days) count for every day.
 - Every imported row remembers where it came from (``import_ref``), so running the
-  import again skips rows already imported.
+  import again skips rows already imported; ``update_collections`` corrects
+  collection days imported before from the sheet instead of skipping them.
 """
 
 import re
@@ -128,6 +132,7 @@ def _guess_product_fields(name):
 class ImportReport:
     releases: dict = field(default_factory=dict)        # sheet -> rows imported
     collections: dict = field(default_factory=dict)     # sheet -> rows imported
+    collections_updated: dict = field(default_factory=dict)  # sheet -> imported days corrected
     skipped_existing: int = 0
     products_matched: dict = field(default_factory=dict)  # Excel name -> product name
     products_created: list = field(default_factory=list)
@@ -146,6 +151,50 @@ def _find_header_row(ws):
         if cells[:2] == ["DATE", "ACTIVITY"]:
             return row[0].row
     return None
+
+
+COLLECTION_FIELDS = (
+    # (field, test on the upper-case header text)
+    ("cash", lambda h: "CASH" in h),
+    ("online", lambda h: "ONLINE" in h),
+    ("prepared_by", lambda h: h.startswith("PREP")),
+    ("approved_by", lambda h: h.startswith("APPROVER")),
+    ("date_received", lambda h: h.startswith("DATE RECEIVED")),
+    ("date_remitted", lambda h: h.startswith("DATE REMITTED")),
+    ("status", lambda h: h == "STATUS"),
+)
+# Columns where one merged cell covers several days ("REMITTED" over Apr 11-13).
+_MERGE_FILLED = {"date_received", "date_remitted", "status"}
+
+
+def _find_collection_columns(ws):
+    """(header row number, {field: column index}) of the F.E. collection table, or (None, {})."""
+    for row in ws.iter_rows(min_row=1, max_row=20):
+        # Raw header text: "STATUS" and "APPROVER" also look like template prompts to _text().
+        values = [" ".join(str(c.value).split()).upper() if c.value is not None else "" for c in row]
+        for start, text in enumerate(values):
+            if text == "DATE" and start + 1 < len(values) and "CASH" in values[start + 1]:
+                columns = {"date": start}
+                for index in range(start + 1, len(values)):
+                    header = values[index]
+                    for name, test in COLLECTION_FIELDS:
+                        if name not in columns and header and test(header):
+                            columns[name] = index
+                return row[0].row, columns
+    return None, {}
+
+
+def _merged_values(ws, columns):
+    """{(row, column index): value} for cells inside merged ranges of the given columns."""
+    filled = {}
+    for merged in ws.merged_cells.ranges:
+        top_value = ws.cell(merged.min_row, merged.min_col).value
+        for col in range(merged.min_col, merged.max_col + 1):
+            if col - 1 not in columns:
+                continue
+            for row in range(merged.min_row, merged.max_row + 1):
+                filled[(row, col - 1)] = top_value
+    return filled
 
 
 class ProductMatcher:
@@ -173,18 +222,25 @@ class ProductMatcher:
         return name
 
 
-def import_workbook(path, *, user, name_map=None, sheets=None, dry_run=False):
-    """Import releases and collections. Returns an ImportReport. With dry_run nothing is saved."""
+def import_workbook(path, *, user, name_map=None, sheets=None, dry_run=False, update_collections=False):
+    """Import releases and collections. Returns an ImportReport. With dry_run nothing is saved.
+
+    With update_collections, collection days imported before are corrected from the
+    sheet (amounts, names, dates, status) instead of being skipped.
+    """
     from openpyxl import load_workbook
 
-    workbook = load_workbook(path, data_only=True, read_only=True)
+    # Not read-only: merged cells are needed for the collection status and dates.
+    workbook = load_workbook(path, data_only=True)
     report = ImportReport()
     sheets = [s for s in (sheets or MONTH_SHEETS) if s in workbook.sheetnames]
 
     with transaction.atomic():
         matcher = ProductMatcher(name_map, user, report)
         existing_releases = set(EquipmentRelease.objects.exclude(import_ref="").values_list("import_ref", flat=True))
-        existing_collections = set(CollectionRecord.objects.exclude(import_ref="").values_list("import_ref", flat=True))
+        existing_collections = {
+            record.import_ref: record for record in CollectionRecord.objects.exclude(import_ref="")
+        }
         for sheet in sheets:
             ws = workbook[sheet]
             header = _find_header_row(ws)
@@ -194,7 +250,7 @@ def import_workbook(path, *, user, name_map=None, sheets=None, dry_run=False):
             rows = list(ws.iter_rows(min_row=header + 1, values_only=True))
             first_date = next((_date(r[0]) for r in rows if r and _date(r[0])), None)
             current = None
-            new_releases, new_collections = [], []
+            new_releases, new_collections, updated = [], [], 0
             for offset, raw in enumerate(rows):
                 number = header + 1 + offset
                 r = list(raw) + [None] * (28 - len(raw))
@@ -205,16 +261,36 @@ def import_workbook(path, *, user, name_map=None, sheets=None, dry_run=False):
                         report.skipped_existing += 1
                     else:
                         new_releases.append(release)
-                collection = _collection_from_row(r, sheet, number, user)
-                if collection is not None:
-                    if collection.import_ref in existing_collections:
-                        report.skipped_existing += 1
-                    else:
+
+            coll_header, columns = _find_collection_columns(ws)
+            if coll_header is None:
+                report.warnings.append(f"{sheet}: no F.E. collection header (DATE / CASH AMOUNT) found.")
+            else:
+                merged = _merged_values(ws, {columns[n] for n in _MERGE_FILLED if n in columns})
+                for number, raw in enumerate(ws.iter_rows(min_row=coll_header + 1, values_only=True), coll_header + 1):
+                    def cell(name, raw=raw, number=number):
+                        index = columns.get(name)
+                        if index is None:
+                            return None
+                        if (number, index) in merged:
+                            return merged[(number, index)]
+                        return raw[index] if index < len(raw) else None
+
+                    collection = _collection_from_row(cell, sheet, number, user)
+                    if collection is None:
+                        continue
+                    existing = existing_collections.get(collection.import_ref)
+                    if existing is None:
                         new_collections.append(collection)
+                    elif update_collections:
+                        updated += _update_collection(existing, collection, user)
+                    else:
+                        report.skipped_existing += 1
             EquipmentRelease.objects.bulk_create(new_releases)
             CollectionRecord.objects.bulk_create(new_collections)
             report.releases[sheet] = len(new_releases)
             report.collections[sheet] = len(new_collections)
+            report.collections_updated[sheet] = updated
         if dry_run:
             transaction.set_rollback(True)
     workbook.close()
@@ -264,14 +340,26 @@ def _release_from_row(r, sheet, number, when, matcher, user, report):
     )
 
 
-def _collection_from_row(r, sheet, number, user):
-    when = _date(r[18])
+COLLECTION_UPDATE_FIELDS = (
+    "collection_date", "cash_amount", "online_payment", "prepared_by", "approved_by",
+    "date_received", "date_remitted", "status", "remarks",
+)
+
+
+def _collection_from_row(cell, sheet, number, user):
+    """A CollectionRecord from one row of the collection table; ``cell(name)`` reads a column."""
+    when = _date(cell("date"))
     if when is None:
         return None
-    cash, online = _money(r[19]), _money(r[21])
-    status_text = _text(r[27]).upper()
+    cash, online = _money(cell("cash")), _money(cell("online"))
+    remitted_raw = cell("date_remitted")
+    remitted_on = _date(remitted_raw)
+    remarks = ""
+    if remitted_on is None and _text(remitted_raw):
+        # Text instead of a date, e.g. "FRONTDESK".
+        remarks = f"Remitted: {_text(remitted_raw)}"
+    status_text = _text(cell("status")).upper()
     status = COLLECTION_STATUS_MAP.get(status_text, "")
-    remitted_on = _date(r[26])
     if not status:
         if not cash and not online:
             return None  # an empty template day
@@ -280,12 +368,25 @@ def _collection_from_row(r, sheet, number, user):
         collection_date=when,
         cash_amount=cash,
         online_payment=online,
-        prepared_by=_text(r[23])[:150],
-        approved_by=_text(r[24])[:150],
-        date_received=_date(r[25]),
+        prepared_by=_text(cell("prepared_by"))[:150],
+        approved_by=_text(cell("approved_by"))[:150],
+        date_received=_date(cell("date_received")),
         date_remitted=remitted_on,
         status=status,
+        remarks=remarks[:255],
         created_by=user,
         updated_by=user,
         import_ref=f"xlsx:{sheet}:{number}",
     )
+
+
+def _update_collection(existing, fresh, user):
+    """Copy the sheet's values onto a collection imported before. Returns 1 if anything changed."""
+    changed = [name for name in COLLECTION_UPDATE_FIELDS if getattr(existing, name) != getattr(fresh, name)]
+    if not changed:
+        return 0
+    for name in changed:
+        setattr(existing, name, getattr(fresh, name))
+    existing.updated_by = user
+    existing.save(update_fields=[*changed, "updated_by", "updated_at"])
+    return 1

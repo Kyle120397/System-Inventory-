@@ -1,5 +1,26 @@
 # Changelog
 
+## F.E. collections: edit in a popup, sortable columns, import fix — 27 November 2026
+
+- **Import fix:** the collection columns differ by month (Jan–Mar have no received or
+  remitted dates; Apr–Jun only a remitted date). The import now reads each sheet's own
+  headers, so a day marked REMITTED in the sheet is Remitted here; merged cells (one
+  REMITTED over several days) count for each day, and the first days of months whose
+  collection table starts higher than the release log are no longer skipped. Text in
+  the remitted-date column (e.g. FRONTDESK) goes to Remarks.
+  Correct days imported before with `--update-collections` (see the command's help).
+- **Add / Edit collection** open in a popup on the list; after saving you are back on
+  the same month, sort and scroll position. The full page still works without
+  JavaScript and returns to the record's month.
+- **Sort** by clicking a column header (Date, Cash, Online, Total, Prep by F.E.,
+  Approver, Received, Remitted, Status); click again to reverse. A month is one page.
+- **Editing history:** a day already Remitted can be saved without a date remitted (it
+  is still asked when a day is newly set to Remitted); Prep by F.E. is optional on
+  No collection days.
+- **Pictures:** product pictures and Add stock attachments open for every Technical
+  Inventory user (before, only superusers could see them).
+- Deploy: `collectstatic --noinput`, restart the service. No migration.
+
 ## Technical Inventory: Products, Add stock, collection charts, Excel import — 27 November 2026
 
 - **Products (new page, Technical Inventory sidebar):** the list of items the team uses,

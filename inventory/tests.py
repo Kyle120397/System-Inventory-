@@ -1136,6 +1136,58 @@ class WorkbookImportTests(TestCase):
         self.assertEqual((again.releases["NOV"], again.collections["NOV"], again.skipped_existing), (0, 0, 6))
         self.assertEqual(EquipmentRelease.objects.count(), 3)
 
+    def test_early_month_layout_and_merged_status(self):
+        """Jan-Jun sheets: collections start higher, STATUS sits further left, merged cells span days."""
+        from datetime import datetime as dt
+
+        from openpyxl import Workbook
+
+        from .workbook_import import import_workbook
+
+        book = Workbook()
+        ws = book.active
+        ws.title = "JAN"
+        ws.append(["JANUARY REPORT"])
+        row2 = [None] * 18 + ["DATE", "CASH AMOUNT", None, "ONLINE PAYMENT", None, "PREP BY F.E", "APPROVER",
+                              "DATE REMITTED", "STATUS"]
+        ws.append(row2)
+        days = [
+            (dt(2026, 1, 1), "-", "-", "-", "JOHN", "-", "NO COLLECTION"),
+            (dt(2026, 1, 2), 3000, "-", "REN", "TIRSO", dt(2026, 1, 3), "REMITTED"),
+            (dt(2026, 1, 3), 300, "-", "KIAN", "TIRSO", None, None),  # merged with the row above
+            (dt(2026, 1, 4), 500, 200, "MARK", "KYLE", "FRONTDESK", "Status . . ."),
+        ]
+        for day in days:
+            ws.append([None] * 18 + [day[0], day[1], None, day[2], None, day[3], day[4], day[5], day[6]])
+        ws.merge_cells("Z4:Z5")
+        ws.merge_cells("AA4:AA5")
+        for _ in range(2):
+            ws.append([])
+        ws.append(["DATE", "ACTIVITY", None, "EQUIPMENT"])  # release header lower down (row 9)
+        book.save(self.tmp.name)
+
+        import_workbook(self.tmp.name, user=self.user)
+        records = {r.collection_date.day: r for r in CollectionRecord.objects.all()}
+        self.assertEqual(sorted(records), [1, 2, 3, 4])
+        self.assertEqual(records[1].status, "no_collection")
+        self.assertEqual((records[2].status, records[2].date_remitted), ("remitted", date(2026, 1, 3)))
+        self.assertEqual((records[3].status, records[3].date_remitted), ("remitted", date(2026, 1, 3)))
+        # No status: money without a remitted date is Not yet remitted; text in the date column goes to remarks.
+        self.assertEqual((records[4].status, records[4].remarks), ("not_yet_remitted", "Remitted: FRONTDESK"))
+
+    def test_update_collections_corrects_days_imported_before(self):
+        from .workbook_import import import_workbook
+
+        import_workbook(self.tmp.name, user=self.user)
+        CollectionRecord.objects.filter(collection_date=date(2026, 11, 3)).update(status="not_yet_remitted")
+        skipped = import_workbook(self.tmp.name, user=self.user)
+        self.assertEqual(skipped.collections_updated["NOV"], 0)
+        self.assertEqual(CollectionRecord.objects.get(collection_date=date(2026, 11, 3)).status, "not_yet_remitted")
+        fixed = import_workbook(self.tmp.name, user=self.user, update_collections=True)
+        self.assertEqual((fixed.collections_updated["NOV"], fixed.collections["NOV"]), (1, 0))
+        self.assertEqual(CollectionRecord.objects.get(collection_date=date(2026, 11, 3)).status, "remitted")
+        self.assertEqual(CollectionRecord.objects.count(), 3)
+
     def test_command_prints_a_summary(self):
         from io import StringIO
 
@@ -1184,6 +1236,73 @@ class InventoryUploadAccessTests(TestCase):
     def test_user_without_inventory_access_is_refused(self):
         self.client.force_login(get_user_model().objects.create_user("outsider", password="test-pass-123"))
         self.assertEqual(self.client.get(self.product.thumbnail.url).status_code, 403)
+
+
+class CollectionEditTests(TestCase):
+    def setUp(self):
+        self.client.force_login(_inventory_user("editor"))
+        self.jan = CollectionRecord.objects.create(
+            collection_date=date(2026, 1, 18), cash_amount=Decimal("12500"), prepared_by="KIAN",
+            status="remitted",  # imported history: Remitted without a date remitted
+        )
+        CollectionRecord.objects.create(collection_date=date(2026, 1, 15), cash_amount=Decimal("17800"),
+                                        prepared_by="MARK", status="remitted", date_remitted=date(2026, 1, 15))
+        CollectionRecord.objects.create(collection_date=date(2026, 1, 1), status="no_collection", prepared_by="")
+
+    def _post(self, record, **changes):
+        data = {
+            "collection_date": record.collection_date, "cash_amount": record.cash_amount,
+            "online_payment": record.online_payment, "prepared_by": record.prepared_by,
+            "approved_by": record.approved_by, "status": record.status,
+            "date_received": record.date_received or "", "date_remitted": record.date_remitted or "",
+            "remarks": record.remarks, **changes,
+        }
+        return self.client.post(reverse("inventory:collection_update", args=[record.pk]), data)
+
+    def test_save_returns_to_the_month_and_sort_it_was_opened_from(self):
+        back = reverse("inventory:collection_list") + "?month=2026-01&sort=-cash"
+        response = self._post(self.jan, remarks="Checked", return_to=back)
+        self.assertRedirects(response, back, fetch_redirect_response=False)
+        self.jan.refresh_from_db()
+        self.assertEqual(self.jan.remarks, "Checked")
+
+    def test_without_return_to_goes_to_the_records_month_and_ignores_other_sites(self):
+        response = self._post(self.jan, return_to="https://example.com/")
+        self.assertRedirects(response, reverse("inventory:collection_list") + "?month=2026-01",
+                             fetch_redirect_response=False)
+
+    def test_popup_form_and_json_on_save(self):
+        url = reverse("inventory:collection_update", args=[self.jan.pk])
+        page = self.client.get(url, {"dialog": "1", "return_to": "/inventory/collections/?month=2026-01"})
+        self.assertTemplateUsed(page, "inventory/_collection_dialog.html")
+        self.assertContains(page, "Sunday, January 18, 2026")
+        saved = self._post(self.jan, dialog="1", return_to="/inventory/collections/?month=2026-01")
+        self.assertEqual(saved.json(), {"ok": True, "redirect": "/inventory/collections/?month=2026-01"})
+        invalid = self._post(self.jan, dialog="1", status="no_collection")
+        self.assertTemplateUsed(invalid, "inventory/_collection_dialog.html")
+        self.assertContains(invalid, "No Collection records must have zero cash")
+
+    def test_rules_for_imported_history(self):
+        # Editing a no-collection day without a Prep by F.E. is fine.
+        no_collection = CollectionRecord.objects.get(collection_date=date(2026, 1, 1))
+        self.assertEqual(self._post(no_collection, remarks="Holiday").status_code, 302)
+        # Newly setting Remitted still asks for the date; money days still need Prep by F.E.
+        waiting = CollectionRecord.objects.create(collection_date=date(2026, 1, 20), cash_amount=Decimal("100"),
+                                                  prepared_by="REN", status="not_yet_remitted")
+        self.assertContains(self._post(waiting, status="remitted"), "Date remitted is required")
+        self.assertContains(self._post(waiting, prepared_by=""), "Enter who prepared it")
+
+    def test_sort_by_column_headers(self):
+        url = reverse("inventory:collection_list")
+        by_cash = self.client.get(url, {"month": "2026-01", "sort": "-cash"})
+        self.assertEqual([r.collection_date.day for r in by_cash.context["page_obj"]], [15, 18, 1])
+        cash = next(c for c in by_cash.context["columns"] if c["key"] == "cash")
+        self.assertEqual((cash["aria_sort"], cash["query"]), ("descending", "month=2026-01&sort=cash"))
+        self.assertContains(by_cash, 'aria-sort="descending"')
+        by_name = self.client.get(url, {"month": "2026-01", "sort": "prepared"})
+        self.assertEqual([r.prepared_by for r in by_name.context["page_obj"]], ["", "KIAN", "MARK"])
+        default = self.client.get(url, {"month": "2026-01", "sort": "nonsense"})
+        self.assertEqual([r.collection_date.day for r in default.context["page_obj"]], [18, 15, 1])
 
 
 class DashboardAndTraceTests(TestCase):

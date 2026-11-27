@@ -4,27 +4,16 @@
 <div class="inv-page inv-form">
     <header class="inv-header">
         <div>
-            <a href="{% url 'inventory:collection_list' %}" class="inv-back"><i class="bi bi-arrow-left" aria-hidden="true"></i> Collections</a>
+            <a href="{{ return_to }}" class="inv-back"><i class="bi bi-arrow-left" aria-hidden="true"></i> Collections</a>
             <h1>{{ title }}</h1>
+            {% if record %}<p class="inv-sub">{{ record.collection_date|date:"l, F j, Y" }}</p>{% endif %}
         </div>
     </header>
-    <form method="POST" class="inv-card">{% csrf_token %}
-        {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
-        <div class="inv-form-grid">
-            {% include "inventory/_field.html" with field=form.collection_date %}
-            {% include "inventory/_field.html" with field=form.cash_amount %}
-            {% include "inventory/_field.html" with field=form.online_payment %}
-            {% include "inventory/_field.html" with field=form.prepared_by %}
-            {% include "inventory/_field.html" with field=form.approved_by %}
-            {% include "inventory/_field.html" with field=form.status %}
-            {% include "inventory/_field.html" with field=form.date_received %}
-            {% include "inventory/_field.html" with field=form.date_remitted %}
-            {% include "inventory/_field.html" with field=form.remarks wide=True %}
-        </div>
-        <p class="inv-help mt-3 mb-0">Collection records are edited in place and keep who created and last changed them. They are not deleted from this screen.</p>
+    <form method="POST" class="inv-card" novalidate>{% csrf_token %}
+        {% include "inventory/_collection_fields.html" %}
         <div class="inv-form-actions">
             <button class="btn btn-primary"><i class="bi bi-check2-circle" aria-hidden="true"></i> Save collection</button>
-            <a href="{% url 'inventory:collection_list' %}" class="btn btn-outline-secondary">Cancel</a>
+            <a href="{{ return_to }}" class="btn btn-outline-secondary">Cancel</a>
         </div>
     </form>
 </div>
