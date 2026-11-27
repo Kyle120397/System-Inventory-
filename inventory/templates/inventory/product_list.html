@@ -7,10 +7,10 @@
     <header class="inv-header">
         <div>
             <h1>Stockroom</h1>
-            <p class="inv-sub">Every product and how many are on the shelf. Open a product to see its units.</p>
+            <p class="inv-sub">Stock on hand per product.</p>
         </div>
-        {% if perms.inventory.add_product %}
-        <div class="inv-actions"><a href="{% url 'inventory:product_create' %}" class="btn btn-primary"><i class="bi bi-plus-circle" aria-hidden="true"></i> Add product</a></div>
+        {% if perms.inventory.add_stockunit %}
+        <div class="inv-actions"><a href="{% url 'inventory:stock_add' %}" class="btn btn-primary"><i class="bi bi-plus-circle" aria-hidden="true"></i> Add stock</a></div>
         {% endif %}
     </header>
 
@@ -33,7 +33,7 @@
         <a href="?stock=low" class="inv-card inv-stat inv-stat--link{% if selected_stock == 'low' %} is-current{% endif %}">
             <span class="inv-stat-label">Low stock {% if low_stock %}<span class="inv-flag">reorder</span>{% endif %}</span>
             <span class="inv-stat-value">{{ low_stock }}</span>
-            <span class="inv-stat-note">Fewer than {{ low_stock_below }} stocked units</span>
+            <span class="inv-stat-note">{{ low_stock_at }} or fewer left</span>
         </a>
         <a href="?stock=out" class="inv-card inv-stat inv-stat--link{% if selected_stock == 'out' %} is-current{% endif %}">
             <span class="inv-stat-label">Out of stock {% if out_of_stock %}<span class="inv-flag inv-flag--danger">empty</span>{% endif %}</span>
@@ -101,9 +101,7 @@
                     <tr>
                         <td>
                             <div class="inv-product">
-                                <span class="inv-cat inv-cat--{{ product.category }}" aria-hidden="true">
-                                    {% if product.category == 'modem' %}<i class="bi bi-router"></i>{% elif product.category == 'switch' %}<i class="bi bi-hdd-network"></i>{% elif product.category == 'keyboard' %}<i class="bi bi-keyboard"></i>{% elif product.category == 'monitor' %}<i class="bi bi-display"></i>{% else %}<i class="bi bi-box"></i>{% endif %}
-                                </span>
+                                {% include "inventory/_product_thumb.html" %}
                                 <div>
                                     <a href="{% url 'inventory:product_detail' product.pk %}" class="inv-link-strong">{{ product.name }}</a>
                                     <span class="inv-subline">{{ product.get_category_display }}{% if product.serial %} · <span class="inv-mono">{{ product.serial }}</span>{% endif %}</span>
@@ -130,7 +128,7 @@
                     </tr>
                 {% empty %}
                     <tr><td colspan="9" class="inv-empty">
-                        {% if filtered %}No products match these filters. <a href="{% url 'inventory:product_list' %}">Clear filters</a>{% else %}No products yet.{% if perms.inventory.add_product %} Use <strong>Add product</strong> to record the first delivery.{% endif %}{% endif %}
+                        {% if filtered %}No products match these filters. <a href="{% url 'inventory:product_list' %}">Clear filters</a>{% else %}No stock yet.{% if perms.inventory.add_stockunit %} Use <strong>Add stock</strong> to record the first delivery.{% endif %}{% endif %}
                     </td></tr>
                 {% endfor %}
                 </tbody>

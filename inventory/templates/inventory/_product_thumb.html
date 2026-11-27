@@ -1,0 +1,4 @@
+<span class="inv-cat inv-cat--{{ product.category }}{% if product.thumbnail %} has-picture{% endif %}" aria-hidden="true">
+    {% if product.thumbnail %}<img src="{{ product.thumbnail.url }}" alt="" loading="lazy">
+    {% elif product.category == 'modem' %}<i class="bi bi-router"></i>{% elif product.category == 'switch' %}<i class="bi bi-hdd-network"></i>{% elif product.category == 'keyboard' %}<i class="bi bi-keyboard"></i>{% elif product.category == 'monitor' %}<i class="bi bi-display"></i>{% else %}<i class="bi bi-box"></i>{% endif %}
+</span>

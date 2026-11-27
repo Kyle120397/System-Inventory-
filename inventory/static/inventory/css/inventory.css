@@ -85,6 +85,7 @@
 .inv-table .num { text-align: right; font-variant-numeric: tabular-nums; }
 .inv-table .end { text-align: right; white-space: nowrap; }
 .inv-table .wrap { white-space: normal; overflow-wrap: anywhere; min-width: 160px; max-width: 360px; }
+.inv-table--collections .wrap { min-width: 110px; }
 .inv-table .strong { font-weight: 600; }
 .inv-mono { font-family: var(--np-mono, ui-monospace, Consolas, monospace); font-size: .8rem; }
 .inv-subline { display: block; color: var(--muted); font-size: .76rem; }
@@ -218,6 +219,25 @@ html[data-bs-theme="dark"] .inv-flag--danger { color: #ff8a9c; }
 .inv-cat--switch { color: #8b5cf6; }
 .inv-cat--monitor { color: #1f9d74; }
 .inv-cat--keyboard { color: #e39a12; }
+.inv-cat.has-picture { padding: 0; overflow: hidden; background: #fff; }
+.inv-cat.has-picture img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+/* Product picture */
+.inv-thumb {
+    display: grid; place-items: center; overflow: hidden; border-radius: 12px;
+    background: var(--surface-raised); border: 1px solid var(--card-border); color: var(--muted);
+}
+.inv-thumb img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.inv-thumb--detail { width: 100%; max-width: 260px; aspect-ratio: 4 / 3; margin: 0 0 1rem; background: #fff; }
+.inv-thumb--detail:focus-visible { outline: 2px solid var(--accent, #4f46b8); outline-offset: 2px; }
+.inv-thumb--lg { width: 132px; height: 132px; font-size: 2rem; flex: 0 0 auto; }
+.inv-thumb--lg img { background: #fff; }
+.inv-picture-field { display: flex; gap: 1rem; align-items: flex-start; }
+.inv-picture-field .inv-field { flex: 1 1 auto; min-width: 0; }
+@media (max-width: 575.98px) {
+    .inv-picture-field { flex-direction: column; }
+    .inv-thumb--lg { width: 104px; height: 104px; }
+}
 .inv-table--products td { padding-top: .6rem; padding-bottom: .6rem; }
 .inv-muted { color: var(--muted); }
 .inv-warn-num { font-weight: 700; color: #b86e00; }
@@ -330,7 +350,7 @@ html[data-bs-theme="dark"] .inv-warn-num { color: #f2b54a; }
 .inv-nowrap { white-space: nowrap; }
 .inv-table--releases td { vertical-align: middle; }
 .inv-quick-status { display: flex; gap: .35rem; align-items: center; margin: 0; }
-.inv-page .inv-quick-status .inv-status-select { min-width: 165px; font-weight: 600; font-size: .8rem; border-radius: 999px; padding-top: .3rem; padding-bottom: .3rem; }
+.inv-page .inv-quick-status .inv-status-select { min-width: 200px; font-weight: 600; font-size: .8rem; border-radius: 999px; padding-top: .3rem; padding-bottom: .3rem; }
 .inv-page .inv-quick-status .inv-status-select--awaiting { border-color: #e3a72f; background-color: #fff6e0; color: #6b4200; }
 .inv-page .inv-quick-status .inv-status-select--installed { border-color: #6cc4a1; background-color: #e7f7f0; color: #0b5c40; }
 .inv-page .inv-quick-status .inv-status-select--pending,
@@ -343,6 +363,70 @@ html[data-bs-theme="dark"] .inv-page .inv-quick-status .inv-status-select { back
 [data-pulled-section].is-expected > legend { float: left; width: 100%; color: #7a4b00; }
 [data-pulled-section].is-expected > legend + * { clear: both; }
 @media (prefers-reduced-motion: reduce) { [data-pulled-section] { transition: none; } }
+
+/* Release list grouped by day — 27 Nov 2026 */
+.inv-table--releases thead th { white-space: nowrap; }
+.inv-table--releases tbody.inv-day + tbody.inv-day .inv-day-head th { border-top: 10px solid var(--card-bg, #fff); }
+.inv-day-head th {
+    position: sticky; top: 0; z-index: 1;
+    padding: .55rem 1rem !important;
+    background: var(--surface-raised, #f4f5fb);
+    font-size: .8rem; font-weight: 700; color: var(--text);
+    text-transform: none; letter-spacing: 0;
+}
+.inv-day-head th span { margin-left: .5rem; font-weight: 500; color: var(--muted); }
+.inv-table--releases td { padding-top: .75rem; padding-bottom: .75rem; font-size: .9rem; }
+.inv-table--releases td .strong { font-size: .92rem; }
+.inv-activity { display: inline-block; padding: .18rem .6rem; border-radius: 6px; background: var(--surface-raised, #f1f2f8); font-size: .8rem; font-weight: 600; white-space: nowrap; }
+.inv-activity--troubleshoot_change_modem, .inv-activity--replacement, .inv-activity--pull_out { background: #fdf0d9; color: #6b4200; }
+.inv-activity--installation, .inv-activity--activation { background: #e4ecfc; color: #1f4598; }
+html[data-bs-theme="dark"] .inv-activity { background: var(--surface-raised); color: var(--text); }
+.inv-pulled { color: #6b4200; }
+html[data-bs-theme="dark"] .inv-pulled { color: #f2b54a; }
+
+/* F.E. collection charts — 27 Nov 2026. Colours checked for colour-blind separation. */
+.inv-page { --coll-cash: #4f46b8; --coll-online: #1f9d8f; --coll-done: #1d7a4f; --coll-wait: #b86e00; }
+html[data-bs-theme="dark"] .inv-page { --coll-cash: #8c86ec; --coll-online: #3fb3a5; --coll-done: #45b37a; --coll-wait: #e3a72f; }
+.inv-grid--charts { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); align-items: stretch; }
+@media (max-width: 1000px) { .inv-grid--charts { grid-template-columns: minmax(0, 1fr); } }
+.coll-legend { display: inline-flex; gap: .9rem; font-size: .8rem; color: var(--text); }
+.coll-legend span { display: inline-flex; align-items: center; gap: .35rem; }
+.coll-key { width: .7rem; height: .7rem; border-radius: 2px; display: inline-block; }
+.coll-key--cash { background: var(--coll-cash); }
+.coll-key--online { background: var(--coll-online); }
+.coll-chart-note { margin: -.25rem 0 .75rem; }
+.coll-bars { position: relative; display: flex; align-items: flex-end; gap: 3px; height: 190px; padding: 18px 0 22px; border-bottom: 1px solid var(--table-border); }
+.coll-axis-max { position: absolute; top: 0; left: 0; font-size: .7rem; color: var(--muted); }
+.coll-bars::before { content: ""; position: absolute; left: 0; right: 0; top: 18px; border-top: 1px dashed var(--table-border); }
+.coll-day { position: relative; flex: 1 1 0; min-width: 4px; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; outline: none; cursor: default; }
+.coll-stack { display: flex; flex-direction: column; justify-content: flex-end; gap: 2px; height: 100%; }
+.coll-seg { display: block; width: 100%; min-height: 3px; }
+.coll-stack .coll-seg:first-child { border-radius: 4px 4px 0 0; }
+.coll-seg--cash { background: var(--coll-cash); }
+.coll-seg--online { background: var(--coll-online); }
+.coll-day:hover .coll-stack, .coll-day:focus-visible .coll-stack { filter: brightness(1.12); }
+.coll-day:focus-visible { box-shadow: 0 0 0 2px var(--accent); border-radius: 4px; }
+.coll-tick { position: absolute; bottom: -20px; left: 50%; transform: translateX(-50%); font-size: .7rem; color: var(--muted); white-space: nowrap; }
+.coll-tip {
+    display: none; position: absolute; bottom: calc(100% - 10px); left: 50%; transform: translateX(-50%); z-index: 3;
+    min-width: 150px; padding: .5rem .65rem; border-radius: 8px; background: var(--card-bg, #fff); color: var(--text);
+    border: 1px solid var(--card-border); box-shadow: 0 6px 20px rgba(20, 20, 50, .18); font-size: .76rem; line-height: 1.45; pointer-events: none;
+}
+.coll-tip strong { display: block; margin-bottom: .15rem; }
+.coll-day:hover .coll-tip, .coll-day:focus-visible .coll-tip { display: block; }
+.coll-day:first-of-type .coll-tip, .coll-day:nth-of-type(-n+4) .coll-tip { left: 0; transform: none; }
+.coll-day:nth-last-of-type(-n+4) .coll-tip { left: auto; right: 0; transform: none; }
+.coll-split { display: flex; gap: 2px; height: 16px; border-radius: 8px; overflow: hidden; background: var(--surface-raised); margin: .25rem 0 1rem; }
+.coll-split-seg { display: block; height: 100%; min-width: 4px; }
+.coll-split--done { background: var(--coll-done); }
+.coll-split--wait { background: var(--coll-wait); }
+.coll-remit { display: grid; gap: .9rem; margin: 0; }
+.coll-remit dt { font-size: .82rem; font-weight: 600; display: flex; align-items: center; gap: .4rem; }
+.coll-remit dd { margin: 0; }
+.coll-remit dd:first-of-type { font-size: 1.35rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.coll-ok { color: var(--coll-done); }
+.coll-wait { color: var(--coll-wait); }
+@media (prefers-reduced-motion: reduce) { .coll-day .coll-stack { transition: none; } }
 
 /* ---- Older report/print styles below (reports page keeps the workbook layout) ---- */
 .page-title-row {

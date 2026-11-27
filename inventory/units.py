@@ -133,24 +133,33 @@ def parse_unit_lines(text, product):
     return rows, errors
 
 
-def create_units(product, rows, *, user, date_received, remarks="", count=0):
+def create_units(product, rows, *, user, date_received, remarks="", count=0, attachment=None):
     """Save the parsed rows plus ``count`` units without serials, all or nothing.
 
+    Records them as one StockDelivery ("Stocked by" ``user``), with ``attachment``
+    (e.g. the delivery receipt) when given.
     Raises IntegrityError if another user saved one of the serials or MACs meanwhile.
     Returns the number of units created.
     """
-    from .models import Product, StockUnit
+    from .models import Product, StockDelivery, StockUnit
 
-    common = {"product": product, "date_received": date_received, "remarks": remarks,
-              "created_by": user, "updated_by": user}
-    units = [
-        StockUnit(serial_number=row["serial_number"], mac_address=row["mac_address"], gpon=row["gpon"], **common)
-        for row in rows
-    ]
-    units += [StockUnit(**common) for _ in range(count)]
+    total = len(rows) + count
+    if not total:
+        return 0
     with transaction.atomic():
         # One add at a time per product keeps its quantity correct.
         Product.objects.select_for_update().filter(pk=product.pk).first()
+        delivery = StockDelivery.objects.create(
+            product=product, date_received=date_received, unit_count=total,
+            attachment=attachment, remarks=remarks, created_by=user,
+        )
+        common = {"product": product, "delivery": delivery, "date_received": date_received,
+                  "remarks": remarks, "created_by": user, "updated_by": user}
+        units = [
+            StockUnit(serial_number=row["serial_number"], mac_address=row["mac_address"], gpon=row["gpon"], **common)
+            for row in rows
+        ]
+        units += [StockUnit(**common) for _ in range(count)]
         StockUnit.objects.bulk_create(units)
         product.refresh_quantity()
-    return len(units)
+    return total

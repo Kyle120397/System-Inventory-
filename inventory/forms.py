@@ -10,7 +10,23 @@ from .units import MAX_BULK_UNITS, normalize_identifier, normalize_mac, parse_un
 MAC_HELP = "Enter 12 hexadecimal digits, e.g. AA:BB:CC:DD:EE:FF (dashes or no separator are fine)."
 
 
+IMAGE_TYPES = ("image/jpeg", "image/png", "image/webp", "image/gif")
+MAX_PICTURE_BYTES = 5 * 1024 * 1024
+
+
+def clean_picture(picture):
+    """A product picture: JPG, PNG, WebP or GIF up to 5 MB."""
+    if picture and hasattr(picture, "content_type"):
+        if picture.content_type not in IMAGE_TYPES:
+            raise forms.ValidationError("Use a JPG, PNG, WebP or GIF picture.")
+        if picture.size > MAX_PICTURE_BYTES:
+            raise forms.ValidationError("The picture is larger than 5 MB.")
+    return picture
+
+
 class ProductForm(forms.ModelForm):
+    """A product in the Products list: what the item is, not how many are in stock."""
+
     class Meta:
         model = Product
         fields = [
@@ -20,12 +36,11 @@ class ProductForm(forms.ModelForm):
             "local",
             "quantity",
             "price",
-            "date",
             "description",
-            "attachment",
+            "thumbnail",
         ]
         widgets = {
-            "name": forms.TextInput(attrs={"class": "form-control"}),
+            "name": forms.TextInput(attrs={"class": "form-control", "placeholder": "e.g. Mercusys MR30G"}),
             "identifier_kind": forms.Select(attrs={"class": "form-select"}),
             "category": forms.Select(attrs={"class": "form-select"}),
             "local": forms.Select(attrs={"class": "form-select"}),
@@ -33,9 +48,8 @@ class ProductForm(forms.ModelForm):
             "price": forms.NumberInput(
                 attrs={"class": "form-control", "step": "0.01", "min": 0}
             ),
-            "date": forms.DateInput(attrs={"class": "form-control", "type": "date"}),
             "description": forms.Textarea(attrs={"class": "form-control", "rows": 3}),
-            "attachment": forms.FileInput(attrs={"class": "form-control"}),
+            "thumbnail": forms.FileInput(attrs={"class": "form-control", "accept": "image/*"}),
         }
 
     def __init__(self, *args, **kwargs):
@@ -48,10 +62,39 @@ class ProductForm(forms.ModelForm):
             del self.fields["quantity"]
 
     def clean_name(self):
-        return self.cleaned_data["name"].strip()
+        name = " ".join(self.cleaned_data["name"].split())
+        clash = Product.objects.filter(name__iexact=name).exclude(pk=self.instance.pk).first()
+        if clash:
+            raise forms.ValidationError(f"{clash.name} is already in the Products list. Add stock to it instead.")
+        return name
 
     def clean_identifier_kind(self):
         return self.cleaned_data.get("identifier_kind") or self.instance.identifier_kind or Product.IdentifierKind.SERIAL
+
+    def clean_thumbnail(self):
+        return clean_picture(self.cleaned_data.get("thumbnail"))
+
+
+class StockAddForm(forms.Form):
+    """Add stock: which product, its delivery file, and optionally a new picture.
+
+    The units themselves come from a StockUnitBulkForm for the chosen product.
+    """
+
+    product = forms.ModelChoiceField(
+        queryset=Product.objects.order_by("name"), empty_label="Choose a product",
+        widget=forms.Select(attrs={"class": "form-select"}),
+    )
+    attachment = forms.FileField(
+        label="Attachment", required=False, widget=forms.FileInput(attrs={"class": "form-control"}),
+    )
+    thumbnail = forms.ImageField(
+        label="Picture", required=False,
+        widget=forms.FileInput(attrs={"class": "form-control", "accept": "image/*"}),
+    )
+
+    def clean_thumbnail(self):
+        return clean_picture(self.cleaned_data.get("thumbnail"))
 
 
 class StockUnitForm(forms.ModelForm):
@@ -163,8 +206,6 @@ class StockUnitBulkForm(forms.Form):
             self.fields["lines"].widget.attrs["placeholder"] = {
                 "mac": "08:8A:F1:BA:96:13", "pon": "GPON003AFADD",
             }.get(product.identifier_kind, "One S/N per line")
-            if product.requires_serial:
-                del self.fields["count"]
 
     def clean(self):
         cleaned = super().clean()
@@ -246,7 +287,6 @@ class EquipmentReleaseForm(forms.ModelForm):
             "mac_address",
             "remarks",
             "status",
-            "technical_in_charge",
             "endorsed_to",
         ]
         widgets = {
@@ -259,10 +299,9 @@ class EquipmentReleaseForm(forms.ModelForm):
             "mac_address": forms.TextInput(attrs={"class": "form-control"}),
             "remarks": forms.TextInput(attrs={"class": "form-control", "placeholder": "Address or account"}),
             "status": forms.Select(attrs={"class": "form-select"}),
-            "technical_in_charge": forms.TextInput(attrs={"class": "form-control", "list": "release-people", "autocomplete": "off"}),
             "endorsed_to": forms.TextInput(attrs={"class": "form-control", "list": "release-people", "autocomplete": "off"}),
         }
-        labels = {"remarks": "Location", "serial_number": "Unit (typed)", "technical_in_charge": "Technical in charge"}
+        labels = {"remarks": "Location", "serial_number": "Unit (typed)"}
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)

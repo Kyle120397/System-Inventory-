@@ -11,7 +11,7 @@
             </p>
         </div>
         <div class="inv-actions">
-            {% if perms.inventory.add_stockunit %}<a href="{% url 'inventory:unit_bulk_add' product.pk %}" class="btn btn-primary"><i class="bi bi-plus-circle" aria-hidden="true"></i> Add units</a>{% endif %}
+            {% if perms.inventory.add_stockunit %}<a href="{% url 'inventory:stock_add' %}?product={{ product.pk }}" class="btn btn-primary"><i class="bi bi-plus-circle" aria-hidden="true"></i> Add stock</a>{% endif %}
             {% if perms.inventory.change_product %}<a href="{% url 'inventory:product_update' product.pk %}" class="btn btn-outline-secondary"><i class="bi bi-pencil-square" aria-hidden="true"></i> Edit product</a>{% endif %}
             {% if can_delete and perms.inventory.delete_product %}<a href="{% url 'inventory:product_delete' product.pk %}" class="btn btn-outline-secondary inv-icon-btn" aria-label="Delete {{ product.name }}" title="Delete product"><i class="bi bi-trash" aria-hidden="true"></i></a>{% endif %}
         </div>
@@ -41,7 +41,7 @@
                     <span class="inv-stat-value">{{ product.quantity }}</span>
                 </div>
                 {% if product.stock_status == 'ok' %}<span class="inv-pill inv-pill--ok">OK</span>
-                {% elif product.stock_status == 'low' %}<span class="inv-pill inv-pill--low">LOW · below {{ low_stock_below }}</span>
+                {% elif product.stock_status == 'low' %}<span class="inv-pill inv-pill--low">LOW · {{ low_stock_at }} or fewer</span>
                 {% else %}<span class="inv-pill inv-pill--out">OUT</span>{% endif %}
             </div>
             {% if total_units %}
@@ -64,23 +64,42 @@
         <section class="inv-card" aria-labelledby="info-title">
             <div class="inv-card-head">
                 <h2 id="info-title">Product details</h2>
-                {% if perms.inventory.change_product %}<a href="{% url 'inventory:product_update' product.pk %}" class="small">Edit</a>{% endif %}
             </div>
+            {% if product.thumbnail %}<a href="{{ product.thumbnail.url }}" target="_blank" rel="noopener" class="inv-thumb inv-thumb--detail"><img src="{{ product.thumbnail.url }}" alt="Picture of {{ product.name }}"></a>{% endif %}
             <dl class="inv-dl">
                 <div><dt>Category</dt><dd>{{ product.get_category_display }}</dd></div>
                 <div><dt>Local</dt><dd>{{ product.local|default:"—" }}</dd></div>
                 {% if product.serial %}<div><dt>Item code</dt><dd class="inv-mono">{{ product.serial }}</dd></div>{% endif %}
                 <div><dt>Identified by</dt><dd>{{ product.identifier_label }}</dd></div>
-                <div><dt>Received</dt><dd>{{ product.date|date:"M j, Y" }}</dd></div>
+                <div><dt>Added by</dt><dd>{% if product.created_by %}{{ product.created_by.get_full_name|default:product.created_by.username }}{% else %}—{% endif %}</dd></div>
                 <div><dt>Price each</dt><dd>{% if product.price is not None %}₱{{ product.price|floatformat:"2g" }}{% else %}—{% endif %}</dd></div>
                 <div><dt>On-hand value</dt><dd>{% if product.price is not None %}₱{{ product.total_value|floatformat:"2g" }}{% else %}—{% endif %}</dd></div>
                 <div class="inv-dl-wide"><dt>Description</dt><dd>{{ product.description|default:"No description."|linebreaksbr }}</dd></div>
-                {% if product.attachment %}
-                <div class="inv-dl-wide"><dt>Attachment</dt><dd><a href="{{ product.attachment.url }}" target="_blank" rel="noopener"><i class="bi bi-paperclip" aria-hidden="true"></i> {{ product.attachment.name|cut:"inventory_attachments/" }}</a></dd></div>
-                {% endif %}
             </dl>
         </section>
     </div>
+
+    {% if deliveries %}
+    <section class="inv-card inv-card--flush" aria-labelledby="deliveries-title">
+        <div class="inv-card-head"><h2 id="deliveries-title">Stock deliveries</h2><span class="inv-meta">Newest first</span></div>
+        <div class="inv-table-wrap">
+            <table class="inv-table">
+                <thead><tr><th scope="col">Received</th><th scope="col" class="num">Units</th><th scope="col">Stocked by</th><th scope="col">Attachment</th><th scope="col">Remarks</th></tr></thead>
+                <tbody>
+                {% for delivery in deliveries %}
+                    <tr>
+                        <td class="text-nowrap">{{ delivery.date_received|date:"M j, Y" }}</td>
+                        <td class="num"><strong>{{ delivery.unit_count }}</strong></td>
+                        <td>{% if delivery.created_by %}{{ delivery.created_by.get_full_name|default:delivery.created_by.username }}{% else %}<span class="inv-muted">—</span>{% endif %}</td>
+                        <td>{% if delivery.attachment %}<a href="{{ delivery.attachment.url }}" target="_blank" rel="noopener"><i class="bi bi-paperclip" aria-hidden="true"></i> {{ delivery.attachment.name|cut:"inventory_attachments/" }}</a>{% else %}<span class="inv-muted">—</span>{% endif %}</td>
+                        <td class="wrap">{{ delivery.remarks|default:"—" }}</td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+    {% endif %}
 
     <section class="inv-card inv-card--flush" aria-labelledby="units-title">
         <div class="inv-card-head">
@@ -116,7 +135,7 @@
                         <td class="end">{% if perms.inventory.change_stockunit %}<a href="{% url 'inventory:unit_update' unit.pk %}" class="btn btn-sm btn-outline-primary inv-icon-btn" aria-label="Edit unit {{ unit.identifier|default:unit.pk }}" title="Edit unit"><i class="bi bi-pencil" aria-hidden="true"></i></a>{% endif %}</td>
                     </tr>
                 {% empty %}
-                    <tr><td colspan="5" class="inv-empty">{% if search_query or selected_status %}No units match these filters. <a href="?">Show all units</a>{% else %}No units recorded yet.{% if perms.inventory.add_stockunit %} Use <strong>Add units</strong> to paste their identifiers.{% endif %}{% endif %}</td></tr>
+                    <tr><td colspan="5" class="inv-empty">{% if search_query or selected_status %}No units match these filters. <a href="?">Show all units</a>{% else %}No units recorded yet.{% if perms.inventory.add_stockunit %} Use <strong>Add stock</strong> to add them.{% endif %}{% endif %}</td></tr>
                 {% endfor %}
                 </tbody>
             </table>

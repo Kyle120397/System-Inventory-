@@ -1,0 +1,84 @@
+{% extends 'inventory/base.html' %}
+{% load static %}
+{% block title %}Products — Technical Inventory{% endblock %}
+{% block module_js %}<script src="{% static 'inventory/js/filters.js' %}" defer></script>{% endblock %}
+{% block content %}
+<div class="inv-page">
+    <header class="inv-header">
+        <div>
+            <h1>Products</h1>
+            <p class="inv-sub">Items the team uses.</p>
+        </div>
+        {% if perms.inventory.add_product %}
+        <div class="inv-actions"><a href="{% url 'inventory:product_create' %}" class="btn btn-primary"><i class="bi bi-plus-circle" aria-hidden="true"></i> Add product</a></div>
+        {% endif %}
+    </header>
+
+    <section class="inv-card inv-card--flush" aria-labelledby="catalog-title">
+        <h2 id="catalog-title" class="visually-hidden">Products</h2>
+        <form method="GET" class="inv-filter inv-filter--units" data-auto-filter>
+            <div class="inv-filter-search">
+                <label for="catalog-search">Search</label>
+                <div class="inv-search">
+                    <i class="bi bi-search" aria-hidden="true"></i>
+                    <input id="catalog-search" type="search" name="search" class="form-control" placeholder="Product name" value="{{ search_query }}">
+                </div>
+            </div>
+            <div><label for="catalog-category">Category</label>
+                <select id="catalog-category" name="category" class="form-select">
+                    <option value="">All categories</option>
+                    {% for value, label in categories %}<option value="{{ value }}" {% if selected_category == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
+                </select>
+            </div>
+            <div class="inv-filter-buttons">
+                <button type="submit" class="btn btn-outline-primary">Search</button>
+                {% if filtered %}<a href="{% url 'inventory:product_catalog' %}" class="btn btn-link">Clear</a>{% endif %}
+            </div>
+        </form>
+        <div class="inv-table-wrap">
+            <table class="inv-table inv-table--products">
+                <thead>
+                    <tr>
+                        <th scope="col">Product</th>
+                        <th scope="col">Identified by</th>
+                        <th scope="col">Local</th>
+                        <th scope="col" class="num">Price</th>
+                        <th scope="col" class="num">Stocked</th>
+                        <th scope="col">Added by</th>
+                        <th scope="col" class="end"><span class="visually-hidden">Actions</span></th>
+                    </tr>
+                </thead>
+                <tbody>
+                {% for product in page_obj %}
+                    <tr>
+                        <td>
+                            <div class="inv-product">
+                                {% include "inventory/_product_thumb.html" %}
+                                <div>
+                                    <a href="{% url 'inventory:product_detail' product.pk %}" class="inv-link-strong">{{ product.name }}</a>
+                                    <span class="inv-subline">{{ product.get_category_display }}</span>
+                                </div>
+                            </div>
+                        </td>
+                        <td>{{ product.identifier_label }}</td>
+                        <td>{{ product.local|default:"—" }}</td>
+                        <td class="num">{% if product.price is not None %}₱{{ product.price|floatformat:"2g" }}{% else %}<span class="inv-muted">—</span>{% endif %}</td>
+                        <td class="num"><strong>{{ product.quantity }}</strong></td>
+                        <td>{% if product.created_by %}{{ product.created_by.get_full_name|default:product.created_by.username }}<span class="inv-subline">{{ product.created_at|date:"M j, Y" }}</span>{% else %}<span class="inv-muted">—</span>{% endif %}</td>
+                        <td class="end text-nowrap">
+                            {% if perms.inventory.add_stockunit %}<a href="{% url 'inventory:stock_add' %}?product={{ product.pk }}" class="btn btn-sm btn-outline-primary">Add stock</a>{% endif %}
+                            {% if perms.inventory.change_product %}<a href="{% url 'inventory:product_update' product.pk %}" class="btn btn-sm btn-outline-secondary inv-icon-btn" aria-label="Edit {{ product.name }}" title="Edit product"><i class="bi bi-pencil" aria-hidden="true"></i></a>{% endif %}
+                        </td>
+                    </tr>
+                {% empty %}
+                    <tr><td colspan="7" class="inv-empty">
+                        {% if filtered %}No products match. <a href="{% url 'inventory:product_catalog' %}">Clear filters</a>{% else %}No products yet.{% if perms.inventory.add_product %} Use <strong>Add product</strong> to start the list.{% endif %}{% endif %}
+                    </td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+    {% include "core/_pagination.html" %}
+</div>
+{% endblock %}

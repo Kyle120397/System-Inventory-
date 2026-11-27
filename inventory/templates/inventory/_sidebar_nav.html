@@ -5,9 +5,15 @@
             </a>
 
             <a href="{% url 'inventory:product_list' %}"
-               class="sidebar-link {% if request.resolver_match.url_name == 'product_list' or request.resolver_match.url_name == 'product_create' or request.resolver_match.url_name == 'product_update' or request.resolver_match.url_name == 'product_delete' or request.resolver_match.url_name == 'product_detail' or request.resolver_match.url_name == 'unit_update' or request.resolver_match.url_name == 'unit_bulk_add' or request.resolver_match.url_name == 'unit_detail' %}active{% endif %}" title="Stockroom">
+               class="sidebar-link {% if request.resolver_match.url_name == 'product_list' or request.resolver_match.url_name == 'stock_add' or request.resolver_match.url_name == 'product_detail' or request.resolver_match.url_name == 'unit_update' or request.resolver_match.url_name == 'unit_bulk_add' or request.resolver_match.url_name == 'unit_detail' %}active{% endif %}" title="Stockroom">
                 <i class="bi bi-box-seam sidebar-icon"></i>
                 <span class="sidebar-label">Stockroom</span>
+            </a>
+
+            <a href="{% url 'inventory:product_catalog' %}"
+               class="sidebar-link {% if request.resolver_match.url_name == 'product_catalog' or request.resolver_match.url_name == 'product_create' or request.resolver_match.url_name == 'product_update' or request.resolver_match.url_name == 'product_delete' %}active{% endif %}" title="Products">
+                <i class="bi bi-tags sidebar-icon"></i>
+                <span class="sidebar-label">Products</span>
             </a>
 
             <a href="{% url 'inventory:release_list' %}"

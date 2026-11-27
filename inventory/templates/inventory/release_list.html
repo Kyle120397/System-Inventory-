@@ -7,7 +7,7 @@
     <header class="inv-header">
         <div>
             <h1>Equipment releases</h1>
-            <p class="inv-sub">Every unit that leaves the stockroom, and every unit taken back from a customer.</p>
+            <p class="inv-sub">Released equipment and pulled-out equipment.</p>
         </div>
         {% if perms.inventory.add_equipmentrelease %}
         <div class="inv-actions"><a href="{% url 'inventory:release_create' %}" class="btn btn-primary"><i class="bi bi-box-arrow-up-right" aria-hidden="true"></i> Release equipment</a></div>
@@ -57,21 +57,23 @@
         </div>
         <div class="inv-table-wrap">
             <table class="inv-table inv-table--releases">
-                <thead><tr><th scope="col">Date</th><th scope="col">Activity</th><th scope="col">Equipment / unit</th><th scope="col">Location</th><th scope="col">Team</th><th scope="col">Status</th><th scope="col" class="end"><span class="visually-hidden">Actions</span></th></tr></thead>
-                <tbody>
-                {% for row in page_obj %}
+                <thead><tr><th scope="col">Activity</th><th scope="col">Equipment</th><th scope="col">Location</th><th scope="col">Released by</th><th scope="col">Status</th><th scope="col" class="end"><span class="visually-hidden">Actions</span></th></tr></thead>
+                {% regroup page_obj by release_date as days %}
+                {% for day in days %}
+                <tbody class="inv-day">
+                    <tr class="inv-day-head"><th colspan="6" scope="rowgroup">{{ day.grouper|date:"l, M j, Y" }} <span>{{ day.list|length }} release{{ day.list|length|pluralize }}</span></th></tr>
+                {% for row in day.list %}
                     <tr>
-                        <td class="text-nowrap">{{ row.release_date|date:"M j, Y" }}</td>
-                        <td>{{ row.get_activity_display|lower|capfirst }}</td>
+                        <td><span class="inv-activity inv-activity--{{ row.activity }}">{{ row.get_activity_display|lower|capfirst }}</span></td>
                         <td>
                             <span class="strong">{{ row.equipment|default:"—" }}</span>
                             {% if row.unit_id %}<a href="{% url 'inventory:unit_detail' row.unit_id %}" class="inv-subline inv-mono inv-nowrap">{{ row.unit.identifier }}</a>
                             {% elif row.serial_number or row.mac_address %}<span class="inv-subline inv-mono inv-nowrap">{{ row.serial_number|default:row.mac_address }}</span>{% endif %}
                             {% if row.gpon %}<span class="inv-subline inv-mono inv-nowrap">GPON {{ row.gpon }}</span>{% endif %}
-                            {% if row.pulled_unit_id %}<span class="inv-subline">Took back <a href="{% url 'inventory:unit_detail' row.pulled_unit_id %}" class="inv-mono inv-nowrap">{{ row.pulled_unit.identifier }}</a></span>{% endif %}
+                            {% if row.pulled_unit_id %}<span class="inv-subline inv-pulled"><i class="bi bi-arrow-return-left" aria-hidden="true"></i> Pulled out <a href="{% url 'inventory:unit_detail' row.pulled_unit_id %}" class="inv-mono inv-nowrap">{{ row.pulled_unit.identifier }}</a></span>{% endif %}
                         </td>
                         <td class="wrap">{{ row.remarks|default:"—" }}</td>
-                        <td>{{ row.technical_in_charge }}{% if row.endorsed_to %}<span class="inv-subline">Endorsed to {{ row.endorsed_to }}</span>{% endif %}</td>
+                        <td>{{ row.technical_in_charge|default:"—" }}{% if row.endorsed_to %}<span class="inv-subline">Endorsed to {{ row.endorsed_to }}</span>{% endif %}</td>
                         <td>
                             {% if perms.inventory.change_equipmentrelease and row.status != 'returned' %}
                             <form method="POST" action="{% url 'inventory:release_set_status' row.pk %}" class="inv-quick-status" data-quick-status>
@@ -80,6 +82,7 @@
                                 <label class="visually-hidden" for="status-{{ row.pk }}">Status of the {{ row.equipment }} release on {{ row.release_date|date:"M j" }}</label>
                                 <select id="status-{{ row.pk }}" name="status" class="form-select form-select-sm inv-status-select inv-status-select--{{ row.status|default:'awaiting' }}">
                                     {% for value, label in quick_statuses %}<option value="{{ value }}" {% if row.status == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
+                                    {% if row.status and row.status not in quick_status_values %}<option value="{{ row.status }}" selected>{{ row.get_status_display|lower|capfirst }}</option>{% endif %}
                                 </select>
                                 <noscript><button class="btn btn-sm btn-outline-primary">Set</button></noscript>
                             </form>
@@ -87,17 +90,18 @@
                             {% else %}<span class="inv-pill inv-pill--awaiting">AWAITING</span>{% endif %}
                             {% if row.returned_on %}<span class="inv-subline">on {{ row.returned_on|date:"M j" }}</span>{% endif %}
                         </td>
-                        <td class="end">
+                        <td class="end text-nowrap">
                             {% if perms.inventory.change_equipmentrelease %}
                                 <a href="{% url 'inventory:release_update' row.pk %}" class="btn btn-sm btn-outline-primary inv-icon-btn" aria-label="Edit the {{ row.equipment }} release on {{ row.release_date|date:'M j' }}" title="Edit release"><i class="bi bi-pencil" aria-hidden="true"></i></a>
                                 {% if row.status != 'returned' and row.activity != 'pull_out' %}{% if not row.unit_id or row.unit.status == 'released' %}<a href="{% url 'inventory:release_return' row.pk %}" class="btn btn-sm btn-outline-secondary">Return</a>{% endif %}{% endif %}
                             {% endif %}
                         </td>
                     </tr>
-                {% empty %}
-                    <tr><td colspan="7" class="inv-empty">No releases found.{% if perms.inventory.add_equipmentrelease %} Use <strong>Release equipment</strong> to record one.{% endif %}</td></tr>
                 {% endfor %}
                 </tbody>
+                {% empty %}
+                <tbody><tr><td colspan="6" class="inv-empty">No releases found.{% if perms.inventory.add_equipmentrelease %} Use <strong>Release equipment</strong> to record one.{% endif %}</td></tr></tbody>
+                {% endfor %}
             </table>
         </div>
     </section>

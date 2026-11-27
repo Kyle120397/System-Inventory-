@@ -13,22 +13,22 @@ from django.db.models.functions import Coalesce
 from django.core.exceptions import PermissionDenied
 from django.http import HttpResponse, JsonResponse
 from django.utils.http import url_has_allowed_host_and_scheme
+from django.urls import reverse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.utils.dateparse import parse_date
 from django.views.decorators.http import require_POST
 
 from .forms import (
-    CollectionRecordForm, EquipmentReleaseForm, ProductForm, ReleaseReturnForm, StockUnitBulkForm,
-    StockUnitForm,
+    CollectionRecordForm, EquipmentReleaseForm, ProductForm, ReleaseReturnForm, StockAddForm,
+    StockUnitBulkForm, StockUnitForm,
 )
-from .models import LOCAL_CHOICES, CollectionRecord, EquipmentRelease, Product, StockUnit
+from .models import LOCAL_CHOICES, LOW_STOCK_AT, CollectionRecord, EquipmentRelease, Product, StockDelivery, StockUnit
 from .releases import UnitUnavailable, record_return, save_release, unit_label
 from .units import create_units, normalize_mac
 
 PRODUCTS_PER_PAGE = 10
 UNITS_PER_PAGE = 25
-LOW_STOCK_BELOW = 10
 
 # Stockroom list: "stock" filter values and sort orders.
 STOCK_FILTERS = {"ok": "OK", "low": "Low", "out": "Out of stock", "count": "Count pending"}
@@ -205,7 +205,7 @@ def dashboard(request):
         "open_releases": EquipmentRelease.objects.filter(status__in=OPEN_RELEASE_STATUSES).count(),
         "unremitted_count": unremitted.count(),
         "unremitted_total": _money_total(unremitted, "cash_amount") + _money_total(unremitted, "online_payment"),
-        "low_products": Product.objects.filter(quantity__lt=LOW_STOCK_BELOW).count(),
+        "low_products": Product.objects.filter(quantity__lte=LOW_STOCK_AT).count(),
     }
 
     # Collections for the month
@@ -243,7 +243,7 @@ def dashboard(request):
         "collection_days": collection_days,
         "stock": stock,
         "product_count": Product.objects.count(),
-        "low_stock_below": LOW_STOCK_BELOW,
+        "low_stock_at": LOW_STOCK_AT,
         "recent_releases": EquipmentRelease.objects.select_related("unit", "pulled_unit")[:8],
     }
     return render(request, "inventory/dashboard.html", context)
@@ -309,9 +309,9 @@ def product_list(request):
     if selected_local:
         products = products.filter(local=selected_local)
     if selected_stock == "ok":
-        products = products.filter(quantity__gte=LOW_STOCK_BELOW)
+        products = products.filter(quantity__gt=LOW_STOCK_AT)
     elif selected_stock == "low":
-        products = products.filter(quantity__gt=0, quantity__lt=LOW_STOCK_BELOW)
+        products = products.filter(quantity__gt=0, quantity__lte=LOW_STOCK_AT)
     elif selected_stock == "out":
         products = products.filter(quantity=0)
     elif selected_stock == "count":
@@ -329,7 +329,7 @@ def product_list(request):
             output_field=money,
         )
     )["total"]
-    low_stock = all_products.filter(quantity__lt=LOW_STOCK_BELOW, quantity__gt=0).count()
+    low_stock = all_products.filter(quantity__lte=LOW_STOCK_AT, quantity__gt=0).count()
     out_of_stock = all_products.filter(quantity=0).count()
     out_with_team = StockUnit.objects.filter(status=StockUnit.Status.RELEASED).count()
     count_pending = all_products.filter(tracks_units=False).count()
@@ -366,56 +366,58 @@ def product_list(request):
             "out_of_stock": out_of_stock,
             "out_with_team": out_with_team,
             "count_pending": count_pending,
-            "low_stock_below": LOW_STOCK_BELOW,
+            "low_stock_at": LOW_STOCK_AT,
         },
     )
 
 
 def _product_form_view(request, instance=None):
-    """Add or edit a product. When adding, its first units can be pasted in the same form."""
+    """Add or edit a product in the Products list (name, kind, picture...)."""
     is_edit = instance is not None
-    with_units = not is_edit and request.user.has_perm("inventory.add_stockunit")
-    units_form = None
-    if request.method == "POST":
-        form = ProductForm(request.POST, request.FILES, instance=instance)
-        if with_units:
-            # Category comes from the product form; an unsaved product is enough to validate.
-            draft = form.instance
-            draft.category = request.POST.get("category", draft.category)
-            if request.POST.get("identifier_kind") in Product.IdentifierKind.values:
-                draft.identifier_kind = request.POST["identifier_kind"]
-            units_form = StockUnitBulkForm(request.POST, product=draft, require_units=False, prefix="units")
-        if form.is_valid() and (units_form is None or units_form.is_valid()):
-            try:
-                with transaction.atomic():
-                    product = form.save()
-                    created = 0
-                    if units_form is not None:
-                        created = create_units(
-                            product, units_form.cleaned_data["rows"], user=request.user,
-                            date_received=units_form.cleaned_data["date_received"],
-                            remarks=units_form.cleaned_data["remarks"],
-                            count=units_form.cleaned_data["count"],
-                        )
-            except IntegrityError:
-                units_form.add_error(None, DUPLICATE_RACE_MESSAGE)
-            else:
-                if is_edit:
-                    messages.success(request, "Product updated successfully.")
-                else:
-                    messages.success(
-                        request,
-                        "Product added successfully." + (f" {created} units recorded." if created else ""),
-                    )
-                return redirect("inventory:product_detail", pk=product.pk)
-    else:
-        form = ProductForm(instance=instance)
-        if with_units:
-            units_form = StockUnitBulkForm(product=Product(), require_units=False, prefix="units")
+    form = ProductForm(request.POST or None, request.FILES or None, instance=instance)
+    if request.method == "POST" and form.is_valid():
+        product = form.save(commit=False)
+        if not is_edit:
+            product.created_by = request.user
+        product.save()
+        messages.success(request, f"{product.name} {'updated' if is_edit else 'added to Products'}.")
+        if not is_edit and request.user.has_perm("inventory.add_stockunit") and "add_stock" in request.POST:
+            return redirect(f"{reverse('inventory:stock_add')}?product={product.pk}")
+        return redirect("inventory:product_catalog")
     return render(
         request,
         "inventory/product_form.html",
-        {"form": form, "units_form": units_form, "title": "Edit Product" if is_edit else "Add Product"},
+        {"form": form, "is_edit": is_edit, "product": instance,
+         "title": "Edit product" if is_edit else "Add product"},
+    )
+
+
+@login_required
+def product_catalog(request):
+    """Products: the list of items the team uses, with who added each."""
+    query = request.GET.get("search", "").strip()
+    selected_category = request.GET.get("category", "").strip()
+    products = Product.objects.select_related("created_by").annotate(total_units=Count("units"))
+    if query:
+        products = products.filter(Q(name__icontains=query) | Q(description__icontains=query))
+    if selected_category:
+        products = products.filter(category=selected_category)
+    paginator = Paginator(products.order_by("name"), PRODUCTS_PER_PAGE)
+    page_obj = paginator.get_page(request.GET.get("page"))
+    return render(
+        request,
+        "inventory/product_catalog.html",
+        {
+            "page_obj": page_obj,
+            "page_range": paginator.get_elided_page_range(page_obj.number, on_each_side=1, on_ends=1),
+            "pagination_ellipsis": Paginator.ELLIPSIS,
+            "list_query": _list_query(request),
+            "search_query": query,
+            "selected_category": selected_category,
+            "categories": Product.CATEGORY_CHOICES,
+            "filtered": bool(query or selected_category),
+            "total_products": Product.objects.count(),
+        },
     )
 
 
@@ -432,17 +434,62 @@ def product_update(request, pk):
 
 
 @login_required
+@permission_required("inventory.add_stockunit", raise_exception=True)
+def stock_add(request):
+    """Add stock: pick a product from Products, paste its units, attach the delivery file."""
+    initial_product = Product.objects.filter(pk=request.GET.get("product") or None).first() if (
+        request.GET.get("product") or "").isdigit() else None
+    stock_form = StockAddForm(request.POST or None, request.FILES or None,
+                              initial={"product": initial_product} if initial_product else None)
+    units_form = None
+    product = None
+    if request.method == "POST":
+        if stock_form.is_valid():
+            product = stock_form.cleaned_data["product"]
+        units_form = StockUnitBulkForm(request.POST, product=product or Product(), prefix="units")
+        if product is not None and units_form.is_valid():
+            try:
+                with transaction.atomic():
+                    created = create_units(
+                        product, units_form.cleaned_data["rows"], user=request.user,
+                        date_received=units_form.cleaned_data["date_received"],
+                        remarks=units_form.cleaned_data["remarks"],
+                        count=units_form.cleaned_data.get("count") or 0,
+                        attachment=stock_form.cleaned_data.get("attachment"),
+                    )
+                    picture = stock_form.cleaned_data.get("thumbnail")
+                    if picture and request.user.has_perm("inventory.change_product"):
+                        product.thumbnail = picture
+                        product.save(update_fields=["thumbnail", "updated_at"])
+            except IntegrityError:
+                units_form.add_error(None, DUPLICATE_RACE_MESSAGE)
+            else:
+                messages.success(request, f"{created} units of {product.name} stocked.")
+                return redirect("inventory:product_detail", pk=product.pk)
+    else:
+        units_form = StockUnitBulkForm(product=initial_product or Product(), prefix="units")
+    products = Product.objects.order_by("name")
+    return render(
+        request,
+        "inventory/stock_form.html",
+        {"stock_form": stock_form, "units_form": units_form, "products": products,
+         "selected_product": product or initial_product,
+         "can_change_picture": request.user.has_perm("inventory.change_product")},
+    )
+
+
+@login_required
 @permission_required("inventory.delete_product", raise_exception=True)
 def product_delete(request, pk):
     product = get_object_or_404(Product, pk=pk)
     if product.units.exists():
         # Units are history (serials, releases); mark them Disposed instead of deleting.
         messages.error(request, "This product has stock units, so it cannot be deleted. Mark its units Disposed instead.")
-        return redirect("inventory:product_list")
+        return redirect("inventory:product_catalog")
     if request.method == "POST":
         product.delete()
         messages.success(request, "Product deleted successfully.")
-        return redirect("inventory:product_list")
+        return redirect("inventory:product_catalog")
     return render(request, "inventory/product_confirm_delete.html", {"product": product})
 
 
@@ -488,7 +535,8 @@ def product_detail(request, pk):
         "inventory/product_detail.html",
         {
             "product": product,
-            "low_stock_below": LOW_STOCK_BELOW,
+            "deliveries": product.deliveries.select_related("created_by")[:12],
+            "low_stock_at": LOW_STOCK_AT,
             "can_delete": not total_units,
             "page_obj": page_obj,
             "page_range": paginator.get_elided_page_range(page_obj.number, on_each_side=1, on_ends=1),
@@ -550,23 +598,9 @@ def product_finish_count(request, pk):
 @login_required
 @permission_required("inventory.add_stockunit", raise_exception=True)
 def unit_bulk_add(request, pk):
-    """Add a box of units in one go: paste Serial, MAC, GPON lines."""
+    """Older "Add units" link: now Add stock with this product chosen."""
     product = get_object_or_404(Product, pk=pk)
-    form = StockUnitBulkForm(request.POST or None, product=product)
-    if request.method == "POST" and form.is_valid():
-        try:
-            created = create_units(
-                product, form.cleaned_data["rows"], user=request.user,
-                date_received=form.cleaned_data["date_received"],
-                remarks=form.cleaned_data["remarks"],
-                count=form.cleaned_data.get("count") or 0,
-            )
-        except IntegrityError:
-            form.add_error(None, DUPLICATE_RACE_MESSAGE)
-        else:
-            messages.success(request, f"{created} units added to {product.name}.")
-            return redirect("inventory:product_detail", pk=product.pk)
-    return render(request, "inventory/unit_bulk_form.html", {"form": form, "product": product})
+    return redirect(f"{reverse('inventory:stock_add')}?product={product.pk}")
 
 
 @login_required
@@ -613,6 +647,7 @@ def release_list(request):
         "activities": EquipmentRelease.Activity.choices,
         "statuses": EquipmentRelease.Status.choices,
         "quick_statuses": QUICK_STATUSES,
+        "quick_status_values": [value for value, _ in QUICK_STATUSES],
         "current_url": request.get_full_path(),
         "total": total,
         "awaiting_status": awaiting_status,
@@ -660,11 +695,10 @@ def _release_form_view(request, instance=None):
 
 
 def _release_people():
-    """Names typed before in releases, plus active team members, for suggestions."""
+    """Names typed before in "Endorsed to", plus active team members, for suggestions."""
     names = set()
-    recent = EquipmentRelease.objects.order_by("-pk").values_list("technical_in_charge", "endorsed_to")[:500]
-    for tech, endorsed in recent:
-        names.update(name.strip() for name in (tech, endorsed) if name and name.strip())
+    recent = EquipmentRelease.objects.order_by("-pk").values_list("endorsed_to", flat=True)[:500]
+    names.update(name.strip() for name in recent if name and name.strip())
     try:
         from technical_schedule.models import StaffMember
         names.update(StaffMember.objects.filter(is_active=True).values_list("name", flat=True))
@@ -774,6 +808,7 @@ def collection_list(request):
 
     cash_total = _money_total(records, "cash_amount")
     online_total = _money_total(records, "online_payment")
+    daily_chart, remit_chart = _collection_charts(records, month_start, month_end)
 
     paginator = Paginator(records, COLLECTIONS_PER_PAGE)
     page_obj = paginator.get_page(request.GET.get("page"))
@@ -792,8 +827,54 @@ def collection_list(request):
             "cash_total": cash_total,
             "online_total": online_total,
             "grand_total": cash_total + online_total,
+            "daily_chart": daily_chart,
+            "remit_chart": remit_chart,
         },
     )
+
+
+def _collection_charts(records, month_start, month_end):
+    """Data for the two collection charts: daily cash/online totals, and remitted vs not yet."""
+    by_day = {
+        row["collection_date"]: row
+        for row in records.values("collection_date").annotate(
+            cash=Coalesce(Sum("cash_amount"), Value(Decimal("0")), output_field=DecimalField(max_digits=14, decimal_places=2)),
+            online=Coalesce(Sum("online_payment"), Value(Decimal("0")), output_field=DecimalField(max_digits=14, decimal_places=2)),
+        )
+    }
+    days = []
+    day = month_start
+    while day <= month_end:
+        row = by_day.get(day, {})
+        cash, online = row.get("cash") or Decimal("0"), row.get("online") or Decimal("0")
+        days.append({"date": day, "cash": cash, "online": online, "total": cash + online,
+                     "recorded": day in by_day, "tick": day.day in (1, 5, 10, 15, 20, 25) or day == month_end})
+        day += timedelta(days=1)
+    peak = max((d["total"] for d in days), default=Decimal("0"))
+    for d in days:
+        d["cash_pct"] = float(d["cash"] * 100 / peak) if peak else 0
+        d["online_pct"] = float(d["online"] * 100 / peak) if peak else 0
+    best = max(days, key=lambda d: d["total"]) if peak else None
+    daily = {"days": days, "peak": peak, "best": best,
+             "active_days": sum(1 for d in days if d["total"]), "has_data": bool(peak)}
+
+    money = DecimalField(max_digits=14, decimal_places=2)
+    def amount(qs):
+        return qs.aggregate(total=Coalesce(Sum(F("cash_amount") + F("online_payment"), output_field=money),
+                                           Value(Decimal("0")), output_field=money))["total"]
+    remitted_qs = records.filter(status=CollectionRecord.Status.REMITTED)
+    waiting_qs = records.exclude(
+        status__in=(CollectionRecord.Status.REMITTED, CollectionRecord.Status.NO_COLLECTION)
+    )
+    remitted, waiting = amount(remitted_qs), amount(waiting_qs)
+    whole = remitted + waiting
+    remit = {
+        "remitted": remitted, "waiting": waiting, "total": whole,
+        "remitted_count": remitted_qs.count(), "waiting_count": waiting_qs.count(),
+        "remitted_pct": float(remitted * 100 / whole) if whole else 0,
+        "waiting_pct": float(waiting * 100 / whole) if whole else 0,
+    }
+    return daily, remit
 
 
 def _collection_form_view(request, instance=None):

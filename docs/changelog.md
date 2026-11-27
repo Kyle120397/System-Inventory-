@@ -1,5 +1,30 @@
 # Changelog
 
+## Technical Inventory: Products, Add stock, collection charts, Excel import — 27 November 2026
+
+- **Products (new page, Technical Inventory sidebar):** the list of items the team uses,
+  with picture, category, identifier (S/N, PON S/N or MAC), price and who added it.
+  Products with the same name (any spacing or capitals) were merged into one row
+  (migration `0016`): units, deliveries and quantities moved to the oldest row.
+- **Add stock** (was Add product in the Stockroom): pick a product from the list, enter
+  one code per line (or a count for products without codes), attachment and an
+  optional picture. Each save is a stock delivery with "Stocked by", shown on the
+  product page.
+- **Low stock:** a product is Low at 5 or fewer left, on the Stockroom and the dashboard.
+- **Stockroom wording:** "Stock on hand per product."; buttons say "Add stock".
+- **Equipment releases:** "Released equipment and pulled-out equipment."; list grouped
+  by day; "Released by" is the logged-in user (the Technical in charge field is gone);
+  form sections "Equipment", "Where", "Pull out modem"; new activities (Service upgrade,
+  Spare equipment, Technical use) and statuses (Activated, Not used / for return,
+  Not yet returned) from the team's sheet.
+- **F.E. collections:** "Daily totals" chart (cash and online per day) and "Remitted vs
+  not yet" for the month; dates shown as "Thu, Nov 26"; edit is an icon button.
+- **Excel import:** `python manage.py import_inventory_workbook "<file.xlsx>" --user <username>`
+  imports the monthly sheets (JAN–DEC) as history: releases and F.E. collections only,
+  stock is never changed. Use `--dry-run` first and `--map "EXCEL NAME=Product name"`
+  to match equipment names. Rows already imported are skipped on a re-run.
+- Deploy: `migrate` (inventory `0015`–`0017`), `collectstatic --noinput`, restart the service.
+
 ## Technical Inventory: one identifier per unit, faster releases — 26 November 2026
 
 - **Identified by:** each product says which code tells its units apart: S/N, PON S/N

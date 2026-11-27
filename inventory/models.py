@@ -17,6 +17,10 @@ LOCAL_CHOICES = [
 ]
 
 
+# A product is "low" when this many or fewer are left on the shelf.
+LOW_STOCK_AT = 5
+
+
 class Product(models.Model):
     """A stockroom row: one product line such as "MERCUSYS MR30G".
 
@@ -84,6 +88,13 @@ class Product(models.Model):
     attachment = models.FileField(
         upload_to="inventory_attachments/", blank=True, null=True
     )
+    thumbnail = models.ImageField(
+        "Picture", upload_to="inventory_thumbnails/", blank=True, null=True,
+    )
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
+        related_name="inventory_products_created", verbose_name="Added by",
+    )
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -127,9 +138,35 @@ class Product(models.Model):
     def stock_status(self):
         if self.quantity == 0:
             return "out"
-        if self.quantity < 10:
+        if self.quantity <= LOW_STOCK_AT:
             return "low"
         return "ok"
+
+
+class StockDelivery(models.Model):
+    """One "Add stock": units of a product received together, and who stocked them.
+
+    Uses the StockUnit permissions (add_stockunit to stock, view_stockunit to see).
+    """
+
+    product = models.ForeignKey(Product, on_delete=models.PROTECT, related_name="deliveries")
+    date_received = models.DateField(default=timezone.localdate)
+    unit_count = models.PositiveIntegerField(default=0)
+    attachment = models.FileField(upload_to="inventory_attachments/", blank=True, null=True)
+    remarks = models.TextField(blank=True)
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
+        related_name="inventory_deliveries_created", verbose_name="Stocked by",
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-date_received", "-pk"]
+        verbose_name = "Stock delivery"
+        verbose_name_plural = "Stock deliveries"
+
+    def __str__(self):
+        return f"{self.product.name}: {self.unit_count} on {self.date_received}"
 
 
 class StockUnit(models.Model):
@@ -148,6 +185,9 @@ class StockUnit(models.Model):
         DISPOSED = "disposed", "DISPOSED"
 
     product = models.ForeignKey(Product, on_delete=models.PROTECT, related_name="units")
+    delivery = models.ForeignKey(
+        StockDelivery, on_delete=models.SET_NULL, null=True, blank=True, related_name="units",
+    )
     serial_number = models.CharField("Serial #", max_length=100, unique=True, null=True, blank=True)
     mac_address = models.CharField(
         "MAC Address", max_length=17, unique=True, null=True, blank=True,
@@ -209,6 +249,10 @@ class EquipmentRelease(models.Model):
         EXTRA_ROUTER = "extra_router", "EXTRA ROUTER"
         TROUBLESHOOT_EXTRA = "troubleshoot_extra", "TROUBLESHOOT/EXTRA"
         ACTIVATION = "activation", "ACTIVATION"
+        # Also used in the 2026 Excel log.
+        SERVICE_UPGRADE = "service_upgrade", "SERVICE UPGRADE"
+        SPARE_EQUIPMENT = "spare_equipment", "SPARE EQUIPMENT"
+        TECHNICAL_USE = "technical_use", "TECHNICAL USE FOR INSTALLATION"
 
     class Status(models.TextChoices):
         INSTALLED = "installed", "INSTALLED"
@@ -216,6 +260,10 @@ class EquipmentRelease(models.Model):
         RESCHEDULE = "reschedule", "RESCHEDULE"
         MODEM_REPLACEMENT = "modem_replacement", "MODEM REPLACEMENT"
         RETURNED = "returned", "RETURNED"
+        # Also used in the 2026 Excel log.
+        ACTIVATED = "activated", "ACTIVATED"
+        NOT_USED = "not_used", "NOT USED / FOR RETURN"
+        NOT_YET_RETURNED = "not_yet_returned", "NOT YET RETURNED"
 
     release_date = models.DateField(default=timezone.localdate)
     activity = models.CharField(max_length=40, choices=Activity.choices)
@@ -255,7 +303,9 @@ class EquipmentRelease(models.Model):
         related_name="pull_outs", verbose_name="Unit taken from customer",
     )
     returned_on = models.DateField("Returned on", null=True, blank=True)
-    technical_in_charge = models.CharField(max_length=150)
+    technical_in_charge = models.CharField("Released by", max_length=150)
+    # Set by import_inventory_workbook ("xlsx:NOV:12"), so a second import skips the row.
+    import_ref = models.CharField(max_length=40, blank=True, default="", db_index=True, editable=False)
     endorsed_to = models.CharField(
         "Endorsed To",
         max_length=150,
@@ -319,6 +369,7 @@ class CollectionRecord(models.Model):
         default=Status.PENDING,
     )
     remarks = models.CharField(max_length=255, blank=True)
+    import_ref = models.CharField(max_length=40, blank=True, default="", db_index=True, editable=False)
 
     created_by = models.ForeignKey(
         settings.AUTH_USER_MODEL,

@@ -52,6 +52,11 @@ def _append_note(unit, text):
     unit.remarks = f"{unit.remarks}\n{stamp}: {text}".strip()
 
 
+def display_name(user):
+    """The name shown for a user: full name, else username."""
+    return (user.get_full_name() or user.get_username()).strip()
+
+
 def save_release(form, user):
     """Save a validated EquipmentReleaseForm and update the units it touches."""
     data = form.cleaned_data
@@ -112,6 +117,8 @@ def save_release(form, user):
 
         if is_new:
             release.created_by = user
+            # "Released by" is whoever records it; older rows keep the name typed then.
+            release.technical_in_charge = display_name(user)
             release.legacy_product = None
         release.updated_by = user
         release.save()

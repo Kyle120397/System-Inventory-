@@ -1,18 +1,18 @@
-{% comment %}Bulk unit fields, shared by "Add units" and "Add product". Expects `units_form`.{% endcomment %}
+{% comment %}Units box for Add stock. Expects `units_form`; `product` when it is already chosen.{% endcomment %}
 {% if units_form.non_field_errors %}<div class="alert alert-danger">{{ units_form.non_field_errors }}</div>{% endif %}
 <div class="inv-form-grid">
     <div class="inv-field inv-span-all">
-        <label class="form-label" for="{{ units_form.lines.id_for_label }}">{{ units_form.lines.label }}</label>
+        <label class="form-label" for="{{ units_form.lines.id_for_label }}" data-unit-label>{{ units_form.lines.label }}</label>
         {{ units_form.lines }}
         <div class="d-flex flex-wrap justify-content-between gap-2">
-            <div class="inv-help">{% if product.pk %}{{ product.identifier_label }} of each unit.{% else %}The code chosen in Identified by: S/N, PON S/N or MAC.{% endif %}</div>
+            <div class="inv-help" data-unit-help>{% if product.pk %}{{ product.identifier_label }} of each unit.{% else %}Choose the product first.{% endif %}</div>
             <div class="inv-help fw-semibold" data-unit-count aria-live="polite"></div>
         </div>
         {% if units_form.lines.errors %}
         <ul class="inv-error mb-0 ps-3">{% for error in units_form.lines.errors %}<li>{{ error }}</li>{% endfor %}</ul>
         {% endif %}
     </div>
-    {% if units_form.count %}{% include "inventory/_field.html" with field=units_form.count %}{% endif %}
+    {% if units_form.count %}<div data-unit-count-field>{% include "inventory/_field.html" with field=units_form.count %}</div>{% endif %}
     {% include "inventory/_field.html" with field=units_form.date_received %}
     {% include "inventory/_field.html" with field=units_form.remarks %}
 </div>

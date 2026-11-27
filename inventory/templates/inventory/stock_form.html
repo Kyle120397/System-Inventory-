@@ -1,0 +1,51 @@
+{% extends 'inventory/base.html' %}
+{% load static %}
+{% block title %}Add stock — Technical Inventory{% endblock %}
+{% block module_js %}<script src="{% static 'inventory/js/unit_bulk.js' %}" defer></script>{% endblock %}
+{% block content %}
+<div class="inv-page inv-form inv-form--wide">
+    <header class="inv-header">
+        <div>
+            <a href="{% if selected_product %}{% url 'inventory:product_detail' selected_product.pk %}{% else %}{% url 'inventory:product_list' %}{% endif %}" class="inv-back"><i class="bi bi-arrow-left" aria-hidden="true"></i> {% if selected_product %}{{ selected_product.name }}{% else %}Stockroom{% endif %}</a>
+            <h1>Add stock</h1>
+        </div>
+    </header>
+
+    <form method="POST" enctype="multipart/form-data" class="inv-card" data-stock-form>
+        {% csrf_token %}
+        {% if stock_form.non_field_errors %}<div class="alert alert-danger">{{ stock_form.non_field_errors }}</div>{% endif %}
+        <div class="inv-form-cols has-units">
+            <div class="inv-form-col">
+                <fieldset class="inv-section">
+                    <legend>Product</legend>
+                    <div class="inv-form-grid">
+                        <div class="inv-field inv-span-all">
+                            <label class="form-label" for="id_product">Product</label>
+                            <select name="product" id="id_product" class="form-select" required data-stock-product>
+                                <option value="">Choose a product</option>
+                                {% for item in products %}
+                                <option value="{{ item.pk }}" data-kind="{{ item.identifier_kind }}" data-kind-label="{{ item.identifier_label }}" data-serialized="{% if item.requires_serial %}1{% endif %}" {% if selected_product.pk == item.pk %}selected{% endif %}>{{ item.name }}</option>
+                                {% endfor %}
+                            </select>
+                            {% for error in stock_form.product.errors %}<div class="inv-error">{{ error }}</div>{% endfor %}
+                            {% if perms.inventory.add_product %}<div class="inv-help">Not in the list? <a href="{% url 'inventory:product_create' %}">Add it to Products</a> first.</div>{% endif %}
+                        </div>
+                        {% include "inventory/_field.html" with field=stock_form.attachment %}
+                        {% if can_change_picture %}{% include "inventory/_field.html" with field=stock_form.thumbnail %}{% endif %}
+                    </div>
+                </fieldset>
+            </div>
+            <div class="inv-form-col">
+                <fieldset class="inv-section">
+                    <legend>Units</legend>
+                    {% include "inventory/_unit_bulk_fields.html" with product=selected_product %}
+                </fieldset>
+            </div>
+        </div>
+        <div class="inv-form-actions">
+            <button type="submit" class="btn btn-primary"><i class="bi bi-check2-circle" aria-hidden="true"></i> Save stock</button>
+            <a href="{% if selected_product %}{% url 'inventory:product_detail' selected_product.pk %}{% else %}{% url 'inventory:product_list' %}{% endif %}" class="btn btn-outline-secondary">Cancel</a>
+        </div>
+    </form>
+</div>
+{% endblock %}

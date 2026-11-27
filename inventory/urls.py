@@ -8,10 +8,13 @@ urlpatterns = [
     path("", views.dashboard, name="dashboard"),
     path("trace/", views.trace, name="trace"),
 
+    path("products/", views.product_catalog, name="product_catalog"),
+    path("products/add/", views.product_create, name="product_create"),
+    path("products/<int:pk>/edit/", views.product_update, name="product_update"),
+    path("products/<int:pk>/delete/", views.product_delete, name="product_delete"),
+
     path("stockroom/", views.product_list, name="product_list"),
-    path("stockroom/add/", views.product_create, name="product_create"),
-    path("stockroom/<int:pk>/edit/", views.product_update, name="product_update"),
-    path("stockroom/<int:pk>/delete/", views.product_delete, name="product_delete"),
+    path("stockroom/add/", views.stock_add, name="stock_add"),
     path("stockroom/<int:pk>/", views.product_detail, name="product_detail"),
     path("stockroom/<int:pk>/finish-count/", views.product_finish_count, name="product_finish_count"),
     path("stockroom/<int:pk>/units/add/", views.unit_bulk_add, name="unit_bulk_add"),

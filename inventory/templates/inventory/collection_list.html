@@ -5,7 +5,7 @@
     <header class="inv-header">
         <div>
             <h1>F.E. collections</h1>
-            <p class="inv-sub">Cash and online payments received by the technical team · {{ month_label }}</p>
+            <p class="inv-sub">F.E. cash and online payments · {{ month_label }}</p>
         </div>
         <form method="GET" class="inv-header-tools">
             <div><label for="coll-month">Month</label><input id="coll-month" type="month" name="month" value="{{ month_value }}" class="form-control"></div>
@@ -14,34 +14,78 @@
     </header>
 
     <div class="inv-actions">
-        {% if perms.inventory.add_collectionrecord %}<a href="{% url 'inventory:collection_create' %}" class="btn btn-primary"><i class="bi bi-plus-circle" aria-hidden="true"></i> Record collection</a>{% endif %}
+        {% if perms.inventory.add_collectionrecord %}<a href="{% url 'inventory:collection_create' %}" class="btn btn-primary"><i class="bi bi-plus-circle" aria-hidden="true"></i> Add collection</a>{% endif %}
         <a href="{% url 'inventory:collection_export_csv' %}?month={{ month_value }}" class="btn btn-outline-secondary"><i class="bi bi-filetype-csv" aria-hidden="true"></i> Export CSV</a>
     </div>
 
     <div class="inv-stats">
-        <div class="inv-card inv-stat"><span class="inv-stat-label">Cash</span><span class="inv-stat-value is-money">₱{{ cash_total|floatformat:2 }}</span></div>
-        <div class="inv-card inv-stat"><span class="inv-stat-label">Online</span><span class="inv-stat-value is-money">₱{{ online_total|floatformat:2 }}</span></div>
-        <div class="inv-card inv-stat"><span class="inv-stat-label">Total</span><span class="inv-stat-value is-money">₱{{ grand_total|floatformat:2 }}</span></div>
+        <div class="inv-card inv-stat"><span class="inv-stat-label">Cash</span><span class="inv-stat-value is-money">₱{{ cash_total|floatformat:"2g" }}</span></div>
+        <div class="inv-card inv-stat"><span class="inv-stat-label">Online</span><span class="inv-stat-value is-money">₱{{ online_total|floatformat:"2g" }}</span></div>
+        <div class="inv-card inv-stat"><span class="inv-stat-label">Total</span><span class="inv-stat-value is-money">₱{{ grand_total|floatformat:"2g" }}</span></div>
+    </div>
+
+    <div class="inv-grid inv-grid--charts">
+        <section class="inv-card coll-chart" aria-labelledby="daily-title">
+            <div class="inv-card-head">
+                <h2 id="daily-title">Daily totals</h2>
+                <span class="coll-legend"><span><i class="coll-key coll-key--cash" aria-hidden="true"></i>Cash</span><span><i class="coll-key coll-key--online" aria-hidden="true"></i>Online</span></span>
+            </div>
+            {% if daily_chart.has_data %}
+            <p class="inv-meta coll-chart-note">Highest: ₱{{ daily_chart.best.total|floatformat:"2g" }} on {{ daily_chart.best.date|date:"M j" }} · money collected on {{ daily_chart.active_days }} day{{ daily_chart.active_days|pluralize }}</p>
+            <div class="coll-bars" role="list" aria-label="Collections per day, {{ month_label }}">
+                <span class="coll-axis-max" aria-hidden="true">₱{{ daily_chart.peak|floatformat:"0g" }}</span>
+                {% for day in daily_chart.days %}
+                <div class="coll-day{% if not day.total %} is-zero{% endif %}" role="listitem" tabindex="0"
+                     aria-label="{{ day.date|date:'M j' }}: cash ₱{{ day.cash|floatformat:'2g' }}, online ₱{{ day.online|floatformat:'2g' }}{% if day.recorded and not day.total %}, no collection{% endif %}">
+                    <div class="coll-stack" aria-hidden="true">
+                        {% if day.online %}<span class="coll-seg coll-seg--online" style="height: {{ day.online_pct }}%"></span>{% endif %}
+                        {% if day.cash %}<span class="coll-seg coll-seg--cash" style="height: {{ day.cash_pct }}%"></span>{% endif %}
+                    </div>
+                    <span class="coll-tick" aria-hidden="true">{% if day.tick %}{{ day.date|date:"j" }}{% endif %}</span>
+                    <span class="coll-tip" aria-hidden="true"><strong>{{ day.date|date:"D, M j" }}</strong>Cash ₱{{ day.cash|floatformat:"2g" }}<br>Online ₱{{ day.online|floatformat:"2g" }}{% if day.total %}<br><b>Total ₱{{ day.total|floatformat:"2g" }}</b>{% elif day.recorded %}<br>No collection{% endif %}</span>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <p class="np-empty inv-meta mb-0">No money collected in {{ month_label }} yet.</p>
+            {% endif %}
+        </section>
+
+        <section class="inv-card coll-chart" aria-labelledby="remit-title">
+            <div class="inv-card-head"><h2 id="remit-title">Remitted vs not yet</h2><span class="inv-meta">{{ month_label }}</span></div>
+            {% if remit_chart.total %}
+            <div class="coll-split" role="img" aria-label="Remitted ₱{{ remit_chart.remitted|floatformat:'2g' }}, not yet remitted ₱{{ remit_chart.waiting|floatformat:'2g' }}">
+                {% if remit_chart.remitted %}<span class="coll-split-seg coll-split--done" style="width: {{ remit_chart.remitted_pct }}%"></span>{% endif %}
+                {% if remit_chart.waiting %}<span class="coll-split-seg coll-split--wait" style="width: {{ remit_chart.waiting_pct }}%"></span>{% endif %}
+            </div>
+            <dl class="coll-remit">
+                <div><dt><i class="bi bi-check-circle-fill coll-ok" aria-hidden="true"></i> Remitted</dt><dd>₱{{ remit_chart.remitted|floatformat:"2g" }}</dd><dd class="inv-meta">{{ remit_chart.remitted_count }} record{{ remit_chart.remitted_count|pluralize }} · {{ remit_chart.remitted_pct|floatformat:0 }}%</dd></div>
+                <div><dt><i class="bi bi-hourglass-split coll-wait" aria-hidden="true"></i> Not yet remitted</dt><dd>₱{{ remit_chart.waiting|floatformat:"2g" }}</dd><dd class="inv-meta">{{ remit_chart.waiting_count }} record{{ remit_chart.waiting_count|pluralize }} · {{ remit_chart.waiting_pct|floatformat:0 }}%</dd></div>
+            </dl>
+            {% else %}
+            <p class="np-empty inv-meta mb-0">Nothing to remit in {{ month_label }}.</p>
+            {% endif %}
+        </section>
     </div>
 
     <section class="inv-card inv-card--flush" aria-label="Collections">
         <div class="inv-table-wrap">
-            <table class="inv-table">
+            <table class="inv-table inv-table--collections">
                 <thead><tr><th>Date</th><th class="num">Cash</th><th class="num">Online</th><th class="num">Total</th><th>Prep by F.E.</th><th>Approver</th><th>Received</th><th>Remitted</th><th>Status</th><th>Remarks</th><th class="end"><span class="visually-hidden">Actions</span></th></tr></thead>
                 <tbody>
                 {% for row in page_obj %}
                     <tr>
-                        <td class="text-nowrap">{{ row.collection_date|date:"M j, Y" }}</td>
-                        <td class="num">₱{{ row.cash_amount|floatformat:2 }}</td>
-                        <td class="num">₱{{ row.online_payment|floatformat:2 }}</td>
-                        <td class="num strong">₱{{ row.total_amount|floatformat:2 }}</td>
-                        <td>{{ row.prepared_by }}</td>
+                        <td class="text-nowrap">{{ row.collection_date|date:"D, M j" }}</td>
+                        <td class="num">₱{{ row.cash_amount|floatformat:"2g" }}</td>
+                        <td class="num">₱{{ row.online_payment|floatformat:"2g" }}</td>
+                        <td class="num strong">₱{{ row.total_amount|floatformat:"2g" }}</td>
+                        <td>{{ row.prepared_by|default:"—" }}</td>
                         <td>{{ row.approved_by|default:"—" }}</td>
                         <td class="text-nowrap">{{ row.date_received|date:"M j"|default:"—" }}</td>
                         <td class="text-nowrap">{{ row.date_remitted|date:"M j"|default:"—" }}</td>
                         <td><span class="inv-pill inv-pill--{{ row.status }} collection-{{ row.status }}">{{ row.get_status_display }}</span></td>
                         <td class="wrap">{{ row.remarks|default:"—" }}</td>
-                        <td class="end">{% if perms.inventory.change_collectionrecord %}<a href="{% url 'inventory:collection_update' row.pk %}" class="btn btn-sm btn-outline-primary">Edit</a>{% endif %}</td>
+                        <td class="end">{% if perms.inventory.change_collectionrecord %}<a href="{% url 'inventory:collection_update' row.pk %}" class="btn btn-sm btn-outline-primary inv-icon-btn" aria-label="Edit the collection on {{ row.collection_date|date:'M j' }}" title="Edit collection"><i class="bi bi-pencil" aria-hidden="true"></i></a>{% endif %}</td>
                     </tr>
                 {% empty %}
                     <tr><td colspan="11" class="inv-empty">No collection records for {{ month_label }}.</td></tr>

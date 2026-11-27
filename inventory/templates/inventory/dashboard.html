@@ -22,8 +22,8 @@
     <div class="inv-actions">
         {% if perms.inventory.add_equipmentrelease %}<a href="{% url 'inventory:release_create' %}" class="btn btn-primary"><i class="bi bi-box-arrow-up-right" aria-hidden="true"></i> Release equipment</a>{% endif %}
         {% if perms.inventory.change_equipmentrelease %}<a href="{% url 'inventory:release_list' %}?range=all&amp;status=open" class="btn btn-outline-secondary"><i class="bi bi-box-arrow-in-down-left" aria-hidden="true"></i> Record return</a>{% endif %}
-        {% if perms.inventory.add_collectionrecord %}<a href="{% url 'inventory:collection_create' %}" class="btn btn-outline-secondary"><i class="bi bi-cash-coin" aria-hidden="true"></i> Record collection</a>{% endif %}
-        {% if perms.inventory.add_product %}<a href="{% url 'inventory:product_create' %}" class="btn btn-outline-secondary"><i class="bi bi-plus-circle" aria-hidden="true"></i> Add stock</a>{% endif %}
+        {% if perms.inventory.add_collectionrecord %}<a href="{% url 'inventory:collection_create' %}" class="btn btn-outline-secondary"><i class="bi bi-cash-coin" aria-hidden="true"></i> Add collection</a>{% endif %}
+        {% if perms.inventory.add_stockunit %}<a href="{% url 'inventory:stock_add' %}" class="btn btn-outline-secondary"><i class="bi bi-plus-circle" aria-hidden="true"></i> Add stock</a>{% endif %}
     </div>
 
     <section aria-labelledby="attention-title">
@@ -50,7 +50,7 @@
             <div class="inv-card inv-stat">
                 <span class="inv-stat-label">Low stock {% if attention.low_products %}<span class="inv-flag">reorder</span>{% endif %}</span>
                 <span class="inv-stat-value">{{ attention.low_products }}</span>
-                <span class="inv-stat-note">Products with fewer than {{ low_stock_below }} on hand</span>
+                <span class="inv-stat-note">Products with {{ low_stock_at }} or fewer left</span>
                 <a href="{% url 'inventory:product_list' %}">Open stockroom</a>
             </div>
         </div>
@@ -108,7 +108,7 @@
                         <td class="num">{% if product.total_units %}{{ product.out_units }}{% else %}—{% endif %}</td>
                         <td>
                             {% if product.quantity == 0 %}<span class="inv-pill inv-pill--out">OUT</span>
-                            {% elif product.quantity < low_stock_below %}<span class="inv-pill inv-pill--low">LOW</span>
+                            {% elif product.stock_status == "low" %}<span class="inv-pill inv-pill--low">LOW</span>
                             {% else %}<span class="inv-pill inv-pill--ok">OK</span>{% endif %}
                         </td>
                     </tr>

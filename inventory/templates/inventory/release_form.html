@@ -8,6 +8,7 @@
         <div>
             <a href="{% url 'inventory:release_list' %}" class="inv-back"><i class="bi bi-arrow-left" aria-hidden="true"></i> Equipment releases</a>
             <h1>{{ title }}</h1>
+            <p class="inv-sub">Released by {% if release %}{{ release.technical_in_charge|default:"—" }}{% else %}{{ request.user.get_full_name|default:request.user.username }}{% endif %}</p>
         </div>
     </header>
 
@@ -19,7 +20,7 @@
         <div class="inv-form-cols has-units">
             <div class="inv-form-col">
                 <fieldset class="inv-section">
-                    <legend>What goes out</legend>
+                    <legend>Equipment</legend>
                     <div class="inv-form-grid">
                         {% include "inventory/_field.html" with field=form.activity %}
                         {% include "inventory/_field.html" with field=form.release_date %}
@@ -42,10 +43,9 @@
                     </div>
                 </fieldset>
                 <fieldset class="inv-section">
-                    <legend>Where and who</legend>
+                    <legend>Where</legend>
                     <div class="inv-form-grid">
                         {% include "inventory/_field.html" with field=form.remarks wide=True %}
-                        {% include "inventory/_field.html" with field=form.technical_in_charge %}
                         {% include "inventory/_field.html" with field=form.endorsed_to %}
                         <div class="inv-field">
                             <label class="form-label" for="{{ form.status.id_for_label }}">{{ form.status.label }}</label>

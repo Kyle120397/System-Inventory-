@@ -7,19 +7,31 @@ from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Group, Permission
 from django.db import IntegrityError, transaction
 from django.db.models import ProtectedError
+from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
 
 from .forms import CollectionRecordForm, EquipmentReleaseForm, ProductForm
-from .models import CollectionRecord, EquipmentRelease, Product, StockUnit
+from .models import CollectionRecord, EquipmentRelease, Product, StockDelivery, StockUnit
 from .releases import UnitUnavailable, save_release
 from .units import normalize_mac, parse_unit_lines
 
 
-def _inventory_user(username, codenames=None):
+def _png_bytes():
+    """A tiny real PNG, for picture uploads."""
+    from io import BytesIO
+
+    from PIL import Image
+
+    buffer = BytesIO()
+    Image.new("RGB", (4, 4), (40, 120, 200)).save(buffer, format="PNG")
+    return buffer.getvalue()
+
+
+def _inventory_user(username, codenames=None, **fields):
     """A user with every inventory permission, or only the listed codenames."""
-    user = get_user_model().objects.create_user(username=username, password="test-pass-123")
+    user = get_user_model().objects.create_user(username=username, password="test-pass-123", **fields)
     perms = Permission.objects.filter(content_type__app_label="inventory")
     if codenames is not None:
         perms = perms.filter(codename__in=codenames)
@@ -297,7 +309,7 @@ class ProductTests(TestCase):
 
     def test_create_edit_delete_with_visible_messages(self):
         response = self.client.post(reverse("inventory:product_create"), self.form_data(), follow=True)
-        self.assertContains(response, "Product added successfully.")
+        self.assertContains(response, "Router added to Products.")
         product = Product.objects.get(name="Router")
         self.assertTrue(product.tracks_units)
         self.assertIsNone(product.serial)
@@ -305,7 +317,7 @@ class ProductTests(TestCase):
             reverse("inventory:product_update", args=[product.pk]),
             self.form_data(name="Router v2", quantity=4), follow=True,
         )
-        self.assertContains(response, "Product updated successfully.")
+        self.assertContains(response, "Router v2 updated.")
         product.refresh_from_db()
         self.assertEqual(product.name, "Router v2")
         self.assertEqual(product.quantity, 0, "quantity comes from units, not the form")
@@ -591,7 +603,7 @@ class IdentifierKindTests(TestCase):
         self.assertEqual(form.main_field, "mac_address")
         self.assertEqual(form.fields["mac_address"].label, "MAC address")
         self.assertIn("serial_number", form.fields)  # older record keeps its S/N visible
-        bulk = self.client.get(reverse("inventory:unit_bulk_add", args=[self.vsol.pk]))
+        bulk = self.client.get(reverse("inventory:stock_add"), {"product": self.vsol.pk})
         self.assertContains(bulk, "PON S/N, one per line")
 
     def test_migration_sets_known_brands(self):
@@ -605,118 +617,174 @@ class IdentifierKindTests(TestCase):
         self.assertEqual(kinds[other.name], "serial")
 
 
-class BulkAddUnitsTests(TestCase):
+class AddStockTests(TestCase):
+    """Add stock: choose a product from Products, paste its units; recorded as one delivery."""
+
     def setUp(self):
-        self.user = _inventory_user("bulk")
+        self.user = _inventory_user("bulk", first_name="Carl")
         self.client.force_login(self.user)
         self.modem = Product.objects.create(name="GPON Vsol WiFi 6", category="modem")
-        self.url = reverse("inventory:unit_bulk_add", args=[self.modem.pk])
+        self.url = reverse("inventory:stock_add")
 
     def box(self, size=10, start=1):
         return "\n".join(f"22:0A:36:01:48:{n:02d}:1" for n in range(start, start + size))
 
-    def test_box_of_ten_in_one_click(self):
-        response = self.client.post(self.url, {
-            "lines": self.box(), "date_received": "2026-11-24", "remarks": "Box 1",
-        }, follow=True)
-        self.assertContains(response, "10 units added to GPON Vsol WiFi 6.")
+    def data(self, product=None, **units):
+        values = {"product": (product or self.modem).pk, "units-lines": "", "units-count": "",
+                  "units-date_received": "2026-11-24", "units-remarks": ""}
+        values.update({f"units-{key}": value for key, value in units.items()})
+        return values
+
+    def test_box_of_ten_in_one_click_is_one_delivery_stocked_by_the_user(self):
+        response = self.client.post(self.url, self.data(lines=self.box(), remarks="Box 1"), follow=True)
+        self.assertContains(response, "10 units of GPON Vsol WiFi 6 stocked.")
         units = StockUnit.objects.filter(product=self.modem)
         self.assertEqual(units.count(), 10)
         self.assertTrue(all(u.status == "in_stock" and u.remarks == "Box 1" and u.created_by == self.user for u in units))
         self.assertEqual(units.first().date_received, date(2026, 11, 24))
         self.modem.refresh_from_db()
         self.assertEqual(self.modem.quantity, 10)
+        delivery = StockDelivery.objects.get()
+        self.assertEqual((delivery.product, delivery.unit_count, delivery.created_by), (self.modem, 10, self.user))
+        self.assertEqual(set(units.values_list("delivery", flat=True)), {delivery.pk})
+        self.assertContains(response, "Stock deliveries")
+        self.assertContains(response, "Carl")
+
+    def test_attachment_and_picture_are_saved(self):
+        receipt = SimpleUploadedFile("dr-1001.pdf", b"%PDF-1.4 receipt", content_type="application/pdf")
+        picture = SimpleUploadedFile("modem.png", _png_bytes(), content_type="image/png")
+        data = self.data(lines=self.box(2))
+        data.update({"attachment": receipt, "thumbnail": picture})
+        self.client.post(self.url, data)
+        delivery = StockDelivery.objects.get()
+        self.assertTrue(delivery.attachment.name.endswith(".pdf"))
+        self.modem.refresh_from_db()
+        self.assertTrue(self.modem.thumbnail.name)
+
+    def test_product_comes_from_the_products_list(self):
+        page = self.client.get(self.url, {"product": self.modem.pk})
+        self.assertContains(page, f'<option value="{self.modem.pk}" data-kind="serial"', html=False)
+        self.assertContains(page, "selected>GPON Vsol WiFi 6</option>", html=False)
+        response = self.client.post(self.url, {"units-lines": self.box(1), "units-date_received": "2026-11-24"})
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("product", response.context["stock_form"].errors)
+        self.assertFalse(StockUnit.objects.exists())
 
     def test_nothing_is_saved_when_one_line_is_wrong(self):
         text = self.box(9) + "\nVS-BAD, AA:BB:CC:DD:EE:FF"
-        response = self.client.post(self.url, {"lines": text, "date_received": "2026-11-24"})
+        response = self.client.post(self.url, self.data(lines=text))
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "Line 10: enter one S/N per line")
         self.assertFalse(StockUnit.objects.exists())
+        self.assertFalse(StockDelivery.objects.exists())
 
     def test_empty_date_received_means_today(self):
-        self.client.post(self.url, {"lines": self.box(1), "date_received": ""})
+        self.client.post(self.url, self.data(lines=self.box(1), date_received=""))
         self.assertEqual(StockUnit.objects.get().date_received, timezone.localdate())
 
     def test_empty_submission_asks_for_units(self):
-        response = self.client.post(self.url, {"lines": "", "date_received": "2026-11-24"})
+        response = self.client.post(self.url, self.data())
         self.assertContains(response, "Enter at least one unit.")
 
-    def test_modems_have_no_count_field_and_reject_count(self):
-        page = self.client.get(self.url)
-        self.assertNotIn("count", page.context["form"].fields)
-        self.assertContains(page, "One identifier per line")
+    def test_modems_reject_a_typed_count(self):
+        response = self.client.post(self.url, self.data(count="3"))
+        self.assertContains(response, "needs its S/N")
+        self.assertFalse(StockUnit.objects.exists())
 
     def test_count_creates_units_without_serials_for_other_items(self):
         keyboard = Product.objects.create(name="USB keyboard", category="keyboard")
-        url = reverse("inventory:unit_bulk_add", args=[keyboard.pk])
-        self.client.post(url, {"lines": "", "count": "5", "date_received": "2026-11-24"})
+        self.client.post(self.url, self.data(product=keyboard, count="5"))
         self.assertEqual(keyboard.units.count(), 5)
         keyboard.refresh_from_db()
         self.assertEqual(keyboard.quantity, 5)
 
     def test_products_awaiting_count_keep_typed_quantity(self):
         legacy = Product.objects.create(name="Old stock", category="modem", quantity=20, tracks_units=False)
-        url = reverse("inventory:unit_bulk_add", args=[legacy.pk])
-        self.client.post(url, {"lines": self.box(3), "date_received": "2026-11-24"})
+        self.client.post(self.url, self.data(product=legacy, lines=self.box(3)))
         legacy.refresh_from_db()
         self.assertEqual(legacy.units.count(), 3)
         self.assertEqual(legacy.quantity, 20)
 
-    def test_viewer_cannot_add_units(self):
+    def test_old_add_units_link_opens_add_stock_for_that_product(self):
+        response = self.client.get(reverse("inventory:unit_bulk_add", args=[self.modem.pk]))
+        self.assertRedirects(response, f"{self.url}?product={self.modem.pk}", fetch_redirect_response=False)
+
+    def test_viewer_cannot_add_stock(self):
         self.client.force_login(_inventory_user("bulk-viewer", ReadGateTests.VIEW_PERMS))
-        self.assertEqual(self.client.post(self.url, {"lines": self.box(1)}).status_code, 403)
+        self.assertEqual(self.client.post(self.url, self.data(lines=self.box(1))).status_code, 403)
         self.assertFalse(StockUnit.objects.exists())
 
 
-class AddProductWithUnitsTests(TestCase):
+class ProductCatalogTests(TestCase):
+    """Products: the list of items; who added each; no duplicate names."""
+
     def setUp(self):
-        self.client.force_login(_inventory_user("new-box"))
+        self.user = _inventory_user("catalog", first_name="Carl")
+        self.client.force_login(self.user)
         self.url = reverse("inventory:product_create")
 
     def data(self, **overrides):
-        values = {"name": "GPON Vsol WiFi 6", "serial": "", "category": "modem", "price": "",
-                  "date": "2026-11-24", "units-lines": "", "units-date_received": "2026-11-24",
-                  "units-remarks": "", "units-count": ""}
+        values = {"name": "VSOL Wifi 6", "category": "modem", "identifier_kind": "pon", "local": "WeaveTech",
+                  "price": "", "description": ""}
         values.update(overrides)
         return values
 
-    def test_product_and_its_units_in_one_save(self):
-        lines = "\n".join(f"22:0A:36:01:48:{n:02d}:1" for n in range(1, 11))
-        response = self.client.post(self.url, self.data(**{"units-lines": lines}), follow=True)
-        self.assertContains(response, "Product added successfully. 10 units recorded.")
-        product = Product.objects.get(name="GPON Vsol WiFi 6")
-        self.assertEqual(product.units.count(), 10)
-        self.assertEqual(product.quantity, 10)
-        self.assertRedirects(response, reverse("inventory:product_detail", args=[product.pk]))
-
-    def test_unit_errors_save_neither_product_nor_units(self):
-        response = self.client.post(self.url, self.data(**{"units-lines": "VS-1\nvs-1"}))
-        self.assertEqual(response.status_code, 200)
-        self.assertContains(response, "Line 2: vs-1 repeats line 1")
-        self.assertFalse(Product.objects.exists())
-        self.assertFalse(StockUnit.objects.exists())
-
-    def test_category_decides_whether_serials_are_required(self):
-        self.client.post(self.url, self.data(name="USB keyboard", category="keyboard", **{"units-count": "3"}))
-        self.assertEqual(Product.objects.get(name="USB keyboard").units.count(), 3)
-        response = self.client.post(self.url, self.data(name="Router X", **{"units-count": "3"}))
-        self.assertContains(response, "needs its S/N")
-        self.assertFalse(Product.objects.filter(name="Router X").exists())
-
-    def test_product_without_units_is_still_allowed(self):
-        self.client.post(self.url, self.data())
+    def test_add_product_records_who_added_it(self):
+        response = self.client.post(self.url, self.data(), follow=True)
+        self.assertRedirects(response, reverse("inventory:product_catalog"))
+        self.assertContains(response, "VSOL Wifi 6 added to Products.")
         product = Product.objects.get()
-        self.assertEqual(product.quantity, 0)
-        self.assertTrue(product.tracks_units)
+        self.assertEqual((product.created_by, product.identifier_kind, product.quantity), (self.user, "pon", 0))
+        self.assertContains(response, "Carl")
 
-    def test_units_section_hidden_without_add_unit_permission(self):
-        perms = ReadGateTests.VIEW_PERMS + ["add_product"]
-        self.client.force_login(_inventory_user("product-only", perms))
-        page = self.client.get(self.url)
-        self.assertIsNone(page.context["units_form"])
-        self.client.post(self.url, self.data(**{"units-lines": "VS-1"}))
-        self.assertEqual(Product.objects.get().units.count(), 0)
+    def test_save_and_add_stock_opens_add_stock_for_the_new_product(self):
+        response = self.client.post(self.url, self.data(add_stock="1"))
+        product = Product.objects.get()
+        self.assertRedirects(response, f"{reverse('inventory:stock_add')}?product={product.pk}", fetch_redirect_response=False)
+
+    def test_same_name_is_refused(self):
+        Product.objects.create(name="VSOL Wifi 6", category="modem")
+        response = self.client.post(self.url, self.data(name="  vsol   wifi 6 "))
+        self.assertContains(response, "VSOL Wifi 6 is already in the Products list")
+        self.assertEqual(Product.objects.count(), 1)
+
+    def test_picture_must_be_an_image(self):
+        bad = SimpleUploadedFile("notes.txt", b"hello", content_type="text/plain")
+        response = self.client.post(self.url, {**self.data(), "thumbnail": bad})
+        self.assertIn("thumbnail", response.context["form"].errors)
+        good = SimpleUploadedFile("modem.png", _png_bytes(), content_type="image/png")
+        self.client.post(self.url, {**self.data(), "thumbnail": good})
+        self.assertTrue(Product.objects.get().thumbnail.name)
+
+    def test_products_page_lists_and_links(self):
+        Product.objects.create(name="Mercusys MR30G", category="modem", identifier_kind="mac", created_by=self.user)
+        page = self.client.get(reverse("inventory:product_catalog"))
+        self.assertContains(page, "Mercusys MR30G")
+        self.assertContains(page, "MAC address")
+        self.assertContains(page, "Add stock")
+        self.assertContains(page, 'href="/inventory/products/"', html=False)
+
+
+class DuplicateProductMergeTests(TestCase):
+    def test_migration_merges_same_name_products_and_keeps_each_delivery(self):
+        migration = importlib.import_module("inventory.migrations.0016_merge_duplicate_products")
+        first = Product.objects.create(name="Mercusys 30G AC 1200", category="modem", date=date(2026, 11, 3))
+        second = Product.objects.create(name="mercusys 30g  ac 1200 ", category="modem", date=date(2026, 11, 10),
+                                        price=Decimal("1850.00"))
+        other = Product.objects.create(name="Mercusys 50G", category="modem")
+        for product, count in ((first, 2), (second, 3), (other, 1)):
+            for n in range(count):
+                StockUnit.objects.create(product=product, mac_address=f"08:8A:F1:{product.pk:02X}:00:{n:02X}")
+        release = _release(legacy_product=second)
+        migration.forwards(django_apps, None)
+        self.assertEqual(Product.objects.count(), 2)
+        merged = Product.objects.get(pk=first.pk)
+        self.assertEqual((merged.units.count(), merged.quantity, merged.price), (5, 5, Decimal("1850.00")))
+        self.assertEqual(sorted(merged.deliveries.values_list("unit_count", flat=True)), [2, 3])
+        self.assertEqual(sorted(str(d) for d in merged.deliveries.values_list("date_received", flat=True)),
+                         ["2026-11-03", "2026-11-10"])
+        release.refresh_from_db()
+        self.assertEqual(release.legacy_product_id, first.pk)
 
 
 class ReleaseUnitTests(TestCase):
@@ -921,7 +989,7 @@ class ReleaseUnitTests(TestCase):
         self.client.post(self.url, self.data(unit_lookup="VS-002", activity="troubleshoot_change_modem",
                                              pulled_serial="OLD-7", pulled_product=self.vsol.pk))
         listing = self.client.get(reverse("inventory:release_list"))
-        self.assertContains(listing, "Took back")
+        self.assertContains(listing, "Pulled out")
         self.assertContains(listing, reverse("inventory:release_return", args=[EquipmentRelease.objects.latest("pk").pk]))
 
 
@@ -963,8 +1031,140 @@ class ReleaseListQuickStatusTests(TestCase):
         _release(technical_in_charge="Kian", endorsed_to="Denver")
         form = self.client.get(reverse("inventory:release_create")).content.decode()
         self.assertIn('<datalist id="release-people">', form)
-        self.assertIn('<option value="Kian">', form)
         self.assertIn('<option value="Denver">', form)
+
+    def test_new_release_is_released_by_the_logged_in_user(self):
+        user = _inventory_user("carl-rel", first_name="Carl", last_name="Admin")
+        self.client.force_login(user)
+        page = self.client.get(reverse("inventory:release_create"))
+        self.assertNotIn("technical_in_charge", page.context["form"].fields)
+        self.assertContains(page, "Released by Carl Admin")
+        product = Product.objects.create(name="Keyboard", category="keyboard", tracks_units=False, quantity=3)
+        self.client.post(reverse("inventory:release_create"), {
+            "release_date": "2026-11-26", "activity": "installation", "product": product.pk,
+            "serial_number": "", "remarks": "Office 2F", "endorsed_to": "Denver", "status": "",
+            "technical_in_charge": "Someone else",
+        })
+        release = EquipmentRelease.objects.latest("pk")
+        self.assertEqual((release.technical_in_charge, release.created_by), ("Carl Admin", user))
+        listing = self.client.get(reverse("inventory:release_list"), {"range": "all"})
+        self.assertContains(listing, "Thursday, Nov 26, 2026")
+        self.assertContains(listing, "Released by")
+
+
+def _workbook(path, rows_by_sheet):
+    """A small workbook shaped like the team's monthly sheets (header on row 6)."""
+    from openpyxl import Workbook
+
+    book = Workbook()
+    book.remove(book.active)
+    header = ["DATE", "ACTIVITY", None, "EQUIPMENT", None, "GPON", "SERIAL #", "MAC ADDRESS", None, "REMARKS",
+              None, "STATUS", None, "TECHNICAL IN CHARGE", None, "ENDORSED TO:", None, None,
+              "DATE", "CASH AMOUNT", None, "ONLINE PAYMENT", None, "PREP BY F.E ", "APPROVER",
+              "DATE RECEIVED", "DATE REMITTED", "STATUS"]
+    for sheet, rows in rows_by_sheet.items():
+        ws = book.create_sheet(sheet)
+        for _ in range(5):
+            ws.append(["MONTH DAILY REQUEST INVENTORY REPORT"])
+        ws.append(header)
+        for row in rows:
+            ws.append(row)
+    book.save(path)
+
+
+class WorkbookImportTests(TestCase):
+    def setUp(self):
+        import tempfile
+        from datetime import datetime as dt
+
+        self.user = _inventory_user("importer", first_name="Carl")
+        self.vsol = Product.objects.create(name="VSOL Wifi 6", category="modem", identifier_kind="pon")
+        self.tmp = tempfile.NamedTemporaryFile(suffix=".xlsx", delete=False)
+        blank = [None] * 18
+        rows = [
+            [dt(2026, 11, 4), "INSTALLATION", None, "4GE + 2WIFI + USB + CATV (WIFI 6)", None, "GPON003CA66F", "-", None,
+             None, "7F-08 Megatower 4 ", None, "INSTALLED", None, "JONES", None, "REYNIEL", None, None,
+             dt(2026, 11, 1), "-", None, "-", None, "Prepared by . . .", "Approver . . .", "-", "-", "NO COLLECTION"],
+            [None, "TROUBLESHOOT (CHANGE MODEM)", None, "MERCUSYS MR30G", None, "-", "-", "088AF1BA9613",
+             None, "E203 LAUREL 1", None, "What's the Status...", None, "Who's In charge", None, "Endorsed to . . .", None, None,
+             dt(2026, 11, 2), 11500, None, "-", None, "ANDREW", "HEROD", dt(2026, 11, 2), None, None],
+            [dt(2026, 11, 5), "SPARE EQUIPMENT", None, "SWITCH RUIJIE", None, "-", "G1QH123", None,
+             None, "Office", None, "NOT USED / FOR RETURN", None, "CARL", None, "TECHNICAL TEAM", None, None,
+             dt(2026, 11, 3), 300, None, 200, None, "BALDWIN", "HEROD", dt(2026, 11, 3), dt(2026, 11, 4), None],
+            ["Choose activity...", "Choose activity...", None, "What equipment ..."] + blank[4:]
+            + [dt(2026, 11, 30), None, None, None, None, "Prepared by . . .", "Approver . . .", None, None, "Status . . ."],
+        ]
+        _workbook(self.tmp.name, {"NOV": rows})
+
+    def tearDown(self):
+        import os
+
+        os.unlink(self.tmp.name)
+
+    def test_import_maps_rows_and_is_history_only(self):
+        from .workbook_import import import_workbook
+
+        report = import_workbook(self.tmp.name, user=self.user, name_map={"MERCUSYS MR30G": "Mercusys MR30G"})
+        self.assertEqual((report.releases["NOV"], report.collections["NOV"]), (3, 3))
+        vsol, mercusys, switch = EquipmentRelease.objects.order_by("import_ref")
+        self.assertEqual((vsol.equipment, vsol.serial_number, vsol.status, vsol.technical_in_charge, vsol.endorsed_to),
+                         ("VSOL Wifi 6", "GPON003CA66F", "installed", "JONES", "REYNIEL"))
+        self.assertEqual(vsol.remarks, "7F-08 Megatower 4")
+        # The date carries down from the row above; placeholders become empty.
+        self.assertEqual((mercusys.release_date, mercusys.mac_address, mercusys.status, mercusys.technical_in_charge),
+                         (date(2026, 11, 4), "08:8A:F1:BA:96:13", "", ""))
+        self.assertEqual((switch.activity, switch.status), ("spare_equipment", "not_used"))
+        self.assertIn("SWITCH RUIJIE", report.products_created)
+        self.assertEqual(Product.objects.get(name="SWITCH RUIJIE").category, "switch")
+        self.assertFalse(StockUnit.objects.exists())
+
+        no_collection, waiting, remitted = CollectionRecord.objects.order_by("collection_date")
+        self.assertEqual((no_collection.status, no_collection.cash_amount, no_collection.prepared_by),
+                         ("no_collection", Decimal("0.00"), ""))
+        self.assertEqual((waiting.status, waiting.cash_amount), ("not_yet_remitted", Decimal("11500.00")))
+        self.assertEqual((remitted.status, remitted.online_payment), ("remitted", Decimal("200.00")))
+
+    def test_second_run_and_dry_run_save_nothing_new(self):
+        from .workbook_import import import_workbook
+
+        dry = import_workbook(self.tmp.name, user=self.user, dry_run=True)
+        self.assertEqual(dry.releases["NOV"], 3)
+        self.assertFalse(EquipmentRelease.objects.exists())
+        self.assertFalse(Product.objects.filter(name="SWITCH RUIJIE").exists())
+        import_workbook(self.tmp.name, user=self.user)
+        again = import_workbook(self.tmp.name, user=self.user)
+        self.assertEqual((again.releases["NOV"], again.collections["NOV"], again.skipped_existing), (0, 0, 6))
+        self.assertEqual(EquipmentRelease.objects.count(), 3)
+
+    def test_command_prints_a_summary(self):
+        from io import StringIO
+
+        from django.core.management import call_command
+
+        out = StringIO()
+        call_command("import_inventory_workbook", self.tmp.name, "--user", "importer", "--dry-run", stdout=out)
+        text = out.getvalue()
+        self.assertIn("DRY RUN, nothing saved", text)
+        self.assertIn("4GE + 2WIFI + USB + CATV (WIFI 6)  ->  VSOL Wifi 6", text)
+        self.assertIn("SWITCH RUIJIE  ->  SWITCH RUIJIE  (new product)", text)
+
+
+class CollectionChartTests(TestCase):
+    def test_daily_totals_and_remitted_split(self):
+        self.client.force_login(_inventory_user("charts"))
+        CollectionRecord.objects.create(collection_date=date(2026, 11, 2), cash_amount=Decimal("1000"),
+                                        online_payment=Decimal("500"), prepared_by="Andrew", status="remitted")
+        CollectionRecord.objects.create(collection_date=date(2026, 11, 3), cash_amount=Decimal("300"),
+                                        prepared_by="Baldwin", status="not_yet_remitted")
+        CollectionRecord.objects.create(collection_date=date(2026, 11, 4), prepared_by="", status="no_collection")
+        page = self.client.get(reverse("inventory:collection_list"), {"month": "2026-11"})
+        daily, remit = page.context["daily_chart"], page.context["remit_chart"]
+        self.assertEqual(len(daily["days"]), 30)
+        self.assertEqual((daily["peak"], daily["best"]["date"], daily["active_days"]), (Decimal("1500"), date(2026, 11, 2), 2))
+        self.assertEqual((remit["remitted"], remit["waiting"], remit["waiting_count"]), (Decimal("1500"), Decimal("300"), 1))
+        self.assertContains(page, "Nov 2: cash ₱1,000.00, online ₱500.00")
+        self.assertContains(page, "Nov 4: cash ₱0.00, online ₱0.00, no collection")
+        self.assertContains(page, "Remitted vs not yet")
 
 
 class DashboardAndTraceTests(TestCase):
