@@ -1167,6 +1167,25 @@ class CollectionChartTests(TestCase):
         self.assertContains(page, "Remitted vs not yet")
 
 
+class InventoryUploadAccessTests(TestCase):
+    """Pictures and stock attachments open for every inventory user, not only superusers."""
+
+    def setUp(self):
+        self.product = Product.objects.create(name="Router", category="modem")
+        self.product.thumbnail.save("router.png", SimpleUploadedFile("router.png", _png_bytes(), content_type="image/png"))
+        self.delivery = StockDelivery.objects.create(product=self.product, unit_count=1)
+        self.delivery.attachment.save("receipt.txt", SimpleUploadedFile("receipt.txt", b"receipt"))
+
+    def test_viewer_opens_picture_and_delivery_attachment(self):
+        self.client.force_login(_inventory_user("viewer", ["view_product", "view_stockunit", "view_equipmentrelease", "view_collectionrecord"]))
+        self.assertEqual(self.client.get(self.product.thumbnail.url).status_code, 200)
+        self.assertEqual(self.client.get(self.delivery.attachment.url).status_code, 200)
+
+    def test_user_without_inventory_access_is_refused(self):
+        self.client.force_login(get_user_model().objects.create_user("outsider", password="test-pass-123"))
+        self.assertEqual(self.client.get(self.product.thumbnail.url).status_code, 403)
+
+
 class DashboardAndTraceTests(TestCase):
     def setUp(self):
         self.client.force_login(_inventory_user("dash"))

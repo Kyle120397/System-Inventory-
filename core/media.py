@@ -9,7 +9,9 @@ def require_media_access(user, path):
     from circuits_profiling.models import (
         CircuitAttachment, CircuitTicketAttachment, CorporateCircuit, TransportCircuit,
     )
-    from inventory.models import Product
+    from django.db.models import Q
+
+    from inventory.models import Product, StockDelivery
     from it_ticketing.models import TicketAttachment
 
     allowed_parents = {CorporateCircuit, TransportCircuit}
@@ -23,7 +25,11 @@ def require_media_access(user, path):
         model = ticket.content_type.model_class()
         if model in allowed_parents and model.objects.filter(pk=ticket.object_id).exists():
             owners.add(("circuits", model))
-    if Product.objects.filter(attachment=path).exists():
+    # Inventory: product attachments and pictures, and Add stock attachments.
+    if (
+        Product.objects.filter(Q(attachment=path) | Q(thumbnail=path)).exists()
+        or StockDelivery.objects.filter(attachment=path).exists()
+    ):
         owners.add(("inventory", None))
     if TicketAttachment.objects.filter(file=path).exists():
         owners.add(("ticketing", None))
