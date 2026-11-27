@@ -1,4 +1,6 @@
 {% extends 'inventory/base.html' %}
+{% load static %}
+{% block module_js %}<script src="{% static 'inventory/js/filters.js' %}" defer></script>{% endblock %}
 {% block title %}Dashboard — Technical Inventory{% endblock %}
 {% block content %}
 <div class="inv-page">
@@ -12,9 +14,25 @@
                 <label for="trace-q">Trace a unit</label>
                 <input id="trace-q" type="search" name="q" class="form-control inv-trace-input" placeholder="Serial, GPON or MAC address">
             </form>
-            <form method="GET" class="d-flex gap-2 align-items-end m-0">
+            <form method="GET" class="inv-period m-0"{% if period.is_year %} data-auto-filter{% endif %}>
+                <div>
+                    <span class="inv-period-label" id="dash-period-label">Show</span>
+                    <div class="inv-seg" role="group" aria-labelledby="dash-period-label">
+                        <a href="?month={{ period.month_value }}"{% if not period.is_year %} class="is-active" aria-current="page"{% endif %}>Month</a>
+                        <a href="?period=year&amp;year={{ period.year }}"{% if period.is_year %} class="is-active" aria-current="page"{% endif %}>Year</a>
+                    </div>
+                </div>
+                {% if period.is_year %}
+                <input type="hidden" name="period" value="year">
+                <div><label for="dash-year">Year</label>
+                    <select id="dash-year" name="year" class="form-select">
+                        {% for y in years %}<option value="{{ y }}"{% if y == period.year %} selected{% endif %}>{{ y }}</option>{% endfor %}
+                    </select>
+                </div>
+                {% else %}
                 <div><label for="dash-month">Month</label><input id="dash-month" type="month" name="month" value="{{ month_value }}" class="form-control"></div>
-                <button class="btn btn-outline-primary" style="min-height:42px">View</button>
+                {% endif %}
+                <button class="btn btn-outline-primary">View</button>
             </form>
         </div>
     </header>
@@ -33,7 +51,7 @@
                 <span class="inv-stat-label">Awaiting status {% if attention.awaiting_status %}<span class="inv-flag">to do</span>{% endif %}</span>
                 <span class="inv-stat-value">{{ attention.awaiting_status }}</span>
                 <span class="inv-stat-note">{{ month_label }} releases waiting for the F.E.'s Viber confirmation</span>
-                <a href="{% url 'inventory:release_list' %}?status=blank&amp;month={{ month_value }}">Set statuses</a>
+                <a href="{% url 'inventory:release_list' %}?status=blank&amp;{{ period.release_query }}">Set statuses</a>
             </div>
             <div class="inv-card inv-stat">
                 <span class="inv-stat-label">Out, not returned {% if attention.open_releases %}<span class="inv-flag">check</span>{% endif %}</span>
@@ -43,7 +61,7 @@
             </div>
             <div class="inv-card inv-stat">
                 <span class="inv-stat-label">Not yet remitted {% if attention.unremitted_count %}<span class="inv-flag">{{ attention.unremitted_count }} day{{ attention.unremitted_count|pluralize }}</span>{% endif %}</span>
-                <span class="inv-stat-value is-money">₱{{ attention.unremitted_total|floatformat:2 }}</span>
+                <span class="inv-stat-value is-money">₱{{ attention.unremitted_total|floatformat:"2g" }}</span>
                 <span class="inv-stat-note">Collections received by the team, not remitted (all months)</span>
                 <a href="{% url 'inventory:collection_list' %}">Open collections</a>
             </div>
@@ -60,7 +78,7 @@
         <section class="inv-card" aria-labelledby="activity-title">
             <div class="inv-card-head">
                 <h2 id="activity-title">{{ month_label }} activity</h2>
-                <span class="inv-meta">{{ tally.total }} release{{ tally.total|pluralize }} · {{ previous_label }}: {{ previous_total }}</span>
+                <span class="inv-meta"><a href="{% url 'inventory:release_list' %}?{{ period.release_query }}">{{ tally.total }} release{{ tally.total|pluralize }}</a> · {{ previous_label }}: {{ previous_total }}</span>
             </div>
             <div class="inv-bars">
                 {% for row in activity_rows %}
@@ -76,12 +94,12 @@
         <section class="inv-card" aria-labelledby="collections-title">
             <div class="inv-card-head">
                 <h2 id="collections-title">F.E. collections</h2>
-                <span class="inv-meta">{{ month_label }}</span>
+                <span class="inv-meta">{% if period.is_year %}{{ month_label }}{% else %}<a href="{% url 'inventory:collection_list' %}?month={{ month_value }}">{{ month_label }}</a>{% endif %}</span>
             </div>
             <div class="inv-money">
-                <div><span>Cash</span><strong>₱{{ cash_total|floatformat:2 }}</strong></div>
-                <div><span>Online</span><strong>₱{{ online_total|floatformat:2 }}</strong></div>
-                <div><span>Total</span><strong>₱{{ collection_total|floatformat:2 }}</strong></div>
+                <div><span>Cash</span><strong>₱{{ cash_total|floatformat:"2g" }}</strong></div>
+                <div><span>Online</span><strong>₱{{ online_total|floatformat:"2g" }}</strong></div>
+                <div><span>Total</span><strong>₱{{ collection_total|floatformat:"2g" }}</strong></div>
             </div>
             <div class="d-flex justify-content-between inv-meta mb-1"><span>Remitted</span><span>{{ remitted_pct }}% of the total</span></div>
             <div class="inv-progress mb-3" role="img" aria-label="Remitted {{ remitted_pct }} percent"><div class="inv-progress-fill" style="width: {{ remitted_pct }}%"></div></div>
@@ -90,6 +108,31 @@
             </div>
         </section>
     </div>
+
+    {% if months %}
+    <section class="inv-card inv-card--flush" aria-labelledby="months-title">
+        <div class="inv-card-head">
+            <h2 id="months-title">Month by month</h2>
+            <span class="inv-meta">Click a month to open it</span>
+        </div>
+        <div class="inv-table-wrap">
+            <table class="inv-table inv-table--months">
+                <thead><tr><th>Month</th><th>Releases</th><th class="num">Installations</th><th>F.E. collections</th><th class="num">Remitted</th></tr></thead>
+                <tbody>
+                {% for m in months %}
+                    <tr{% if m.future %} class="is-future"{% endif %}>
+                        <td><a href="?month={{ m.value }}" class="inv-link-strong">{{ m.start|date:"F" }}</a></td>
+                        <td>{% if m.releases %}<a href="{% url 'inventory:release_list' %}?month={{ m.value }}" class="inv-month-bar" aria-label="{{ m.start|date:'F' }}: {{ m.releases }} releases"><span class="inv-bar-track" aria-hidden="true"><span class="inv-bar-fill" style="width: {{ m.releases_pct }}%"></span></span><strong>{{ m.releases }}</strong></a>{% else %}<span class="inv-muted">—</span>{% endif %}</td>
+                        <td class="num">{% if m.releases %}{{ m.installs }}{% else %}<span class="inv-muted">—</span>{% endif %}</td>
+                        <td>{% if m.amount %}<a href="{% url 'inventory:collection_list' %}?month={{ m.value }}" class="inv-month-bar" aria-label="{{ m.start|date:'F' }}: ₱{{ m.amount|floatformat:'2g' }} collected"><span class="inv-bar-track" aria-hidden="true"><span class="inv-bar-fill inv-bar-fill--money" style="width: {{ m.amount_pct }}%"></span></span><strong>₱{{ m.amount|floatformat:"0g" }}</strong></a>{% else %}<span class="inv-muted">—</span>{% endif %}</td>
+                        <td class="num">{% if m.remitted_pct is not None %}{{ m.remitted_pct }}%{% else %}<span class="inv-muted">—</span>{% endif %}</td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+    {% endif %}
 
     <section class="inv-card inv-card--flush" aria-labelledby="stock-title">
         <div class="inv-card-head">

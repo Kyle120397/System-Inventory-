@@ -8,8 +8,8 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required, permission_required
 from django.core.paginator import Paginator
 from django.db import IntegrityError, transaction
-from django.db.models import Case, Count, DecimalField, ExpressionWrapper, F, IntegerField, Q, Sum, Value, When
-from django.db.models.functions import Coalesce
+from django.db.models import Case, Count, DecimalField, ExpressionWrapper, F, IntegerField, Max, Min, Q, Sum, Value, When
+from django.db.models.functions import Coalesce, TruncMonth
 from django.core.exceptions import PermissionDenied
 from django.http import HttpResponse, JsonResponse
 from django.utils.http import url_has_allowed_host_and_scheme
@@ -197,12 +197,96 @@ def _activity_tally(releases):
     return tally
 
 
+def _dashboard_period(request):
+    """The dashboard's period: one month (?month=2026-11) or a whole year (?period=year&year=2026)."""
+    today = timezone.localdate()
+    if request.GET.get("period") == "year":
+        try:
+            year = int(request.GET.get("year") or "")
+        except ValueError:
+            year = None
+        if year is None or not 2000 <= year <= today.year + 1:
+            year = _month_bounds(request.GET.get("month"))[0].year
+        start, end = date(year, 1, 1), date(year, 12, 31)
+        return {
+            "is_year": True, "start": start, "end": end, "year": year, "label": str(year),
+            # Month to show when switching back to the month view.
+            "month_value": f"{year}-{(today.month if year == today.year else 12):02d}",
+            "previous": (date(year - 1, 1, 1), date(year - 1, 12, 31)), "previous_label": str(year - 1),
+            "release_query": f"start_date={start:%Y-%m-%d}&end_date={end:%Y-%m-%d}",
+        }
+    start, end, month_value = _month_bounds(request.GET.get("month"))
+    previous_start, previous_end, _ = _month_bounds((start - timedelta(days=1)).strftime("%Y-%m"))
+    return {
+        "is_year": False, "start": start, "end": end, "year": start.year, "label": start.strftime("%B %Y"),
+        "month_value": month_value,
+        "previous": (previous_start, previous_end), "previous_label": previous_start.strftime("%B"),
+        "release_query": f"month={month_value}",
+    }
+
+
+def _dashboard_years():
+    """Years that have releases or collections, plus this year, newest first."""
+    this_year = timezone.localdate().year
+    found = [
+        value.year for value in (
+            *EquipmentRelease.objects.aggregate(a=Min("release_date"), b=Max("release_date")).values(),
+            *CollectionRecord.objects.aggregate(a=Min("collection_date"), b=Max("collection_date")).values(),
+        ) if value
+    ]
+    first, last = min(found + [this_year]), max(found + [this_year])
+    return list(range(last, first - 1, -1))
+
+
+def _months_of_year(year, releases, collections):
+    """One row per month of the year: releases, installations, collections and remitted share."""
+    A = EquipmentRelease.Activity
+    money = DecimalField(max_digits=14, decimal_places=2)
+    zero = Value(Decimal("0"), output_field=money)
+    release_rows = {
+        row["month"].month: row
+        for row in releases.annotate(month=TruncMonth("release_date")).values("month").annotate(
+            total=Count("id"), installs=Count("id", filter=Q(activity=A.INSTALLATION)),
+        )
+    }
+    collection_rows = {
+        row["month"].month: row
+        for row in collections.annotate(month=TruncMonth("collection_date")).values("month").annotate(
+            amount=Coalesce(Sum(F("cash_amount") + F("online_payment"), output_field=money), zero),
+            remitted=Coalesce(Sum(F("cash_amount") + F("online_payment"), output_field=money,
+                                  filter=Q(status=CollectionRecord.Status.REMITTED)), zero),
+        )
+    }
+    today = timezone.localdate()
+    rows = []
+    for month in range(1, 13):
+        released = release_rows.get(month, {})
+        collected = collection_rows.get(month, {})
+        amount = collected.get("amount") or Decimal("0")
+        rows.append({
+            "start": date(year, month, 1),
+            "value": f"{year}-{month:02d}",
+            "future": date(year, month, 1) > today,
+            "releases": released.get("total", 0),
+            "installs": released.get("installs", 0),
+            "amount": amount,
+            "remitted_pct": round((collected.get("remitted") or 0) * 100 / amount) if amount else None,
+        })
+    top_releases = max([r["releases"] for r in rows] + [1])
+    top_amount = max([r["amount"] for r in rows] + [Decimal("1")])
+    for row in rows:
+        row["releases_pct"] = round(row["releases"] * 100 / top_releases)
+        row["amount_pct"] = round(row["amount"] * 100 / top_amount)
+    return rows
+
+
 @login_required
 def dashboard(request):
-    month_start, month_end, month_value = _month_bounds(request.GET.get("month"))
+    period = _dashboard_period(request)
+    month_start, month_end = period["start"], period["end"]
     month_releases = EquipmentRelease.objects.filter(release_date__range=(month_start, month_end))
     month_collections = CollectionRecord.objects.filter(collection_date__range=(month_start, month_end))
-    previous_start, previous_end, _ = _month_bounds((month_start - timedelta(days=1)).strftime("%Y-%m"))
+    previous_start, previous_end = period["previous"]
 
     # Activity bars for the month
     tally = _activity_tally(month_releases)
@@ -242,11 +326,14 @@ def dashboard(request):
     )
 
     context = {
-        "month_value": month_value,
-        "month_label": month_start.strftime("%B %Y"),
+        "period": period,
+        "years": _dashboard_years(),
+        "month_value": period["month_value"],
+        "month_label": period["label"],
+        "months": _months_of_year(period["year"], month_releases, month_collections) if period["is_year"] else None,
         "tally": tally,
         "previous_total": EquipmentRelease.objects.filter(release_date__range=(previous_start, previous_end)).count(),
-        "previous_label": previous_start.strftime("%B"),
+        "previous_label": period["previous_label"],
         "activity_rows": activity_rows,
         "attention": attention,
         "cash_total": cash_total,

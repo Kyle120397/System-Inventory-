@@ -1,5 +1,14 @@
 # Changelog
 
+## Technical Inventory dashboard: whole-year view — 27 November 2026
+
+- **Show: Month / Year** on the dashboard. Year shows the year's activity, F.E.
+  collections and remitted share, compared with the year before, plus a **Month by
+  month** table (releases, installations, collections, remitted %). Click a month to
+  open it; the release and collection numbers open those lists for that month.
+- Dashboard money amounts use thousands separators.
+- Deploy: `collectstatic --noinput`, restart the service. No migration.
+
 ## F.E. collections: edit in a popup, sortable columns, import fix — 27 November 2026
 
 - **Import fix:** the collection columns differ by month (Jan–Mar have no received or

@@ -1305,6 +1305,40 @@ class CollectionEditTests(TestCase):
         self.assertEqual([r.collection_date.day for r in default.context["page_obj"]], [18, 15, 1])
 
 
+class DashboardYearTests(TestCase):
+    def setUp(self):
+        self.client.force_login(_inventory_user("year"))
+        _release(release_date=date(2026, 1, 5))
+        _release(release_date=date(2026, 3, 9), activity=EquipmentRelease.Activity.PULL_OUT)
+        _release(release_date=date(2025, 12, 30))
+        CollectionRecord.objects.create(collection_date=date(2026, 3, 2), cash_amount=Decimal("1000"),
+                                        prepared_by="Ren", status="remitted", date_remitted=date(2026, 3, 2))
+        CollectionRecord.objects.create(collection_date=date(2026, 3, 3), cash_amount=Decimal("1000"),
+                                        prepared_by="Ren", status="not_yet_remitted")
+
+    def test_year_view_totals_and_month_rows(self):
+        page = self.client.get(reverse("inventory:dashboard"), {"period": "year", "year": "2026"})
+        self.assertTrue(page.context["period"]["is_year"])
+        self.assertEqual((page.context["tally"]["total"], page.context["previous_total"]), (2, 1))
+        self.assertEqual(page.context["collection_total"], Decimal("2000"))
+        months = page.context["months"]
+        self.assertEqual(len(months), 12)
+        self.assertEqual((months[0]["releases"], months[0]["installs"]), (1, 1))
+        self.assertEqual((months[2]["releases"], months[2]["amount"], months[2]["remitted_pct"]), (1, Decimal("2000"), 50))
+        self.assertIsNone(months[1]["remitted_pct"])
+        self.assertContains(page, "2026 activity")
+        self.assertContains(page, "?status=blank&amp;start_date=2026-01-01&amp;end_date=2026-12-31")
+        self.assertContains(page, 'href="?month=2026-03"')
+        self.assertIn(2025, page.context["years"])
+
+    def test_month_view_is_the_default_and_bad_years_fall_back(self):
+        page = self.client.get(reverse("inventory:dashboard"), {"month": "2026-03"})
+        self.assertFalse(page.context["period"]["is_year"])
+        self.assertIsNone(page.context["months"])
+        fallback = self.client.get(reverse("inventory:dashboard"), {"period": "year", "year": "abc", "month": "2026-03"})
+        self.assertEqual(fallback.context["period"]["year"], 2026)
+
+
 class DashboardAndTraceTests(TestCase):
     def setUp(self):
         self.client.force_login(_inventory_user("dash"))

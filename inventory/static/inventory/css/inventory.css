@@ -613,3 +613,31 @@ html[data-bs-theme="dark"] .inv-page { --coll-cash: #8c86ec; --coll-online: #3fb
 .inv-modal .modal-header { align-items: flex-start; }
 .inv-modal .modal-title { font-weight: 700; }
 .inv-modal .inv-form-grid { gap: .9rem 1rem; }
+
+/* Dashboard period switch (Month / Year) */
+.inv-period { display: flex; gap: .6rem; align-items: flex-end; flex-wrap: wrap; }
+.inv-period .btn { min-height: 42px; }
+.inv-period-label { display: block; font-size: .78rem; font-weight: 600; color: var(--muted); margin-bottom: .3rem; }
+.inv-seg {
+    display: inline-flex; padding: 3px; gap: 2px; border-radius: 10px; min-height: 42px; align-items: stretch;
+    background: var(--surface-raised); border: 1px solid var(--card-border);
+}
+.inv-seg a {
+    display: inline-flex; align-items: center; padding: 0 .85rem; border-radius: 7px;
+    color: var(--muted); font-weight: 600; text-decoration: none; font-size: .9rem;
+}
+.inv-seg a:hover { color: var(--text); }
+.inv-seg a.is-active { background: var(--card-bg); color: var(--text); box-shadow: 0 1px 2px rgba(0, 0, 0, .12); }
+.inv-seg a:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.inv-period select { min-width: 110px; min-height: 42px; }
+
+/* Month by month (year view) */
+.inv-table--months td { padding-top: .55rem; padding-bottom: .55rem; }
+.inv-table--months tr.is-future td { opacity: .55; }
+.inv-month-bar { display: flex; align-items: center; gap: .6rem; color: inherit; text-decoration: none; min-width: 170px; }
+.inv-month-bar .inv-bar-track { display: block; flex: 1 1 auto; max-width: 220px; min-width: 60px; }
+.inv-month-bar .inv-bar-fill { display: block; }
+.inv-month-bar strong { min-width: 4.5rem; font-variant-numeric: tabular-nums; }
+.inv-month-bar:hover strong { text-decoration: underline; }
+.inv-bar-fill--money { background: #1f9d8f; }
+html[data-bs-theme="dark"] .inv-bar-fill--money { background: #3fb3a5; }
