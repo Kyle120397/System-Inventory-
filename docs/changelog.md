@@ -1,5 +1,14 @@
 # Changelog
 
+## Records dashboard: Activations chart — 28 November 2026
+
+- "Waiting in the queue" is now **Request queue**.
+- New **Activations** chart below it, with a Month / Year switch: per day for a month,
+  per month for a year (activation requests by request date). Hover or focus a bar to
+  see its count; click it to open the Activation list for that day or month. The
+  summary line shows the total and the busiest day or month.
+- Deploy: `collectstatic --noinput`, restart the service. No migration.
+
 ## Records dashboard is information only — 28 November 2026
 
 - Removed the Complete buttons from "Waiting in the queue" on the dashboard. The

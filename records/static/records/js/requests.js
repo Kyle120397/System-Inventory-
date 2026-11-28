@@ -514,4 +514,13 @@
             window.prompt("Copy this account (Ctrl+C, then Enter):", text);
         }
     });
+
+    // Dashboard chart filter: apply as soon as the month or year changes.
+    document.addEventListener("change", (event) => {
+        const form = event.target.closest("form[data-auto-submit]");
+        if (!form || !event.target.matches("select, input[type=month]")) return;
+        if (event.target.type === "month" && !event.target.value) return;
+        if (form.requestSubmit) form.requestSubmit();
+        else form.submit();
+    });
 })();

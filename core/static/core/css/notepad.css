@@ -688,3 +688,55 @@ html[data-theme="dark"] body[data-module="account"] { --settings-dot: rgba(169, 
     .np-feed-item .np-feed-icon { display: none; }
     .np-feed-item { grid-template-columns: minmax(0, 1fr) auto; }
 }
+
+/* Dashboard chart: one series of bars; each bar opens its list. */
+.np-chart-head { align-items: flex-start; flex-wrap: wrap; }
+.np-chart-filter { display: flex; align-items: center; gap: 8px; margin: 0; }
+.np-chart-filter .form-control, .np-chart-filter .form-select { width: auto; min-height: 32px; font-size: .8rem; }
+.np-seg { display: inline-flex; padding: 2px; gap: 2px; border: 1px solid var(--np-line); border-radius: 8px; background: var(--np-band); }
+.content .np-seg a { padding: 4px 10px; border-radius: 6px; color: var(--np-muted); font-size: .78rem; font-weight: 600; text-decoration: none; }
+.content .np-seg a:hover { color: var(--np-ink); }
+.content .np-seg a.is-active { background: var(--np-sheet); color: var(--np-ink); box-shadow: 0 1px 2px rgba(0, 0, 0, .1); }
+.content .np-seg a:focus-visible { outline: 2px solid var(--np-accent); outline-offset: 1px; }
+
+.np-chart { position: relative; padding: 28px 22px 18px 44px; }
+.np-chart-peak {
+    position: absolute; top: 21px; left: 22px; color: var(--np-muted); font-size: .7rem; font-variant-numeric: tabular-nums;
+}
+.np-chart-bars {
+    display: grid; grid-template-columns: repeat(var(--np-chart-cols), minmax(0, 1fr)); gap: 3px;
+    align-items: end; height: 150px;
+    border-top: 1px dashed var(--np-line-soft); border-bottom: 1px solid var(--np-line);
+}
+.np-chart-col { position: relative; display: flex; align-items: flex-end; height: 100%; text-decoration: none; }
+.np-chart-bar {
+    display: block; width: 100%; min-height: 2px; border-radius: 4px 4px 0 0;
+    background: var(--np-accent); transition: background-color .15s ease;
+}
+.np-chart-bar.is-zero { min-height: 0; height: 0 !important; }
+.content a.np-chart-col:hover .np-chart-bar, .content a.np-chart-col:focus-visible .np-chart-bar { background: var(--np-ink); }
+.content a.np-chart-col:focus-visible { outline: 2px solid var(--np-accent); outline-offset: 2px; border-radius: 4px; }
+.np-chart-tip {
+    position: absolute; bottom: calc(100% + 6px); left: 50%; z-index: 2; transform: translateX(-50%);
+    padding: 3px 8px; border-radius: 6px; background: var(--np-ink); color: var(--np-sheet);
+    font-size: .72rem; font-weight: 600; white-space: nowrap; pointer-events: none; opacity: 0;
+    transition: opacity .1s ease;
+}
+.content a.np-chart-col:hover .np-chart-tip, .content a.np-chart-col:focus-visible .np-chart-tip { opacity: 1; }
+/* The tip sits just above its own bar; keep it inside the card at the edges. */
+.np-chart-col .np-chart-tip { bottom: calc(var(--h, 0%) + 6px); }
+.np-chart-col:first-child .np-chart-tip, .np-chart-col:nth-child(2) .np-chart-tip { left: 0; transform: none; }
+.np-chart-col:last-child .np-chart-tip, .np-chart-col:nth-last-child(2) .np-chart-tip { left: auto; right: 0; transform: none; }
+.np-chart-ticks {
+    display: grid; grid-template-columns: repeat(var(--np-chart-cols), minmax(0, 1fr)); gap: 3px;
+    padding-top: 6px; color: var(--np-muted); font-size: .7rem; text-align: center; font-variant-numeric: tabular-nums;
+}
+.np-chart-ticks span { overflow: visible; white-space: nowrap; }
+@media (max-width: 640px) {
+    .np-chart-filter { flex: 1 1 100%; display: grid; grid-template-columns: auto minmax(0, 1fr); }
+    .np-chart-filter .form-control, .np-chart-filter .form-select { min-width: 0; width: 100%; }
+    .np-chart { padding: 28px 14px 14px 34px; }
+    .np-chart-peak { left: 14px; }
+    .np-chart-bars { height: 120px; gap: 2px; }
+    .np-chart-ticks { gap: 2px; font-size: .64rem; }
+}

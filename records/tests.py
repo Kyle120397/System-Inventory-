@@ -1145,3 +1145,41 @@ class DashboardTests(TestCase):
         response = self.web.get(reverse("dashboard"))
         self.assertContains(response, "The queue is clear.")
         self.assertNotContains(response, "more in the queue")
+
+
+class DashboardActivationChartTests(TestCase):
+    def setUp(self):
+        self.user = get_user_model().objects.create_superuser(
+            username="chart", email="chart@example.com", password="test-password"
+        )
+        self.local = Local.objects.create(name="Laurel 1")
+        client = Client.objects.create(account_number="9", client_name="Nine", local=self.local)
+        for when, kind in [(date(2026, 3, 2), "activation"), (date(2026, 3, 2), "activation"),
+                           (date(2026, 3, 9), "activation"), (date(2026, 8, 1), "activation"),
+                           (date(2026, 3, 2), "reconnection")]:
+            RequestRecord.objects.create(
+                client=client, account_number="9", client_name="Nine", local=self.local,
+                request_date=when, request_type=kind, created_by=self.user,
+            )
+        self.web = WebClient()
+        self.web.force_login(self.user)
+
+    def test_month_view_counts_activations_per_day(self):
+        chart = self.web.get(reverse("dashboard"), {"chart": "month", "month": "2026-03"}).context["activation_chart"]
+        self.assertEqual((chart["mode"], chart["label"], chart["columns"], chart["total"], chart["peak"]),
+                         ("month", "March 2026", 31, 3, 2))
+        self.assertEqual(chart["bars"][1]["value"], 2)  # Mar 2; the reconnection is not counted
+        self.assertEqual(chart["bars"][1]["url"], reverse("activation_list") + "?start_date=2026-03-02&end_date=2026-03-02")
+        self.assertEqual(chart["busiest"]["name"], "Mon, Mar 2")
+
+    def test_year_view_counts_per_month_and_bad_input_falls_back(self):
+        response = self.web.get(reverse("dashboard"), {"chart": "year", "year": "2026"})
+        chart = response.context["activation_chart"]
+        self.assertEqual((chart["mode"], chart["columns"], chart["total"]), ("year", 12, 4))
+        self.assertEqual((chart["bars"][2]["value"], chart["bars"][7]["value"]), (3, 1))
+        self.assertEqual(chart["bars"][2]["url"], reverse("activation_list") + "?start_date=2026-03-01&end_date=2026-03-31")
+        self.assertContains(response, "Request queue")
+        fallback = self.web.get(reverse("dashboard"), {"chart": "year", "year": "abc"}).context["activation_chart"]
+        self.assertEqual(fallback["mode"], "year")
+        month_default = self.web.get(reverse("dashboard"), {"month": "nonsense"}).context["activation_chart"]
+        self.assertEqual(month_default["mode"], "month")
