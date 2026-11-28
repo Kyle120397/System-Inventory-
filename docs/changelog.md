@@ -1,5 +1,12 @@
 # Changelog
 
+## Records dashboard is information only — 28 November 2026
+
+- Removed the Complete buttons from "Waiting in the queue" on the dashboard. The
+  dashboard only shows information; requests are completed from Requests or from a
+  request's details. Client names still open the details.
+- Deploy: `collectstatic --noinput`, restart the service.
+
 ## Records dashboard, decluttered — 28 November 2026
 
 - **Today:** one row (requests, completed, processing) and a strip with today's count

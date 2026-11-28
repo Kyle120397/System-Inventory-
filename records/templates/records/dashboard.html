@@ -65,7 +65,7 @@
             </nav>
         </section>
 
-        <!-- Queue: every request still processing, oldest first. -->
+        <!-- Queue: requests still processing, oldest first (information only; complete them in Requests). -->
         <section class="np-card" aria-labelledby="npQueueTitle">
             <div class="np-card-head">
                 <h2 class="np-card-title" id="npQueueTitle">Waiting in the queue {% if processing_total %}<span class="np-count-badge">{{ processing_total }}</span>{% endif %}</h2>
@@ -77,12 +77,9 @@
                 <li class="np-queue-item">
                     <span class="np-feed-body">
                         <a href="{% url 'request_detail' item.pk %}?return_to={{ request.get_full_path|urlencode }}" class="np-feed-title records-client-link" data-records-dialog data-record-id="{{ item.pk }}">{{ item.client_name }}</a>
-                        <span class="np-feed-meta">{{ item.get_request_type_display }} · {{ item.local }}<span class="np-queue-age-inline"> · {% if item.days_waiting == 0 %}today{% elif item.days_waiting == 1 %}1 day{% else %}{{ item.days_waiting }} days{% endif %}</span></span>
+                        <span class="np-feed-meta">{{ item.get_request_type_display }} · {{ item.local }}</span>
                     </span>
                     <span class="np-queue-age{% if item.days_waiting %} is-late{% endif %}">{% if item.days_waiting == 0 %}Today{% elif item.days_waiting == 1 %}1 day{% else %}{{ item.days_waiting }} days{% endif %}</span>
-                    {% if perms.records.change_requestrecord %}
-                    {% include 'records/includes/_complete_action.html' with complete_record=item complete_return_to=request.get_full_path complete_button_class='btn btn-sm btn-outline-success' %}
-                    {% endif %}
                 </li>
                 {% endfor %}
             </ul>

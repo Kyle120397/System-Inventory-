@@ -669,10 +669,7 @@ html[data-theme="dark"] body[data-module="account"] { --settings-dot: rgba(169, 
 .np-queue-item .np-feed-body { flex: 1 1 auto; }
 .np-queue-age { flex: 0 0 auto; color: var(--np-muted); font-size: .76rem; font-variant-numeric: tabular-nums; }
 .np-queue-age.is-late { color: var(--np-accent-ink); font-weight: 650; }
-.np-queue-item .records-complete-action { flex: 0 0 auto; }
-.np-queue-item .records-complete-action .btn { min-height: 32px; font-size: .78rem; }
 
-.np-queue-age-inline { display: none; white-space: nowrap; }
 .np-card-head > .np-link { white-space: nowrap; }
 
 @media (max-width: 640px) {
@@ -685,12 +682,8 @@ html[data-theme="dark"] body[data-module="account"] { --settings-dot: rgba(169, 
     .content a.np-type + a.np-type { border-left: 0; border-top: 1px solid var(--np-line-soft); }
     .np-type-label { flex: 1 1 auto; color: var(--np-ink); font-size: .85rem; }
     .np-type-count { font-size: 1rem; }
-    /* Queue: age moves into the details line; Complete stays on the right. */
     .np-queue-item { padding: 10px 16px; gap: 10px; }
-    .np-queue-age { display: none; }
-    .np-queue-age-inline { display: inline; }
     .np-queue-item .np-feed-body { flex: 1 1 0; min-width: 0; }
-    .np-queue-item .np-feed-meta { white-space: normal; }
     /* Recent activity: drop the type icon so names have room. */
     .np-feed-item .np-feed-icon { display: none; }
     .np-feed-item { grid-template-columns: minmax(0, 1fr) auto; }

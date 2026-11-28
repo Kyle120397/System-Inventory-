@@ -1136,7 +1136,7 @@ class DashboardTests(TestCase):
         self.assertEqual(queue[0].days_waiting, 7)
         self.assertContains(response, "2 more in the queue")
         self.assertContains(response, "7 days")
-        self.assertContains(response, 'data-records-complete data-record-id', count=6)
+        self.assertNotContains(response, 'data-records-complete')  # information only
         self.assertContains(response, "Activation · Megatower 1")
         self.assertContains(response, "· Carl")  # first name, not the username
 
