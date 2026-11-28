@@ -220,3 +220,47 @@ class TicketVisibilityTests(TicketingBase):
         departments = self.client.get(reverse("it_ticketing:settings_departments"))
         self.assertNotContains(departments, "Mailpit")
         self.assertNotContains(departments, "Mailchimp")
+
+
+class DashboardTests(TicketingBase):
+    def setUp(self):
+        super().setUp()
+        def make(subject, requester, status=Ticket.Status.OPEN, priority=Ticket.Priority.NORMAL, assignee=None):
+            return Ticket.objects.create(
+                subject=subject, description="x", requester=requester, created_by=requester,
+                assignee=assignee, department=self.department, category=self.category,
+                status=status, priority=priority, notify_email=False,
+            )
+        make("Printer", self.viewer, priority=Ticket.Priority.URGENT, assignee=self.editor)
+        make("Laptop", self.other, status=Ticket.Status.PENDING)
+        solved = make("Mouse", self.viewer, status=Ticket.Status.SOLVED, assignee=self.editor)
+        Ticket.objects.filter(pk=solved.pk).update(solved_at=timezone.now())
+        old = make("Old monitor", self.other, assignee=self.editor)
+        Ticket.objects.filter(pk=old.pk).update(created_at=timezone.now() - timezone.timedelta(days=5))
+
+    def test_agent_sees_desk_numbers_status_split_and_chart(self):
+        self.client.force_login(self.editor)
+        response = self.client.get(reverse("it_ticketing:dashboard"))
+        ctx = response.context
+        self.assertEqual({item["label"]: item["count"] for item in ctx["summary"]},
+                         {"Open": 3, "Assigned to you": 2, "Urgent": 1, "Unassigned": 1})
+        self.assertEqual({item["label"]: item["count"] for item in ctx["statuses"]},
+                         {"New": 0, "Open": 2, "Pending": 1, "On-hold": 0})
+        self.assertEqual(ctx["oldest"][0].subject, "Old monitor")
+        self.assertEqual(ctx["oldest"][0].days_waiting, 5)
+        chart = ctx["tickets_chart"]
+        self.assertEqual((chart["mode"], chart["solved"]), ("month", 1))
+        self.assertEqual(chart["categories"], [{"label": "Hardware", "count": chart["total"]}])
+        self.assertContains(response, "Tickets opened")
+        self.assertContains(response, "1 solved")
+        self.assertNotContains(response, "Where do you need to go?")
+        year = self.client.get(reverse("it_ticketing:dashboard"), {"chart": "year"}).context["tickets_chart"]
+        self.assertEqual((year["mode"], year["columns"], year["total"]), ("year", 12, 4))
+
+    def test_requester_only_sees_their_own_tickets(self):
+        self.client.force_login(self.viewer)
+        ctx = self.client.get(reverse("it_ticketing:dashboard")).context
+        self.assertEqual({item["label"]: item["count"] for item in ctx["summary"]},
+                         {"Your open tickets": 1, "Urgent": 1, "Solved today": 1})
+        self.assertEqual([item.subject for item in ctx["oldest"]], ["Printer"])
+        self.assertEqual(ctx["tickets_chart"]["total"], 2)

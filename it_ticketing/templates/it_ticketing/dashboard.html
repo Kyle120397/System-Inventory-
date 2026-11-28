@@ -8,8 +8,8 @@
 
 <section class="np-hero">
     <div>
-        <p class="np-eyebrow"><span class="np-dot" aria-hidden="true"></span>{{ today|date:"l, F d, Y" }}</p>
         <h1 class="np-greeting">{{ greeting }}, {{ display_name }}!</h1>
+        <p class="np-subtitle">{{ today|date:"l, F j" }}</p>
     </div>
     {% if perms.it_ticketing.add_ticket %}
     <a href="{% url 'it_ticketing:ticket_create' %}" class="np-button np-button-primary">
@@ -20,97 +20,71 @@
 
 <div class="np-grid">
     <div class="np-column">
-        <section class="np-card" aria-labelledby="npTodayTitle">
-            <div class="np-card-head">
-                <h2 class="np-card-title" id="npTodayTitle">{% if is_agent %}Open on the desk{% else %}Your open tickets{% endif %}</h2>
-                <span class="np-pill{% if headline_total %} np-pill-accent{% else %} np-pill-done{% endif %}">{{ solved_today }} solved today</span>
-            </div>
-            <div class="np-today">
-                <div>
-                    <div class="np-big-number">{{ headline_total }}</div>
-                    <div class="np-muted">{{ today|date:"l, F d" }}</div>
-                </div>
-                <div class="np-today-side">
-                    <p class="np-eyebrow">{% if is_agent %}Assigned to you{% else %}Waiting on IT{% endif %}</p>
-                    <p class="np-today-queue">{% if is_agent %}{{ assigned_count }} assigned{% else %}{{ my_open_count }} open{% endif %}</p>
-                    {% with oldest_item=oldest.0 %}
-                    {% if oldest_item %}
-                    <p class="np-accent-text"><i class="bi bi-hourglass-split" aria-hidden="true"></i> Oldest since {{ oldest_item.created_at|date:"M j" }}</p>
-                    {% else %}
-                    <p class="np-accent-text"><i class="bi bi-check-circle" aria-hidden="true"></i> Nothing waiting</p>
-                    {% endif %}
-                    {% endwith %}
-                </div>
-            </div>
-            <div class="np-card-band np-stats">
-                <div>
-                    <span class="np-stat-label">Urgent</span>
-                    <strong class="np-stat-value"><i class="bi bi-exclamation-triangle" aria-hidden="true"></i> {{ urgent_count }}</strong>
-                </div>
-                <div>
-                    <span class="np-stat-label">{% if is_agent %}Unassigned{% else %}My requests{% endif %}</span>
-                    <strong class="np-stat-value"><i class="bi bi-inbox" aria-hidden="true"></i> {% if is_agent %}{{ unassigned_count }}{% else %}{{ my_open_count }}{% endif %}</strong>
-                </div>
-                <div>
-                    <span class="np-stat-label">Open queue</span>
-                    <strong class="np-stat-value"><i class="bi bi-kanban" aria-hidden="true"></i> {{ open_count }}</strong>
-                </div>
-            </div>
-            <div class="np-card-foot">
-                <a href="{% url 'it_ticketing:ticket_list' %}?view=open" class="np-link">View tickets <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
-                <a href="{% url 'it_ticketing:ticket_list' %}?view=urgent" class="np-link np-link-quiet"><i class="bi bi-exclamation-triangle" aria-hidden="true"></i> Urgent only</a>
-            </div>
-        </section>
 
-        <section class="np-card" aria-labelledby="npCategoriesTitle">
+        <!-- Open tickets: one row of numbers, then open tickets by status. Each opens the list. -->
+        <section class="np-card" aria-labelledby="npOpenTitle">
             <div class="np-card-head">
-                <div>
-                    <h2 class="np-card-title" id="npCategoriesTitle">Where do you need to go?</h2>
-                </div>
-                <span class="np-eyebrow">{{ workspace }}</span>
+                <h2 class="np-card-title" id="npOpenTitle">{% if is_agent %}Open on the desk{% else %}Your tickets{% endif %}</h2>
             </div>
-            <div class="np-tiles">
-                {% for item in categories %}
-                <a href="{{ item.url }}" class="np-tile">
-                    <span class="np-tile-top">
-                        <i class="bi {{ item.icon }} np-tile-icon" aria-hidden="true"></i>
-                        <i class="bi bi-arrow-right np-tile-arrow" aria-hidden="true"></i>
-                    </span>
-                    <strong class="np-tile-name">{{ item.label }}</strong>
-                    <span class="np-tile-count">{{ item.count }}</span>
+            <div class="np-summary np-summary--{{ summary|length }}">
+                {% for item in summary %}
+                <a href="{{ item.url }}" class="np-summary-item">
+                    <span class="np-summary-value{% if item.flag and item.count %} is-open{% endif %}">{{ item.count }}</span>
+                    <span class="np-summary-label">{{ item.label }}</span>
                 </a>
                 {% endfor %}
             </div>
-            <div class="np-card-foot">
-                <span class="np-foot-label">Open tickets <span class="np-count-badge">{{ open_count }}</span></span>
-                <a href="{% url 'it_ticketing:ticket_list' %}" class="np-link np-link-quiet">Open list <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
-            </div>
+            <nav class="np-types np-types--{{ statuses|length }}" aria-label="Open tickets by status">
+                {% for item in statuses %}
+                <a href="{{ item.url }}" class="np-type{% if not item.count %} is-zero{% endif %}">
+                    <span class="np-type-label">{{ item.label }}</span>
+                    <strong class="np-type-count">{{ item.count }}</strong>
+                </a>
+                {% endfor %}
+            </nav>
         </section>
 
+        <!-- Oldest open tickets first. -->
         <section class="np-card" aria-labelledby="npQueueTitle">
-            <div class="np-card-head np-card-head-stack">
-                <h2 class="np-card-title" id="npQueueTitle">{% if is_agent %}Oldest open tickets{% else %}Waiting on a reply{% endif %}</h2>
+            <div class="np-card-head">
+                <h2 class="np-card-title" id="npQueueTitle">Oldest open tickets</h2>
+                <a href="{% url 'it_ticketing:ticket_list' %}?view=open" class="np-link np-link-quiet">Open list</a>
             </div>
             {% if oldest %}
-            <ul class="np-feed">
+            <ul class="np-queue">
                 {% for item in oldest %}
-                <li class="np-feed-item">
-                    <span class="np-feed-icon" aria-hidden="true"><i class="bi bi-hourglass-split"></i></span>
+                <li class="np-queue-item">
                     <span class="np-feed-body">
                         <a href="{% url 'it_ticketing:ticket_detail' item.pk %}" class="np-feed-title">{{ item.subject }}</a>
-                        <span class="np-feed-meta">{{ item.ticket_number }} · {{ item.get_priority_display }} · {{ item.created_at|date:"M j" }}</span>
+                        <span class="np-feed-meta">{{ item.ticket_number }} · {{ item.get_priority_display }} · {{ item.get_status_display }}{% if item.assignee %} · {{ item.assignee.first_name|default:item.assignee.username }}{% else %} · unassigned{% endif %}</span>
                     </span>
-                    <span class="np-pill">{{ item.get_status_display }}</span>
+                    <span class="np-queue-age{% if item.days_waiting > 2 %} is-late{% endif %}">{% if item.days_waiting == 0 %}Today{% elif item.days_waiting == 1 %}1 day{% else %}{{ item.days_waiting }} days{% endif %}</span>
                 </li>
                 {% endfor %}
             </ul>
+            {% if queue_more %}<div class="np-card-foot"><a href="{% url 'it_ticketing:ticket_list' %}?view=open" class="np-link np-link-quiet">{{ queue_more }} more open</a></div>{% endif %}
             {% else %}
-            <p class="np-empty"><i class="bi bi-check2-all" aria-hidden="true"></i> The queue is clear.</p>
+            <p class="np-empty"><i class="bi bi-check2-all" aria-hidden="true"></i> No open tickets.</p>
+            {% endif %}
+        </section>
+
+        <!-- Tickets opened: per day for a month, or per month for a year; what they were about. -->
+        <section class="np-card" aria-labelledby="npChartTitle">
+            {% with solved_note=tickets_chart.solved|stringformat:"d"|add:" solved" %}
+            {% include "core/_np_chart.html" with chart=tickets_chart title="Tickets opened" plural="tickets" note=solved_note %}
+            {% endwith %}
+            {% if tickets_chart.total %}
+            <div class="np-types np-types--{{ tickets_chart.categories|length }}" aria-label="Tickets by category">
+                {% for item in tickets_chart.categories %}
+                <div class="np-type"><span class="np-type-label">{{ item.label }}</span><strong class="np-type-count">{{ item.count }}</strong></div>
+                {% endfor %}
+            </div>
             {% endif %}
         </section>
     </div>
 
     <div class="np-column">
+        <!-- Recent activity: last updated tickets. -->
         <section class="np-card" aria-labelledby="npRecentTitle">
             <div class="np-card-head np-card-head-stack">
                 <h2 class="np-card-title" id="npRecentTitle">Recent activity</h2>
@@ -121,8 +95,7 @@
                     <span class="np-feed-icon" aria-hidden="true"><i class="bi bi-ticket-detailed"></i></span>
                     <span class="np-feed-body">
                         <a href="{% url 'it_ticketing:ticket_detail' item.pk %}" class="np-feed-title">{{ item.subject }}</a>
-                        <span class="np-feed-meta">{{ item.ticket_number }} · {{ item.requester }} · {{ item.get_priority_display }}</span>
-                        <span class="np-feed-meta">{{ item.updated_at|date:"M j, Y H:i" }}</span>
+                        <span class="np-feed-meta">{{ item.ticket_number }} · {{ item.requester.first_name|default:item.requester.username }} · {{ item.get_priority_display }} · {{ item.updated_at|date:"M j, H:i" }}</span>
                     </span>
                     {% if item.status == "solved" or item.status == "closed" %}
                     <span class="np-pill np-pill-done">{{ item.get_status_display }}</span>

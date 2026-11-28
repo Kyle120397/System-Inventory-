@@ -1,5 +1,20 @@
 # Changelog
 
+## IT Ticketing dashboard, information only — 28 November 2026
+
+- **Open on the desk:** one row of numbers (open, assigned to you, urgent, unassigned;
+  requesters see their open tickets, urgent and solved today) and open tickets by
+  status. Each opens the ticket list behind it.
+- **Oldest open tickets:** six oldest, with priority, status, who has it and how long
+  it has been open.
+- **Tickets opened** chart with a Month / Year switch, the number solved in the same
+  period, and the top categories.
+- Removed: the "Where do you need to go?" tiles (they repeated the sidebar), repeated
+  open counts, the second date and the footer tagline.
+- The chart is now shared (`core/charts.py`, `core/_np_chart.html`); the Records
+  Activations chart uses it too and works as before.
+- Deploy: `collectstatic --noinput`, restart the service. No migration.
+
 ## Technical Inventory dashboard, information only — 28 November 2026
 
 - **Needs attention** is one row of four numbers (awaiting status, out not returned,

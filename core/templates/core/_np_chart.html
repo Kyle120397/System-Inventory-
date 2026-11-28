@@ -1,0 +1,53 @@
+{% comment %}
+Dashboard bar chart (see core/charts.py). Put it inside a section.np-card.
+  chart:  the dict from build_chart
+  title:  card title, e.g. "Activations"
+  plural: plural noun for the summary and bar labels, e.g. "activations"
+  note:   optional extra for the summary line, e.g. "12 solved"
+{% endcomment %}
+<div class="np-card-head np-chart-head">
+    <div>
+        <h2 class="np-card-title" id="npChartTitle">{{ title }}</h2>
+        <p class="np-card-sub">{{ chart.label }} · {{ chart.total }} total{% if note %} · {{ note }}{% endif %}{% if chart.busiest %} · busiest {{ chart.busiest.name }} ({{ chart.busiest.value }}){% endif %}</p>
+    </div>
+    <form method="get" action="#npChartTitle" class="np-chart-filter" data-auto-submit>
+        <div class="np-seg" role="group" aria-label="Chart period">
+            <a href="?chart=month&amp;month={{ chart.month_value }}#npChartTitle"{% if chart.mode == "month" %} class="is-active" aria-current="true"{% endif %}>Month</a>
+            <a href="?chart=year&amp;year={{ chart.year }}#npChartTitle"{% if chart.mode == "year" %} class="is-active" aria-current="true"{% endif %}>Year</a>
+        </div>
+        <input type="hidden" name="chart" value="{{ chart.mode }}">
+        {% if chart.mode == "year" %}
+        <label class="visually-hidden" for="npChartYear">Year</label>
+        <select id="npChartYear" name="year" class="form-select form-select-sm">
+            {% for y in chart.years %}<option value="{{ y }}"{% if y == chart.year %} selected{% endif %}>{{ y }}</option>{% endfor %}
+        </select>
+        {% else %}
+        <label class="visually-hidden" for="npChartMonth">Month</label>
+        <input id="npChartMonth" type="month" name="month" value="{{ chart.month_value }}" class="form-control form-control-sm">
+        {% endif %}
+        <noscript><button class="btn btn-sm btn-outline-secondary">Show</button></noscript>
+    </form>
+</div>
+{% if chart.total %}
+<div class="np-chart" style="--np-chart-cols: {{ chart.columns }}">
+    <span class="np-chart-peak" aria-hidden="true">{{ chart.peak }}</span>
+    <div class="np-chart-bars">
+        {% for bar in chart.bars %}
+        {% if bar.future %}<span class="np-chart-col is-future" aria-hidden="true"></span>
+        {% elif bar.url %}<a href="{{ bar.url }}" class="np-chart-col" style="--h: {{ bar.pct }}%" aria-label="{{ bar.name }}: {{ bar.value }} {% if bar.value == 1 %}{{ chart.unit }}{% else %}{{ plural }}{% endif %}">
+            <span class="np-chart-tip" aria-hidden="true">{{ bar.name }} · {{ bar.value }}</span>
+            <span class="np-chart-bar{% if not bar.value %} is-zero{% endif %}" style="height: {{ bar.pct }}%"></span>
+        </a>
+        {% else %}<span class="np-chart-col" tabindex="0" role="img" style="--h: {{ bar.pct }}%" aria-label="{{ bar.name }}: {{ bar.value }} {% if bar.value == 1 %}{{ chart.unit }}{% else %}{{ plural }}{% endif %}">
+            <span class="np-chart-tip" aria-hidden="true">{{ bar.name }} · {{ bar.value }}</span>
+            <span class="np-chart-bar{% if not bar.value %} is-zero{% endif %}" style="height: {{ bar.pct }}%"></span>
+        </span>{% endif %}
+        {% endfor %}
+    </div>
+    <div class="np-chart-ticks" aria-hidden="true">
+        {% for bar in chart.bars %}<span>{{ bar.tick }}</span>{% endfor %}
+    </div>
+</div>
+{% else %}
+<p class="np-empty"><i class="bi bi-bar-chart" aria-hidden="true"></i> No {{ plural }} in {{ chart.label }}.</p>
+{% endif %}

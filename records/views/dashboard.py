@@ -1,90 +1,39 @@
 """Daily dashboard and the legacy account-settings view name."""
 
-from datetime import date
-from calendar import monthrange
-
 from django.contrib.auth.decorators import login_required, permission_required
 from django.db.models import Count, Min
 from django.db.models.functions import TruncMonth
 from django.shortcuts import render
 from django.urls import reverse
 from django.utils import timezone
+
+from core.charts import build_chart, chart_period
 from core.views import account_settings as settings_page
 from ..models import RequestRecord
 
 QUEUE_PREVIEW = 6
 
 
-def _chart_period(request, today):
-    """Month (?chart=month&month=2026-11) or whole year (?chart=year&year=2026); defaults to this month."""
-    if request.GET.get("chart") == "year":
-        try:
-            year = int(request.GET.get("year") or "")
-        except ValueError:
-            year = today.year
-        if not 2000 <= year <= today.year + 1:
-            year = today.year
-        return "year", date(year, 1, 1), date(year, 12, 31)
-    try:
-        year, month = (int(part) for part in (request.GET.get("month") or "").split("-"))
-        start = date(year, month, 1)
-    except (TypeError, ValueError):
-        start = today.replace(day=1)
-    return "month", start, start.replace(day=monthrange(start.year, start.month)[1])
-
-
 def _activation_chart(request, today):
     """Activation requests per day (month view) or per month (year view), by request date."""
-    mode, start, end = _chart_period(request, today)
+    mode, start, end = chart_period(request, today)
     activations = RequestRecord.objects.filter(
         request_type=RequestRecord.RequestType.ACTIVATION, request_date__range=(start, end)
     )
-    list_url = reverse("activation_list")
-    bars = []
     if mode == "year":
         counts = {
             row["month"].month: row["n"]
             for row in activations.annotate(month=TruncMonth("request_date")).values("month").annotate(n=Count("id"))
         }
-        for month in range(1, 13):
-            first = date(start.year, month, 1)
-            last = first.replace(day=monthrange(start.year, month)[1])
-            bars.append({
-                "value": counts.get(month, 0), "tick": first.strftime("%b"),
-                "name": first.strftime("%B %Y"), "future": first > today,
-                "url": f"{list_url}?start_date={first.isoformat()}&end_date={last.isoformat()}",
-            })
     else:
         counts = dict(activations.values_list("request_date").annotate(n=Count("id")))
-        for day in range(1, end.day + 1):
-            when = start.replace(day=day)
-            bars.append({
-                "value": counts.get(when, 0),
-                "tick": str(day) if day in (1, 5, 10, 15, 20, 25) or day == end.day else "",
-                "name": f"{when:%a}, {when:%b} {day}", "future": when > today,
-                "url": f"{list_url}?start_date={when.isoformat()}&end_date={when.isoformat()}",
-            })
-    peak = max([bar["value"] for bar in bars] + [0])
-    for bar in bars:
-        bar["pct"] = round(bar["value"] * 100 / peak) if peak else 0
-    busiest = max(bars, key=lambda bar: bar["value"]) if peak else None
-
+    list_url = reverse("activation_list")
     first_date = RequestRecord.objects.aggregate(first=Min("request_date"))["first"]
-    first_year = min(first_date.year if first_date else today.year, today.year)
-    return {
-        "mode": mode,
-        "label": str(start.year) if mode == "year" else start.strftime("%B %Y"),
-        "month_value": start.strftime("%Y-%m") if mode == "month" else (
-            today.strftime("%Y-%m") if start.year == today.year else f"{start.year}-12"
-        ),
-        "year": start.year,
-        "years": list(range(today.year, first_year - 1, -1)),
-        "bars": bars,
-        "columns": len(bars),
-        "total": sum(bar["value"] for bar in bars),
-        "peak": peak,
-        "busiest": busiest,
-    }
+    return build_chart(
+        mode=mode, start=start, end=end, today=today, counts=counts,
+        url_for=lambda first, last: f"{list_url}?start_date={first.isoformat()}&end_date={last.isoformat()}",
+        first_year=first_date.year if first_date else None, unit="activation",
+    )
 
 
 def _greeting(now):
