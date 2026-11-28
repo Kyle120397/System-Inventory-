@@ -31,9 +31,8 @@
 
 <section class="np-hero">
     <div>
-        <p class="np-eyebrow"><span class="np-dot" aria-hidden="true"></span>{{ today|date:"l, F d, Y" }}</p>
         <h1 class="np-greeting">{{ greeting }}, {{ display_name }}!</h1>
-        <p class="np-subtitle">Today's client requests, the processing queue and recent activity.</p>
+        <p class="np-subtitle">{{ today|date:"l, F j" }}</p>
     </div>
     {% if perms.records.add_requestrecord %}
     <a href="{% url 'request_new' %}?return_to={{ request.get_full_path|urlencode }}" class="np-button np-button-primary" data-records-dialog data-records-new>
@@ -45,102 +44,53 @@
 <div class="np-grid">
     <div class="np-column">
 
-        <!-- Today's Requests: the headline number for the day. -->
+        <!-- Today: totals, then today's count per request list. -->
         <section class="np-card" aria-labelledby="npTodayTitle">
             <div class="np-card-head">
-                <h2 class="np-card-title" id="npTodayTitle">Today's requests</h2>
-                <span class="np-pill{% if processing_today %} np-pill-accent{% else %} np-pill-done{% endif %}">{{ completed_today }} of {{ total_today }} done</span>
+                <h2 class="np-card-title" id="npTodayTitle">Today</h2>
             </div>
-            <div class="np-today">
-                <div>
-                    <div class="np-big-number">{{ total_today }}</div>
-                    <div class="np-muted">{{ today|date:"l, F d" }}</div>
-                </div>
-                <div class="np-today-side">
-                    <p class="np-eyebrow">Outstanding queue</p>
-                    <p class="np-today-queue">{{ processing_total }} processing</p>
-                    {% with oldest=oldest_processing.0 %}
-                    {% if oldest %}
-                    <p class="np-accent-text"><i class="bi bi-hourglass-split" aria-hidden="true"></i> Oldest since {{ oldest.request_date|date:"M j" }}</p>
-                    {% else %}
-                    <p class="np-accent-text"><i class="bi bi-check-circle" aria-hidden="true"></i> Nothing waiting</p>
-                    {% endif %}
-                    {% endwith %}
-                </div>
+            <div class="np-summary">
+                <div><span class="np-summary-value">{{ total_today }}</span><span class="np-summary-label">request{{ total_today|pluralize }}</span></div>
+                <div><span class="np-summary-value is-done">{{ completed_today }}</span><span class="np-summary-label">completed</span></div>
+                <div><span class="np-summary-value{% if processing_today %} is-open{% endif %}">{{ processing_today }}</span><span class="np-summary-label">processing</span></div>
             </div>
-            <div class="np-card-band np-stats">
-                <div>
-                    <span class="np-stat-label">Completed today</span>
-                    <strong class="np-stat-value"><i class="bi bi-check2-circle" aria-hidden="true"></i> {{ completed_today }}</strong>
-                </div>
-                <div>
-                    <span class="np-stat-label">Still processing today</span>
-                    <strong class="np-stat-value"><i class="bi bi-hourglass-split" aria-hidden="true"></i> {{ processing_today }}</strong>
-                </div>
-                <div>
-                    <span class="np-stat-label">Change plans today</span>
-                    <strong class="np-stat-value"><i class="bi bi-sliders" aria-hidden="true"></i> {{ change_plans_today }}</strong>
-                </div>
-            </div>
-            <div class="np-card-foot">
-                <a href="{% url 'request_list' %}" class="np-link">View requests <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
-                <a href="{% url 'activation_list' %}" class="np-link np-link-quiet"><i class="bi bi-calendar3" aria-hidden="true"></i> Today's activations</a>
-            </div>
-        </section>
-
-        <!-- Category Tiles: one per Records list, with today's count. -->
-        <section class="np-card" aria-labelledby="npCategoriesTitle">
-            <div class="np-card-head">
-                <div>
-                    <h2 class="np-card-title" id="npCategoriesTitle">Where do you need to go?</h2>
-                    <p class="np-card-sub">Open a request list or check today's count.</p>
-                </div>
-                <span class="np-eyebrow">Records</span>
-            </div>
-            <div class="np-tiles">
-                {% for item in categories %}
-                <a href="{{ item.url }}" class="np-tile">
-                    <span class="np-tile-top">
-                        <i class="bi {{ item.icon }} np-tile-icon" aria-hidden="true"></i>
-                        <i class="bi bi-arrow-right np-tile-arrow" aria-hidden="true"></i>
-                    </span>
-                    <strong class="np-tile-name">{{ item.label }}</strong>
-                    <span class="np-tile-hint">{{ item.hint }}</span>
-                    <span class="np-tile-count">{{ item.count }} {% if forloop.last %}waiting{% else %}today{% endif %}</span>
+            <nav class="np-types" aria-label="Today's requests by type">
+                {% for item in request_types %}
+                <a href="{{ item.url }}" class="np-type{% if not item.count %} is-zero{% endif %}">
+                    <i class="bi {{ item.icon }}" aria-hidden="true"></i>
+                    <span class="np-type-label">{{ item.label }}</span>
+                    <strong class="np-type-count">{{ item.count }}</strong>
                 </a>
                 {% endfor %}
-            </div>
-            <div class="np-card-foot">
-                <span class="np-foot-label">Outstanding processing <span class="np-count-badge">{{ processing_total }}</span></span>
-                <a href="{% url 'request_list' %}" class="np-link np-link-quiet">Open queue <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
-            </div>
+            </nav>
         </section>
 
-        <!-- Waiting in Queue: oldest Processing requests first. -->
+        <!-- Queue: every request still processing, oldest first. -->
         <section class="np-card" aria-labelledby="npQueueTitle">
-            <div class="np-card-head np-card-head-stack">
-                <h2 class="np-card-title" id="npQueueTitle">Waiting in the queue</h2>
-                <p class="np-card-sub">Oldest processing requests first.</p>
+            <div class="np-card-head">
+                <h2 class="np-card-title" id="npQueueTitle">Waiting in the queue {% if processing_total %}<span class="np-count-badge">{{ processing_total }}</span>{% endif %}</h2>
+                <a href="{% url 'request_list' %}" class="np-link np-link-quiet">Open queue</a>
             </div>
             {% if oldest_processing %}
-            <div class="np-queue-callout">
-                <div>
-                    <span class="np-eyebrow">Oldest request</span>
-                    <strong class="np-queue-date">{{ oldest_processing.0.request_date|date:"M j" }}</strong>
-                </div>
-                <span class="np-pill">{% if oldest_processing.0.request_date == today %}Today{% else %}{{ oldest_processing.0.request_date|timesince:today }} ago{% endif %}</span>
-            </div>
-            <ul class="np-feed">
+            <ul class="np-queue">
                 {% for item in oldest_processing %}
-                <li class="np-feed-item">
-                    <span class="np-feed-icon" aria-hidden="true"><i class="bi bi-hourglass-split"></i></span>
+                <li class="np-queue-item">
                     <span class="np-feed-body">
                         <a href="{% url 'request_detail' item.pk %}?return_to={{ request.get_full_path|urlencode }}" class="np-feed-title records-client-link" data-records-dialog data-record-id="{{ item.pk }}">{{ item.client_name }}</a>
-                        <span class="np-feed-meta">{{ item.get_request_type_display }} · {{ item.local }} · {{ item.request_date|date:"M j" }}</span>
+                        <span class="np-feed-meta">{{ item.get_request_type_display }} · {{ item.local }}<span class="np-queue-age-inline"> · {% if item.days_waiting == 0 %}today{% elif item.days_waiting == 1 %}1 day{% else %}{{ item.days_waiting }} days{% endif %}</span></span>
                     </span>
+                    <span class="np-queue-age{% if item.days_waiting %} is-late{% endif %}">{% if item.days_waiting == 0 %}Today{% elif item.days_waiting == 1 %}1 day{% else %}{{ item.days_waiting }} days{% endif %}</span>
+                    {% if perms.records.change_requestrecord %}
+                    {% include 'records/includes/_complete_action.html' with complete_record=item complete_return_to=request.get_full_path complete_button_class='btn btn-sm btn-outline-success' %}
+                    {% endif %}
                 </li>
                 {% endfor %}
             </ul>
+            {% if queue_more %}
+            <div class="np-card-foot">
+                <a href="{% url 'request_list' %}" class="np-link np-link-quiet">{{ queue_more }} more in the queue</a>
+            </div>
+            {% endif %}
             {% else %}
             <p class="np-empty"><i class="bi bi-check2-all" aria-hidden="true"></i> The queue is clear.</p>
             {% endif %}
@@ -153,7 +103,6 @@
         <section class="np-card" aria-labelledby="npRecentTitle">
             <div class="np-card-head np-card-head-stack">
                 <h2 class="np-card-title" id="npRecentTitle">Recent activity</h2>
-                <p class="np-card-sub">Latest 10 client requests.</p>
             </div>
             <ul class="np-feed">
                 {% for item in recent_requests %}
@@ -167,8 +116,7 @@
                     </span>
                     <span class="np-feed-body">
                         <a href="{% url 'request_detail' item.pk %}?return_to={{ request.get_full_path|urlencode }}" class="np-feed-title records-client-link" data-records-dialog data-record-id="{{ item.pk }}">{{ item.client_name }}</a>
-                        <span class="np-feed-meta">{{ item.get_request_type_display }} · {{ item.account_number }} · {{ item.local }}</span>
-                        <span class="np-feed-meta">{{ item.request_date|date:"M j, Y" }}{% if item.processed_by %} · {{ item.processed_by }}{% endif %}</span>
+                        <span class="np-feed-meta">{{ item.get_request_type_display }} · {{ item.local }} · {{ item.request_date|date:"M j" }}{% if item.processed_by %} · {{ item.processed_by.first_name|default:item.processed_by.username }}{% endif %}</span>
                     </span>
                     {% if item.status == "completed" %}
                     <span class="np-pill np-pill-done">{% if item.request_type == "activation" %}Activated{% elif item.request_type == "reconnection" %}Reconnected{% elif item.request_type == "upgrade" %}Upgraded{% elif item.request_type == "downgrade" %}Downgraded{% elif item.request_type == "disconnection" %}Disconnected{% else %}Completed{% endif %}</span>
@@ -189,7 +137,6 @@
 
 {% block page_footer %}
 <footer class="np-footer">
-    <span>Client requests, all in one place.</span>
     <span>WeaveTech Networks, Inc. · {{ portal_name }}</span>
 </footer>
 {% endblock %}

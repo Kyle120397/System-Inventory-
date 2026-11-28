@@ -622,3 +622,76 @@ html[data-theme="dark"] body[data-module="account"] { --settings-dot: rgba(169, 
 .content a.np-tile:hover .np-tile-arrow,
 .content a.np-tile:focus-visible .np-tile-arrow { transform: translateX(3px); }
 @media (prefers-reduced-motion: reduce) { .np-tile-arrow { transition: none; } }
+
+/* Dashboard, decluttered: one summary row, request types as one strip, one queue list. */
+.np-summary {
+    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+    padding: 0 22px 18px;
+}
+.np-summary > div { display: flex; flex-direction: column; gap: 2px; }
+.np-summary > div + div { padding-left: 18px; border-left: 1px solid var(--np-line-soft); }
+.np-summary > div:not(:last-child) { padding-right: 18px; }
+.np-summary-value {
+    color: var(--np-ink); font-size: 2.1rem; font-weight: 550; line-height: 1.05;
+    letter-spacing: -.03em; font-variant-numeric: tabular-nums;
+}
+.np-summary-value.is-done { color: var(--np-done); }
+.np-summary-value.is-open { color: var(--np-accent-ink); }
+.np-summary-label { color: var(--np-muted); font-size: .8rem; }
+
+.np-types {
+    display: grid; grid-template-columns: repeat(5, minmax(0, 1fr));
+    border-top: 1px solid var(--np-line);
+    background: var(--np-band);
+    border-radius: 0 0 inherit inherit;
+}
+.content a.np-type {
+    display: flex; flex-direction: column; gap: 4px; min-width: 0;
+    padding: 14px 16px; color: var(--np-ink); text-decoration: none;
+    transition: background-color .15s ease;
+}
+.content a.np-type + a.np-type { border-left: 1px solid var(--np-line-soft); }
+.content a.np-type:hover { background: var(--np-sheet); }
+.content a.np-type:focus-visible { outline: 2px solid var(--np-accent); outline-offset: -2px; }
+.np-type .bi { color: var(--np-ink-soft); font-size: 1rem; }
+.np-type-label { overflow: hidden; color: var(--np-muted); font-size: .76rem; text-overflow: ellipsis; white-space: nowrap; }
+.np-type-count { font-size: 1.25rem; font-weight: 650; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.content a.np-type.is-zero .np-type-count { color: var(--np-muted); font-weight: 500; }
+.content a.np-type:hover .np-type-label { color: var(--np-ink); }
+
+.np-card-title .np-count-badge { margin-left: 6px; vertical-align: 2px; }
+.np-queue { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--np-line-soft); }
+.np-queue-item {
+    display: flex; align-items: center; gap: 12px;
+    padding: 11px 22px;
+}
+.np-queue-item + .np-queue-item { border-top: 1px solid var(--np-line-soft); }
+.np-queue-item .np-feed-body { flex: 1 1 auto; }
+.np-queue-age { flex: 0 0 auto; color: var(--np-muted); font-size: .76rem; font-variant-numeric: tabular-nums; }
+.np-queue-age.is-late { color: var(--np-accent-ink); font-weight: 650; }
+.np-queue-item .records-complete-action { flex: 0 0 auto; }
+.np-queue-item .records-complete-action .btn { min-height: 32px; font-size: .78rem; }
+
+.np-queue-age-inline { display: none; white-space: nowrap; }
+.np-card-head > .np-link { white-space: nowrap; }
+
+@media (max-width: 640px) {
+    .np-summary-value { font-size: 1.7rem; }
+    .np-summary > div + div { padding-left: 12px; }
+    .np-summary > div:not(:last-child) { padding-right: 12px; }
+    /* Request types become a short list: icon, name, count. */
+    .np-types { grid-template-columns: minmax(0, 1fr); }
+    .content a.np-type { flex-direction: row; align-items: center; gap: 10px; padding: 10px 16px; }
+    .content a.np-type + a.np-type { border-left: 0; border-top: 1px solid var(--np-line-soft); }
+    .np-type-label { flex: 1 1 auto; color: var(--np-ink); font-size: .85rem; }
+    .np-type-count { font-size: 1rem; }
+    /* Queue: age moves into the details line; Complete stays on the right. */
+    .np-queue-item { padding: 10px 16px; gap: 10px; }
+    .np-queue-age { display: none; }
+    .np-queue-age-inline { display: inline; }
+    .np-queue-item .np-feed-body { flex: 1 1 0; min-width: 0; }
+    .np-queue-item .np-feed-meta { white-space: normal; }
+    /* Recent activity: drop the type icon so names have room. */
+    .np-feed-item .np-feed-icon { display: none; }
+    .np-feed-item { grid-template-columns: minmax(0, 1fr) auto; }
+}

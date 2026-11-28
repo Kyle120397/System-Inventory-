@@ -1,5 +1,19 @@
 # Changelog
 
+## Records dashboard, decluttered — 28 November 2026
+
+- **Today:** one row (requests, completed, processing) and a strip with today's count
+  per request type; each count opens that list. Replaces the six tiles, which repeated
+  the sidebar.
+- **Waiting in the queue:** the six oldest processing requests with how long each has
+  waited and a Complete button; "N more in the queue" links to the full queue. The
+  queue count now shows twice on the page (card and bell) instead of five times.
+- **Recent activity** shows first names instead of login names.
+- Removed: the "Where do you need to go?" tiles, the "Outstanding processing" footer,
+  the separate oldest-request block and the footer tagline.
+- Phones: request types become a short list, Complete stays on the right in the queue.
+- Deploy: `collectstatic --noinput`, restart the service. No migration.
+
 ## Tile arrows mean "go to" — 28 November 2026
 
 - The module selector cards and the Records and IT Ticketing dashboard tiles showed a

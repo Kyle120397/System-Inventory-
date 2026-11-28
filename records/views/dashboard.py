@@ -7,6 +7,8 @@ from django.utils import timezone
 from core.views import account_settings as settings_page
 from ..models import RequestRecord
 
+QUEUE_PREVIEW = 6
+
 
 def _greeting(now):
     if now.hour < 12:
@@ -38,33 +40,29 @@ def dashboard(request):
     change_plans_today = count(types.UPGRADE, types.DOWNGRADE)
     disconnections_today = count(types.DISCONNECTION)
 
-    # Outstanding regardless of date
+    # Outstanding regardless of date, oldest first.
     processing = RequestRecord.objects.filter(
         status=RequestRecord.Status.PROCESSING
     )
     processing_total = processing.count()
-    oldest_processing = processing.order_by("request_date", "created_at")[:4]
+    oldest_processing = list(
+        processing.select_related("local").order_by("request_date", "created_at")[:QUEUE_PREVIEW]
+    )
+    for item in oldest_processing:
+        item.days_waiting = (today - item.request_date).days
 
-    # One tile per category page; labels and icons match the sidebar.
-    categories = [
-        {"label": "Activation", "hint": "New service turned on",
-         "icon": "bi-lightning-charge", "url": reverse("activation_list"),
-         "count": activations_today},
-        {"label": "Reactivation", "hint": "Returning accounts",
-         "icon": "bi-arrow-clockwise", "url": reverse("reactivation_list"),
-         "count": reactivations_today},
-        {"label": "Reconnection", "hint": "Paid accounts restored",
-         "icon": "bi-arrow-repeat", "url": reverse("reconnection_list"),
-         "count": reconnections_today},
-        {"label": "Change Plan", "hint": "Upgrades and downgrades",
-         "icon": "bi-sliders", "url": reverse("change_plan_list"),
-         "count": change_plans_today},
-        {"label": "Disconnection", "hint": "Service ended",
-         "icon": "bi-power", "url": reverse("disconnection_list"),
-         "count": disconnections_today},
-        {"label": "Requests queue", "hint": "Log and process requests",
-         "icon": "bi-clipboard-check", "url": reverse("request_list"),
-         "count": processing_total},
+    # Today's count per request list; each opens that list (which shows today by default).
+    request_types = [
+        {"label": "Activation", "icon": "bi-lightning-charge",
+         "url": reverse("activation_list"), "count": activations_today},
+        {"label": "Reactivation", "icon": "bi-arrow-clockwise",
+         "url": reverse("reactivation_list"), "count": reactivations_today},
+        {"label": "Reconnection", "icon": "bi-arrow-repeat",
+         "url": reverse("reconnection_list"), "count": reconnections_today},
+        {"label": "Change plan", "icon": "bi-sliders",
+         "url": reverse("change_plan_list"), "count": change_plans_today},
+        {"label": "Disconnection", "icon": "bi-power",
+         "url": reverse("disconnection_list"), "count": disconnections_today},
     ]
 
     recent_requests = RequestRecord.objects.select_related(
@@ -91,7 +89,8 @@ def dashboard(request):
         "disconnections_today": disconnections_today,
         "processing_total": processing_total,
         "oldest_processing": oldest_processing,
-        "categories": categories,
+        "queue_more": max(processing_total - len(oldest_processing), 0),
+        "request_types": request_types,
         "recent_requests": recent_requests,
     }
 

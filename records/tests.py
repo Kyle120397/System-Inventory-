@@ -1091,3 +1091,57 @@ class InlineRequestEntryTests(TestCase):
         web.force_login(self.editor)
         self.assertEqual(web.post(reverse("request_list"), self.data()).status_code, 403)
         self.assertFalse(RequestRecord.objects.exists())
+
+
+class DashboardTests(TestCase):
+    def setUp(self):
+        from datetime import timedelta
+
+        from django.utils import timezone
+
+        self.user = get_user_model().objects.create_superuser(
+            username="dash", email="dash@example.com", password="test-password", first_name="Carl"
+        )
+        self.local = Local.objects.create(name="Megatower 1")
+        self.today = timezone.localdate()
+        client = Client.objects.create(account_number="1", client_name="One", local=self.local)
+
+        def make(days_ago, request_type, status, name):
+            return RequestRecord.objects.create(
+                client=client, account_number="1", client_name=name, local=self.local,
+                request_date=self.today - timedelta(days=days_ago), request_type=request_type,
+                status=status, created_by=self.user,
+                processed_by=self.user if status == RequestRecord.Status.COMPLETED else None,
+            )
+
+        T, S = RequestRecord.RequestType, RequestRecord.Status
+        make(0, T.ACTIVATION, S.COMPLETED, "Done today")
+        make(0, T.UPGRADE, S.PROCESSING, "Upgrade today")
+        for days in range(1, 8):
+            make(days, T.RECONNECTION, S.PROCESSING, f"Waiting {days}")
+        self.web = WebClient()
+        self.web.force_login(self.user)
+
+    def test_today_counts_and_queue_preview(self):
+        response = self.web.get(reverse("dashboard"))
+        ctx = response.context
+        self.assertEqual((ctx["total_today"], ctx["completed_today"], ctx["processing_today"]), (2, 1, 1))
+        counts = {item["label"]: item["count"] for item in ctx["request_types"]}
+        self.assertEqual(counts, {"Activation": 1, "Reactivation": 0, "Reconnection": 0,
+                                  "Change plan": 1, "Disconnection": 0})
+        # Oldest first, six shown, the rest counted.
+        queue = ctx["oldest_processing"]
+        self.assertEqual([item.client_name for item in queue][:2], ["Waiting 7", "Waiting 6"])
+        self.assertEqual((len(queue), ctx["queue_more"], ctx["processing_total"]), (6, 2, 8))
+        self.assertEqual(queue[0].days_waiting, 7)
+        self.assertContains(response, "2 more in the queue")
+        self.assertContains(response, "7 days")
+        self.assertContains(response, 'data-records-complete data-record-id', count=6)
+        self.assertContains(response, "Activation · Megatower 1")
+        self.assertContains(response, "· Carl")  # first name, not the username
+
+    def test_empty_queue(self):
+        RequestRecord.objects.update(status=RequestRecord.Status.COMPLETED)
+        response = self.web.get(reverse("dashboard"))
+        self.assertContains(response, "The queue is clear.")
+        self.assertNotContains(response, "more in the queue")
