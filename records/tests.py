@@ -533,6 +533,19 @@ class SharedListBehaviorTests(TestCase):
                 export = self.web.get(reverse(category + "_export"), params)
                 self.assertIn(label, export.content.decode("utf-8-sig"))
 
+    def test_rows_carry_account_and_local_for_narrow_screens(self):
+        RequestRecord.objects.create(
+            client=self.client_record, account_number="10000", client_name="LIST CLIENT",
+            local=self.local, request_date=date(2026, 10, 1),
+            request_type=RequestRecord.RequestType.DISCONNECTION, status=RequestRecord.Status.PROCESSING,
+            created_by=self.user,
+        )
+        response = self.web.get(reverse("disconnection_list"), {"start_date": "2026-10-01"})
+        # Shown under the client name when the Account and Local columns are hidden.
+        self.assertContains(response, '<span class="records-row-sub" aria-hidden="true">10000 · LIST LOCAL</span>', html=True)
+        self.assertContains(response, '<th scope="col" class="cell-id">Account</th>', html=True)
+        self.assertContains(response, 'class="cell-notes is-empty"')
+
     def test_missing_processor_does_not_invent_completion_attribution(self):
         RequestRecord.objects.create(
             client=self.client_record,
@@ -549,7 +562,7 @@ class SharedListBehaviorTests(TestCase):
         )
         # The user appears once in the sidebar, but must not be substituted for
         # the missing processor in the table cell.
-        self.assertContains(response, '<td class="cell-person">-</td>', html=True)
+        self.assertContains(response, '<td class="cell-person" data-label="Processed by">-</td>', html=True)
         self.assertNotContains(response, '<td class="cell-person">list-editor</td>', html=True)
 
 

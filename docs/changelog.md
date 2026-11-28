@@ -1,5 +1,18 @@
 # Changelog
 
+## Records: popup header readable, tables fit the screen — 28 November 2026
+
+- **New / Edit request popup:** the title and close button are white on the blue
+  header (light and dark themes); they were dark and almost invisible.
+- **Request tables fit the screen** (Requests queue and the five category lists).
+  Before, the Continue / Complete buttons were cut off on laptops and the tables ran
+  off phone screens.
+  - Below 1600px wide, Account and Local show under the client name instead of in
+    their own columns, and the queue's Copy button is an icon (it shows "Copied!").
+  - Below 1280px (small laptops, tablets, phones), each request is a card: client,
+    date, type / status, remarks, who processed it, and the buttons.
+- Deploy: `collectstatic --noinput`, restart the service. No migration.
+
 ## Technical Inventory dashboard: whole-year view — 27 November 2026
 
 - **Show: Month / Year** on the dashboard. Year shows the year's activity, F.E.

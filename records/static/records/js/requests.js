@@ -505,8 +505,10 @@
                 }
             }
             label.textContent = "Copied!";
+            button.classList.add("is-copied");
             setTimeout(() => {
                 label.textContent = oldLabel;
+                button.classList.remove("is-copied");
             }, 1600);
         } catch (error) {
             window.prompt("Copy this account (Ctrl+C, then Enter):", text);

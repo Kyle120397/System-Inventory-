@@ -454,3 +454,81 @@
 }
 .it-form-panel .records-field .form-label { font-size: .68rem; font-weight: 600; }
 .it-form-panel .records-field.has-errors .it-liquid-trigger { border-color: var(--bs-danger); }
+
+/* New / Edit request popup header: the popup sits outside .content, so the shared
+   form-panel title colour does not reach it. Use the header's own text colour. */
+.records-modal .modal-content.it-form-panel .np-card-head .np-card-title,
+.records-standalone .modal-content.it-form-panel .np-card-head .np-card-title {
+    color: var(--np-head-text, var(--np-ink)) !important;
+}
+html:is([data-theme="light"], [data-theme="dark"]) .records-modal .modal-content.it-form-panel > .modal-header .btn-close {
+    filter: invert(1) grayscale(100%) brightness(200%);
+    opacity: .85;
+}
+html:is([data-theme="light"], [data-theme="dark"]) .records-modal .modal-content.it-form-panel > .modal-header .btn-close:hover { opacity: 1; }
+html:is([data-theme="light"], [data-theme="dark"]) .records-modal .modal-content.it-form-panel > .modal-header .btn-close:focus-visible {
+    box-shadow: 0 0 0 3px rgba(255, 255, 255, .55);
+}
+/* Keep the close button clear of the header's decorative dot. */
+html:is([data-theme="light"], [data-theme="dark"]) .records-modal .modal-content.it-form-panel > .modal-header { padding-right: 48px; }
+
+/* Request tables fit the screen.
+   Below 1600px: Account and Local move under the client name and Copy becomes an icon.
+   Below 1280px (small laptops, tablets, phones): each request is a card (client, date, status, remarks, buttons). */
+.records-row-sub { display: none; }
+.content .data-table.records-table { min-width: 0; }
+.content .data-table.records-table > :not(caption) > * > * { padding-left: .6rem; padding-right: .6rem; }
+.content .data-table.records-table .cell-name { min-width: 10rem; }
+.content .data-table.records-table .records-table-remarks { min-width: 7rem; }
+.content .data-table.records-table .cell-notes { min-width: 9rem; }
+
+@media (max-width: 1599.98px) {
+    .content .data-table.records-table .cell-id,
+    .content .data-table.records-table .cell-local { display: none; }
+    .records-row-sub {
+        display: block; margin-top: 2px; color: var(--muted); font-size: .78rem; font-weight: 400;
+        font-variant-numeric: tabular-nums; white-space: nowrap;
+    }
+    .records-copy-label {
+        position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
+    }
+    .content .list-row-actions [data-copy-client] { width: 34px; padding: 0; }
+    .content .list-row-actions [data-copy-client].is-copied { width: auto; padding: 0 .6rem; }
+    .content .list-row-actions [data-copy-client].is-copied .records-copy-label { position: static; width: auto; height: auto; clip: auto; }
+    .content .list-row-actions [data-copy-client].is-copied .bi { display: none; }
+}
+@media (pointer: coarse) and (max-width: 1599.98px) {
+    .content .list-row-actions [data-copy-client] { width: 44px; }
+}
+
+@media (max-width: 1279.98px) {
+    .content .records-table thead { display: none; }
+    .content .data-table.records-table,
+    .content .records-table tbody { display: block; width: 100%; }
+    .content .data-table-scroll:has(.records-table) { overflow: visible; }
+    .content .records-table tbody tr {
+        display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px;
+        padding: 12px 14px; margin-bottom: 10px;
+        border: 1px solid var(--card-border); border-radius: 12px; background: var(--card-bg);
+    }
+    .content .records-table tbody tr:last-child { margin-bottom: 0; }
+    .content .data-table.records-table > tbody > tr > td {
+        display: block; height: auto; padding: 0; border: 0; min-width: 0; max-width: none; background: transparent;
+    }
+    /* Row 1: client (with account and local) and the date; row 2: type / status. */
+    .content .records-table td.cell-name { flex: 1 1 calc(100% - 120px); min-width: 0; order: 1; font-size: .95rem; }
+    .content .records-table td.cell-date { flex: 0 0 auto; order: 2; align-self: flex-start; color: var(--muted); font-size: .8rem; white-space: nowrap; }
+    .content .records-table td.cell-status,
+    .content .records-table td.cell-change { flex: 0 0 auto; font-size: .85rem; }
+    .content .records-table td.cell-notes.is-empty { display: none; }
+    .content .records-table td.cell-status,
+    .content .records-table td.cell-change { order: 3; }
+    .content .records-table td.cell-notes { order: 4; flex: 1 1 100%; color: var(--muted); }
+    .content .records-table td.cell-notes .records-table-remarks { max-width: none; min-width: 0; }
+    .content .records-table td.cell-person { order: 5; flex: 1 1 100%; color: var(--muted); font-size: .8rem; }
+    .content .records-table td.cell-person[data-label]::before { content: attr(data-label) ": "; }
+    .content .records-table td.cell-actions { order: 6; flex: 1 1 100%; width: auto; position: static; border: 0; padding-top: 4px; }
+    .content .records-table .list-row-actions { flex-wrap: wrap; }
+    .content .records-table .records-complete-action { margin-left: auto !important; }
+    .content .records-table tbody tr > td[colspan] { flex: 1 1 100%; text-align: center; }
+}
