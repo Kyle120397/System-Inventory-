@@ -192,3 +192,9 @@ html[data-bs-theme="dark"] .selector-brand {
 .selector-empty { padding: 28px; max-width: 560px; justify-self: center; border: 1px solid var(--card-border); border-radius: 14px; background: var(--card-bg); color: var(--text); text-align: center; }
 .selector-empty h2 { margin-top: 14px; font-size: 1.15rem; }
 .selector-empty p { color: var(--muted); font-size: .85rem; }
+
+/* Entry arrow: "go to this module" (same tab); nudges right on hover. */
+.selector-entry .bi { display: inline-block; transition: transform .15s ease; }
+.selector-card:hover .selector-entry .bi,
+.selector-card:focus-visible .selector-entry .bi { transform: translateX(3px); }
+@media (prefers-reduced-motion: reduce) { .selector-entry .bi { transition: none; } }

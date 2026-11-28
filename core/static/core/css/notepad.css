@@ -616,3 +616,9 @@ html[data-theme] body.brand-background[data-module="account"] {
 html[data-theme="notepad"] body[data-module="account"] { --settings-dot: rgba(84, 62, 36, .2); }
 html[data-theme="light"] body[data-module="account"] { --settings-dot: rgba(44, 47, 116, .16); }
 html[data-theme="dark"] body[data-module="account"] { --settings-dot: rgba(169, 185, 218, .17); }
+
+/* Tile arrow: "go to this page" (same tab); nudges right on hover. */
+.np-tile-arrow { transition: transform .15s ease; }
+.content a.np-tile:hover .np-tile-arrow,
+.content a.np-tile:focus-visible .np-tile-arrow { transform: translateX(3px); }
+@media (prefers-reduced-motion: reduce) { .np-tile-arrow { transition: none; } }

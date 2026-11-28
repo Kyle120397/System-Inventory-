@@ -1,5 +1,13 @@
 # Changelog
 
+## Tile arrows mean "go to" — 28 November 2026
+
+- The module selector cards and the Records and IT Ticketing dashboard tiles showed a
+  diagonal arrow (↗), which usually means "opens in a new tab". They open in the same
+  tab, so the arrow is now a right arrow (→) that nudges on hover. Ctrl+click or
+  middle-click still opens any of them in a new tab.
+- Deploy: `collectstatic --noinput`, restart the service.
+
 ## Records: popup header readable, tables fit the screen — 28 November 2026
 
 - **New / Edit request popup:** the title and close button are white on the blue
