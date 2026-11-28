@@ -3,11 +3,11 @@
 {% block module_js %}<script src="{% static 'inventory/js/filters.js' %}" defer></script>{% endblock %}
 {% block title %}Dashboard — Technical Inventory{% endblock %}
 {% block content %}
-<div class="inv-page">
+<div class="inv-page inv-dash">
     <header class="inv-header">
         <div>
             <h1>Technical Inventory</h1>
-            <p class="inv-sub">{{ month_label }} · Stockroom, releases and F.E. collections</p>
+            <p class="inv-sub">{{ month_label }}</p>
         </div>
         <div class="inv-header-tools">
             <form method="GET" action="{% url 'inventory:trace' %}" role="search" class="m-0">
@@ -37,159 +37,103 @@
         </div>
     </header>
 
-    <div class="inv-actions">
-        {% if perms.inventory.add_equipmentrelease %}<a href="{% url 'inventory:release_create' %}" class="btn btn-primary"><i class="bi bi-box-arrow-up-right" aria-hidden="true"></i> Release equipment</a>{% endif %}
-        {% if perms.inventory.change_equipmentrelease %}<a href="{% url 'inventory:release_list' %}?range=all&amp;status=open" class="btn btn-outline-secondary"><i class="bi bi-box-arrow-in-down-left" aria-hidden="true"></i> Record return</a>{% endif %}
-        {% if perms.inventory.add_collectionrecord %}<a href="{% url 'inventory:collection_create' %}" class="btn btn-outline-secondary"><i class="bi bi-cash-coin" aria-hidden="true"></i> Add collection</a>{% endif %}
-        {% if perms.inventory.add_stockunit %}<a href="{% url 'inventory:stock_add' %}" class="btn btn-outline-secondary"><i class="bi bi-plus-circle" aria-hidden="true"></i> Add stock</a>{% endif %}
-    </div>
-
-    <section aria-labelledby="attention-title">
-        <h2 id="attention-title" class="inv-section-title">Needs attention</h2>
-        <div class="inv-stats">
-            <div class="inv-card inv-stat">
-                <span class="inv-stat-label">Awaiting status {% if attention.awaiting_status %}<span class="inv-flag">to do</span>{% endif %}</span>
-                <span class="inv-stat-value">{{ attention.awaiting_status }}</span>
-                <span class="inv-stat-note">{{ month_label }} releases waiting for the F.E.'s Viber confirmation</span>
-                <a href="{% url 'inventory:release_list' %}?status=blank&amp;{{ period.release_query }}">Set statuses</a>
-            </div>
-            <div class="inv-card inv-stat">
-                <span class="inv-stat-label">Out, not returned {% if attention.open_releases %}<span class="inv-flag">check</span>{% endif %}</span>
-                <span class="inv-stat-value">{{ attention.open_releases }}</span>
-                <span class="inv-stat-note">Pending or rescheduled releases still with the team</span>
-                <a href="{% url 'inventory:release_list' %}?range=all&amp;status=open">See releases</a>
-            </div>
-            <div class="inv-card inv-stat">
-                <span class="inv-stat-label">Not yet remitted {% if attention.unremitted_count %}<span class="inv-flag">{{ attention.unremitted_count }} day{{ attention.unremitted_count|pluralize }}</span>{% endif %}</span>
-                <span class="inv-stat-value is-money">₱{{ attention.unremitted_total|floatformat:"2g" }}</span>
-                <span class="inv-stat-note">Collections received by the team, not remitted (all months)</span>
-                <a href="{% url 'inventory:collection_list' %}">Open collections</a>
-            </div>
-            <div class="inv-card inv-stat">
-                <span class="inv-stat-label">Low stock {% if attention.low_products %}<span class="inv-flag">reorder</span>{% endif %}</span>
-                <span class="inv-stat-value">{{ attention.low_products }}</span>
-                <span class="inv-stat-note">Products with {{ low_stock_at }} or fewer left</span>
-                <a href="{% url 'inventory:product_list' %}">Open stockroom</a>
-            </div>
+    <!-- Needs attention: four numbers, each opens the list behind it. -->
+    <section class="inv-card inv-card--flush" aria-labelledby="attention-title">
+        <h2 id="attention-title" class="visually-hidden">Needs attention</h2>
+        <div class="inv-attn">
+            <a href="{% url 'inventory:release_list' %}?status=blank&amp;{{ period.release_query }}" class="inv-attn-item{% if attention.awaiting_status %} is-flag{% endif %}">
+                <span class="inv-attn-value">{{ attention.awaiting_status }}</span>
+                <span class="inv-attn-label">Awaiting status</span>
+            </a>
+            <a href="{% url 'inventory:release_list' %}?range=all&amp;status=open" class="inv-attn-item{% if attention.open_releases %} is-flag{% endif %}">
+                <span class="inv-attn-value">{{ attention.open_releases }}</span>
+                <span class="inv-attn-label">Out, not returned</span>
+            </a>
+            <a href="{% url 'inventory:collection_list' %}" class="inv-attn-item{% if attention.unremitted_count %} is-flag{% endif %}">
+                <span class="inv-attn-value">₱{{ attention.unremitted_total|floatformat:"0g" }}</span>
+                <span class="inv-attn-label">Not yet remitted · {{ attention.unremitted_count }} day{{ attention.unremitted_count|pluralize }}</span>
+            </a>
+            <a href="{% url 'inventory:product_list' %}?stock=low" class="inv-attn-item{% if attention.low_products %} is-flag{% endif %}">
+                <span class="inv-attn-value">{{ attention.low_products }}</span>
+                <span class="inv-attn-label">Low stock ({{ low_stock_at }} or fewer)</span>
+            </a>
         </div>
     </section>
 
     <div class="inv-grid">
-        <section class="inv-card" aria-labelledby="activity-title">
-            <div class="inv-card-head">
-                <h2 id="activity-title">{{ month_label }} activity</h2>
-                <span class="inv-meta"><a href="{% url 'inventory:release_list' %}?{{ period.release_query }}">{{ tally.total }} release{{ tally.total|pluralize }}</a> · {{ previous_label }}: {{ previous_total }}</span>
-            </div>
-            <div class="inv-bars">
-                {% for row in activity_rows %}
-                <div class="inv-bar-row">
-                    <span>{{ row.label }}</span>
-                    <div class="inv-bar-track" role="img" aria-label="{{ row.label }}: {{ row.count }}"><div class="inv-bar-fill" style="width: {{ row.pct }}%"></div></div>
-                    <strong>{{ row.count }}</strong>
+        <!-- Releases: per day / per month, then the split by activity. -->
+        <section class="inv-card inv-card--flush" aria-labelledby="releases-title">
+            <div class="inv-card-head inv-dash-head">
+                <div>
+                    <h2 id="releases-title">Releases</h2>
+                    <p class="inv-meta mb-0">{{ tally.total }} in {{ month_label }} · {{ previous_label }}: {{ previous_total }}{% if releases_chart.busiest %} · busiest {{ releases_chart.busiest.name }} ({{ releases_chart.busiest.value }}){% endif %}</p>
                 </div>
-                {% endfor %}
             </div>
+            {% include "inventory/_dash_chart.html" with chart=releases_chart unit="releases" label=month_label %}
+            <nav class="inv-breakdown" aria-label="Releases by activity">
+                {% for row in activity_rows %}
+                <a href="{{ row.url }}" class="inv-breakdown-item{% if not row.count %} is-zero{% endif %}"><span>{{ row.label }}</span><strong>{{ row.count }}</strong></a>
+                {% endfor %}
+            </nav>
         </section>
 
-        <section class="inv-card" aria-labelledby="collections-title">
-            <div class="inv-card-head">
-                <h2 id="collections-title">F.E. collections</h2>
-                <span class="inv-meta">{% if period.is_year %}{{ month_label }}{% else %}<a href="{% url 'inventory:collection_list' %}?month={{ month_value }}">{{ month_label }}</a>{% endif %}</span>
+        <!-- F.E. collections: totals, remitted share and the trend. -->
+        <section class="inv-card inv-card--flush" aria-labelledby="collections-title">
+            <div class="inv-card-head inv-dash-head">
+                <div>
+                    <h2 id="collections-title">F.E. collections</h2>
+                    <p class="inv-meta mb-0">₱{{ collection_total|floatformat:"2g" }} in {{ month_label }} · {{ remitted_pct }}% remitted</p>
+                </div>
             </div>
-            <div class="inv-money">
-                <div><span>Cash</span><strong>₱{{ cash_total|floatformat:"2g" }}</strong></div>
-                <div><span>Online</span><strong>₱{{ online_total|floatformat:"2g" }}</strong></div>
-                <div><span>Total</span><strong>₱{{ collection_total|floatformat:"2g" }}</strong></div>
-            </div>
-            <div class="d-flex justify-content-between inv-meta mb-1"><span>Remitted</span><span>{{ remitted_pct }}% of the total</span></div>
-            <div class="inv-progress mb-3" role="img" aria-label="Remitted {{ remitted_pct }} percent"><div class="inv-progress-fill" style="width: {{ remitted_pct }}%"></div></div>
-            <div class="inv-kv">
-                {% for item in collection_days %}<div><span>{{ item.label }}</span><strong>{{ item.count }} day{{ item.count|pluralize }}</strong></div>{% endfor %}
+            {% include "inventory/_dash_chart.html" with chart=collections_chart money=True label=month_label %}
+            <div class="inv-breakdown inv-breakdown--three">
+                <div class="inv-breakdown-item"><span>Cash</span><strong>₱{{ cash_total|floatformat:"0g" }}</strong></div>
+                <div class="inv-breakdown-item"><span>Online</span><strong>₱{{ online_total|floatformat:"0g" }}</strong></div>
+                <div class="inv-breakdown-item"><span>Total</span><strong>₱{{ collection_total|floatformat:"0g" }}</strong></div>
             </div>
         </section>
     </div>
 
-    {% if months %}
-    <section class="inv-card inv-card--flush" aria-labelledby="months-title">
-        <div class="inv-card-head">
-            <h2 id="months-title">Month by month</h2>
-            <span class="inv-meta">Click a month to open it</span>
-        </div>
-        <div class="inv-table-wrap">
-            <table class="inv-table inv-table--months">
-                <thead><tr><th>Month</th><th>Releases</th><th class="num">Installations</th><th>F.E. collections</th><th class="num">Remitted</th></tr></thead>
-                <tbody>
-                {% for m in months %}
-                    <tr{% if m.future %} class="is-future"{% endif %}>
-                        <td><a href="?month={{ m.value }}" class="inv-link-strong">{{ m.start|date:"F" }}</a></td>
-                        <td>{% if m.releases %}<a href="{% url 'inventory:release_list' %}?month={{ m.value }}" class="inv-month-bar" aria-label="{{ m.start|date:'F' }}: {{ m.releases }} releases"><span class="inv-bar-track" aria-hidden="true"><span class="inv-bar-fill" style="width: {{ m.releases_pct }}%"></span></span><strong>{{ m.releases }}</strong></a>{% else %}<span class="inv-muted">—</span>{% endif %}</td>
-                        <td class="num">{% if m.releases %}{{ m.installs }}{% else %}<span class="inv-muted">—</span>{% endif %}</td>
-                        <td>{% if m.amount %}<a href="{% url 'inventory:collection_list' %}?month={{ m.value }}" class="inv-month-bar" aria-label="{{ m.start|date:'F' }}: ₱{{ m.amount|floatformat:'2g' }} collected"><span class="inv-bar-track" aria-hidden="true"><span class="inv-bar-fill inv-bar-fill--money" style="width: {{ m.amount_pct }}%"></span></span><strong>₱{{ m.amount|floatformat:"0g" }}</strong></a>{% else %}<span class="inv-muted">—</span>{% endif %}</td>
-                        <td class="num">{% if m.remitted_pct is not None %}{{ m.remitted_pct }}%{% else %}<span class="inv-muted">—</span>{% endif %}</td>
-                    </tr>
+    <div class="inv-grid">
+        <!-- Low stock: only the products that need reordering. -->
+        <section class="inv-card inv-card--flush" aria-labelledby="stock-title">
+            <div class="inv-card-head inv-dash-head">
+                <h2 id="stock-title">Low stock</h2>
+                <a href="{% url 'inventory:product_list' %}" class="small">Open stockroom</a>
+            </div>
+            {% if low_stock %}
+            <ul class="inv-dlist">
+                {% for product in low_stock %}
+                <li>
+                    <a href="{% url 'inventory:product_detail' product.pk %}" class="inv-dlist-main"><strong>{{ product.name }}</strong><span>{{ product.get_category_display }}</span></a>
+                    <span class="inv-dlist-num">{{ product.quantity }} left</span>
+                    {% if product.quantity == 0 %}<span class="inv-pill inv-pill--out">OUT</span>{% else %}<span class="inv-pill inv-pill--low">LOW</span>{% endif %}
+                </li>
                 {% endfor %}
-                </tbody>
-            </table>
-        </div>
-    </section>
-    {% endif %}
+            </ul>
+            {% if low_stock_more %}<p class="inv-dlist-more"><a href="{% url 'inventory:product_list' %}?stock=low">{{ low_stock_more }} more low on stock</a></p>{% endif %}
+            {% else %}
+            <p class="inv-empty mb-0">Every product has more than {{ low_stock_at }} on hand.</p>
+            {% endif %}
+        </section>
 
-    <section class="inv-card inv-card--flush" aria-labelledby="stock-title">
-        <div class="inv-card-head">
-            <h2 id="stock-title">Stock by product</h2>
-            <a href="{% url 'inventory:product_list' %}" class="small">All {{ product_count }} product{{ product_count|pluralize }}</a>
-        </div>
-        <div class="inv-table-wrap">
-            <table class="inv-table">
-                <thead><tr><th>Product</th><th>Category</th><th class="num">On hand</th><th class="num">Out with team</th><th>Stock</th></tr></thead>
-                <tbody>
-                {% for product in stock %}
-                    <tr>
-                        <td><a href="{% url 'inventory:product_detail' product.pk %}" class="inv-link-strong">{{ product.name }}</a></td>
-                        <td>{{ product.get_category_display }}</td>
-                        <td class="num"><strong>{{ product.quantity }}</strong>{% if not product.tracks_units %}<span class="inv-subline"><span class="inv-pill inv-pill--count">count pending</span></span>{% endif %}</td>
-                        <td class="num">{% if product.total_units %}{{ product.out_units }}{% else %}—{% endif %}</td>
-                        <td>
-                            {% if product.quantity == 0 %}<span class="inv-pill inv-pill--out">OUT</span>
-                            {% elif product.stock_status == "low" %}<span class="inv-pill inv-pill--low">LOW</span>
-                            {% else %}<span class="inv-pill inv-pill--ok">OK</span>{% endif %}
-                        </td>
-                    </tr>
-                {% empty %}
-                    <tr><td colspan="5" class="inv-empty">No products yet.</td></tr>
-                {% endfor %}
-                </tbody>
-            </table>
-        </div>
-    </section>
-
-    <section class="inv-card inv-card--flush" aria-labelledby="recent-title">
-        <div class="inv-card-head">
-            <h2 id="recent-title">Recent releases</h2>
-            <a href="{% url 'inventory:release_list' %}" class="small">View all releases</a>
-        </div>
-        <div class="inv-table-wrap">
-            <table class="inv-table">
-                <thead><tr><th>Date</th><th>Activity</th><th>Unit</th><th>Location</th><th>Technical in charge</th><th>Status</th><th class="end"><span class="visually-hidden">Actions</span></th></tr></thead>
-                <tbody>
+        <!-- Recent releases: what went out last. -->
+        <section class="inv-card inv-card--flush" aria-labelledby="recent-title">
+            <div class="inv-card-head inv-dash-head">
+                <h2 id="recent-title">Recent releases</h2>
+                <a href="{% url 'inventory:release_list' %}" class="small">All releases</a>
+            </div>
+            <ul class="inv-dlist">
                 {% for row in recent_releases %}
-                    <tr>
-                        <td class="text-nowrap">{{ row.release_date|date:"M j" }}</td>
-                        <td>{{ row.get_activity_display }}</td>
-                        <td><span class="strong">{{ row.equipment|default:"—" }}</span>{% if row.serial_number or row.mac_address %}<span class="inv-subline inv-mono">{{ row.serial_number|default:row.mac_address }}</span>{% endif %}</td>
-                        <td class="wrap">{{ row.remarks|default:"—" }}</td>
-                        <td>{{ row.technical_in_charge }}</td>
-                        <td>{% if row.status %}<span class="inv-pill inv-pill--{{ row.status }}">{{ row.get_status_display }}</span>{% else %}<span class="inv-pill inv-pill--awaiting">AWAITING</span>{% endif %}</td>
-                        <td class="end">{% if not row.status and perms.inventory.change_equipmentrelease %}<a href="{% url 'inventory:release_update' row.pk %}" class="btn btn-sm btn-outline-primary">Set status</a>{% endif %}</td>
-                    </tr>
+                <li>
+                    <span class="inv-dlist-main"><strong>{{ row.equipment|default:"—" }}</strong><span>{{ row.get_activity_display|capfirst }} · {{ row.remarks|default:"—"|truncatechars:34 }} · {{ row.release_date|date:"M j" }}</span></span>
+                    {% if row.status %}<span class="inv-pill inv-pill--{{ row.status }}">{{ row.get_status_display }}</span>{% else %}<span class="inv-pill inv-pill--awaiting">AWAITING</span>{% endif %}
+                </li>
                 {% empty %}
-                    <tr><td colspan="7" class="inv-empty">No equipment releases yet.</td></tr>
+                <li class="inv-empty">No equipment releases yet.</li>
                 {% endfor %}
-                </tbody>
-            </table>
-        </div>
-    </section>
-
-    <p class="inv-help mb-0"><i class="bi bi-info-circle" aria-hidden="true"></i> Record every unit that leaves the stockroom. If an activity is rescheduled, make sure the team returns the dispatched equipment.</p>
+            </ul>
+        </section>
+    </div>
 </div>
 {% endblock %}

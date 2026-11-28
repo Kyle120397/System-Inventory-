@@ -1316,25 +1316,32 @@ class DashboardYearTests(TestCase):
         CollectionRecord.objects.create(collection_date=date(2026, 3, 3), cash_amount=Decimal("1000"),
                                         prepared_by="Ren", status="not_yet_remitted")
 
-    def test_year_view_totals_and_month_rows(self):
+    def test_year_view_totals_and_month_bars(self):
         page = self.client.get(reverse("inventory:dashboard"), {"period": "year", "year": "2026"})
         self.assertTrue(page.context["period"]["is_year"])
         self.assertEqual((page.context["tally"]["total"], page.context["previous_total"]), (2, 1))
         self.assertEqual(page.context["collection_total"], Decimal("2000"))
-        months = page.context["months"]
-        self.assertEqual(len(months), 12)
-        self.assertEqual((months[0]["releases"], months[0]["installs"]), (1, 1))
-        self.assertEqual((months[2]["releases"], months[2]["amount"], months[2]["remitted_pct"]), (1, Decimal("2000"), 50))
-        self.assertIsNone(months[1]["remitted_pct"])
-        self.assertContains(page, "2026 activity")
+        releases, collections = page.context["releases_chart"], page.context["collections_chart"]
+        self.assertEqual((releases["columns"], collections["columns"]), (12, 12))
+        self.assertEqual([bar["value"] for bar in releases["bars"][:3]], [1, 0, 1])
+        self.assertEqual(collections["bars"][2]["value"], Decimal("2000"))
+        self.assertEqual(releases["bars"][0]["url"],
+                         reverse("inventory:release_list") + "?start_date=2026-01-01&end_date=2026-01-31")
+        self.assertEqual(collections["bars"][2]["url"], reverse("inventory:collection_list") + "?month=2026-03")
         self.assertContains(page, "?status=blank&amp;start_date=2026-01-01&amp;end_date=2026-12-31")
-        self.assertContains(page, 'href="?month=2026-03"')
+        self.assertContains(page, "2 in 2026")
         self.assertIn(2025, page.context["years"])
+
+    def test_month_view_bars_per_day(self):
+        page = self.client.get(reverse("inventory:dashboard"), {"month": "2026-03"})
+        chart = page.context["releases_chart"]
+        self.assertEqual((chart["columns"], chart["peak"], chart["busiest"]["name"]), (31, 1, "Mon, Mar 9"))
+        self.assertEqual(page.context["collections_chart"]["bars"][1]["value"], Decimal("1000"))
 
     def test_month_view_is_the_default_and_bad_years_fall_back(self):
         page = self.client.get(reverse("inventory:dashboard"), {"month": "2026-03"})
         self.assertFalse(page.context["period"]["is_year"])
-        self.assertIsNone(page.context["months"])
+        self.assertEqual(page.context["releases_chart"]["columns"], 31)
         fallback = self.client.get(reverse("inventory:dashboard"), {"period": "year", "year": "abc", "month": "2026-03"})
         self.assertEqual(fallback.context["period"]["year"], 2026)
 
@@ -1375,9 +1382,12 @@ class DashboardAndTraceTests(TestCase):
         self.assertEqual(response.context["tally"]["total"], 3)
         self.assertEqual(response.context["collection_total"], Decimal("1000.00"))
         self.assertEqual(response.context["remitted_pct"], 60)
-        modem = next(p for p in response.context["stock"] if p.pk == self.modem.pk)
-        self.assertEqual((modem.quantity, modem.out_units), (1, 1))
-        self.assertContains(response, "count pending")
+        # Low stock lists only products at or below the threshold; the modem has 1 left.
+        self.assertIn(self.modem, list(response.context["low_stock"]))
+        self.assertContains(response, "1 left")
+        # Information only: no action buttons on the dashboard.
+        self.assertNotContains(response, reverse("inventory:release_create"))
+        self.assertNotContains(response, "Set status")
 
     def test_open_filter_lists_pending_and_rescheduled_releases(self):
         response = self.client.get(reverse("inventory:release_list"), {"range": "all", "status": "open"})
@@ -1544,6 +1554,6 @@ class PlaceholderTextTests(TestCase):
         self.client.force_login(_inventory_user("guide"))
         dashboard = self.client.get(reverse("inventory:dashboard")).content.decode()
         form = self.client.get(reverse("inventory:release_create")).content.decode()
-        self.assertIn("returns the dispatched equipment", dashboard)
+        self.assertIn("Needs attention", dashboard)
         self.assertNotIn("Workflow:</strong> Notes.", form)
         self.assertIn("Leave Status empty until", form)

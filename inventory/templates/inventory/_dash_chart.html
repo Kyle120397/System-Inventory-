@@ -1,0 +1,18 @@
+{% comment %}One-series bar chart for the dashboard. Each bar opens its list.{% endcomment %}
+{% if chart.peak %}
+<div class="inv-dchart" style="--cols: {{ chart.columns }}">
+    <span class="inv-dchart-peak" aria-hidden="true">{% if money %}₱{{ chart.peak|floatformat:"0g" }}{% else %}{{ chart.peak }}{% endif %}</span>
+    <div class="inv-dchart-bars">
+        {% for bar in chart.bars %}
+        {% if bar.future %}<span class="inv-dchart-col" aria-hidden="true"></span>
+        {% else %}<a href="{{ bar.url }}" class="inv-dchart-col" style="--h: {{ bar.pct }}%" aria-label="{{ bar.name }}: {% if money %}₱{{ bar.value|floatformat:'2g' }}{% else %}{{ bar.value }} {{ unit }}{% endif %}">
+            <span class="inv-dchart-tip" aria-hidden="true">{{ bar.name }} · {% if money %}₱{{ bar.value|floatformat:"0g" }}{% else %}{{ bar.value }}{% endif %}</span>
+            <span class="inv-dchart-bar{% if not bar.value %} is-zero{% endif %}"></span>
+        </a>{% endif %}
+        {% endfor %}
+    </div>
+    <div class="inv-dchart-ticks" aria-hidden="true">{% for bar in chart.bars %}<span>{{ bar.tick }}</span>{% endfor %}</div>
+</div>
+{% else %}
+<p class="inv-empty mb-0">Nothing recorded in {{ label }}.</p>
+{% endif %}

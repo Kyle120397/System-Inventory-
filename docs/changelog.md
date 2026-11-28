@@ -1,5 +1,18 @@
 # Changelog
 
+## Technical Inventory dashboard, information only — 28 November 2026
+
+- **Needs attention** is one row of four numbers (awaiting status, out not returned,
+  not yet remitted, low stock); each opens its list. Amber when there is something to do.
+- **Releases** and **F.E. collections** charts: per day in Month view, per month in Year
+  view. Hover a bar for its value, click it to open that day's or month's list. Under
+  the charts: releases by activity (each opens the filtered list) and cash / online / total.
+- **Low stock** lists only products at 5 or fewer (replaces the full stock table).
+- **Recent releases** is a short list (last 6) with status, without buttons.
+- Removed: the action buttons, card notes and tags, collection status day counts,
+  the month-by-month table (the Year charts replace it) and the help line.
+- Deploy: `collectstatic --noinput`, restart the service. No migration.
+
 ## Records dashboard: Activations chart — 28 November 2026
 
 - "Waiting in the queue" is now **Request queue**.

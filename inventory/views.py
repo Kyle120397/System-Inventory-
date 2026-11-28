@@ -238,46 +238,33 @@ def _dashboard_years():
     return list(range(last, first - 1, -1))
 
 
-def _months_of_year(year, releases, collections):
-    """One row per month of the year: releases, installations, collections and remitted share."""
-    A = EquipmentRelease.Activity
-    money = DecimalField(max_digits=14, decimal_places=2)
-    zero = Value(Decimal("0"), output_field=money)
-    release_rows = {
-        row["month"].month: row
-        for row in releases.annotate(month=TruncMonth("release_date")).values("month").annotate(
-            total=Count("id"), installs=Count("id", filter=Q(activity=A.INSTALLATION)),
-        )
-    }
-    collection_rows = {
-        row["month"].month: row
-        for row in collections.annotate(month=TruncMonth("collection_date")).values("month").annotate(
-            amount=Coalesce(Sum(F("cash_amount") + F("online_payment"), output_field=money), zero),
-            remitted=Coalesce(Sum(F("cash_amount") + F("online_payment"), output_field=money,
-                                  filter=Q(status=CollectionRecord.Status.REMITTED)), zero),
-        )
-    }
-    today = timezone.localdate()
-    rows = []
-    for month in range(1, 13):
-        released = release_rows.get(month, {})
-        collected = collection_rows.get(month, {})
-        amount = collected.get("amount") or Decimal("0")
-        rows.append({
-            "start": date(year, month, 1),
-            "value": f"{year}-{month:02d}",
-            "future": date(year, month, 1) > today,
-            "releases": released.get("total", 0),
-            "installs": released.get("installs", 0),
-            "amount": amount,
-            "remitted_pct": round((collected.get("remitted") or 0) * 100 / amount) if amount else None,
-        })
-    top_releases = max([r["releases"] for r in rows] + [1])
-    top_amount = max([r["amount"] for r in rows] + [Decimal("1")])
-    for row in rows:
-        row["releases_pct"] = round(row["releases"] * 100 / top_releases)
-        row["amount_pct"] = round(row["amount"] * 100 / top_amount)
-    return rows
+def _period_bars(period, counts, url_for, today):
+    """Bars for a dashboard chart: one per day (month view) or per month (year view).
+
+    ``counts`` maps a date (day view) or month number (year view) to a number.
+    """
+    from calendar import monthrange
+
+    start, end = period["start"], period["end"]
+    bars = []
+    if period["is_year"]:
+        for month in range(1, 13):
+            first = date(start.year, month, 1)
+            last = first.replace(day=monthrange(start.year, month)[1])
+            bars.append({"value": counts.get(month, 0), "tick": f"{first:%b}", "name": f"{first:%B %Y}",
+                         "future": first > today, "url": url_for(first, last, f"{first:%Y-%m}")})
+    else:
+        for day in range(1, end.day + 1):
+            when = start.replace(day=day)
+            bars.append({"value": counts.get(when, 0),
+                         "tick": str(day) if day in (1, 5, 10, 15, 20, 25) or day == end.day else "",
+                         "name": f"{when:%a}, {when:%b} {day}", "future": when > today,
+                         "url": url_for(when, when, f"{when:%Y-%m}")})
+    peak = max([bar["value"] for bar in bars] + [0])
+    for bar in bars:
+        bar["pct"] = round(bar["value"] * 100 / peak) if peak else 0
+    busiest = max(bars, key=lambda bar: bar["value"]) if peak else None
+    return {"bars": bars, "columns": len(bars), "peak": peak, "busiest": busiest}
 
 
 @login_required
@@ -311,26 +298,49 @@ def dashboard(request):
     collection_total = cash_total + online_total
     remitted = month_collections.filter(status=CollectionRecord.Status.REMITTED)
     remitted_total = _money_total(remitted, "cash_amount") + _money_total(remitted, "online_payment")
-    status_days = dict(month_collections.values_list("status").annotate(days=Count("id")))
-    collection_days = [
-        {"label": label.title(), "count": status_days.get(value, 0), "status": value}
-        for value, label in CollectionRecord.Status.choices
-    ]
 
-    # Stock by product
-    stock = (
-        Product.objects.annotate(
-            out_units=Count("units", filter=Q(units__status=StockUnit.Status.RELEASED)),
-            total_units=Count("units"),
-        ).order_by("quantity", "name")[:8]
-    )
+    today = timezone.localdate()
+    release_list_url = reverse("inventory:release_list")
+    collection_list_url = reverse("inventory:collection_list")
+    if period["is_year"]:
+        release_counts = {
+            row["month"].month: row["n"]
+            for row in month_releases.annotate(month=TruncMonth("release_date")).values("month").annotate(n=Count("id"))
+        }
+        collection_counts = {
+            row["month"].month: row["amount"]
+            for row in month_collections.annotate(month=TruncMonth("collection_date")).values("month").annotate(
+                amount=Sum(F("cash_amount") + F("online_payment")))
+        }
+    else:
+        release_counts = dict(month_releases.values_list("release_date").annotate(n=Count("id")))
+        collection_counts = dict(month_collections.values_list("collection_date").annotate(
+            amount=Sum(F("cash_amount") + F("online_payment"))))
+    releases_chart = _period_bars(
+        period, release_counts,
+        lambda first, last, month: f"{release_list_url}?start_date={first:%Y-%m-%d}&end_date={last:%Y-%m-%d}", today)
+    collections_chart = _period_bars(
+        period, {key: value or Decimal("0") for key, value in collection_counts.items()},
+        lambda first, last, month: f"{collection_list_url}?month={month}", today)
+    A = EquipmentRelease.Activity
+    activity_links = {
+        "installation": A.INSTALLATION, "changed_modem": A.TROUBLESHOOT_CHANGE_MODEM,
+        "activation": A.ACTIVATION, "pull_out": A.PULL_OUT,
+    }
+    for row, (key, _label) in zip(activity_rows, labels):
+        row["url"] = (f"{release_list_url}?{period['release_query']}&activity={activity_links[key]}"
+                      if key in activity_links else f"{release_list_url}?{period['release_query']}")
+    low_stock = Product.objects.filter(quantity__lte=LOW_STOCK_AT).order_by("quantity", "name")
 
     context = {
+        "releases_chart": releases_chart,
+        "collections_chart": collections_chart,
+        "low_stock": low_stock[:6],
+        "low_stock_more": max(low_stock.count() - 6, 0),
         "period": period,
         "years": _dashboard_years(),
         "month_value": period["month_value"],
         "month_label": period["label"],
-        "months": _months_of_year(period["year"], month_releases, month_collections) if period["is_year"] else None,
         "tally": tally,
         "previous_total": EquipmentRelease.objects.filter(release_date__range=(previous_start, previous_end)).count(),
         "previous_label": period["previous_label"],
@@ -340,11 +350,8 @@ def dashboard(request):
         "online_total": online_total,
         "collection_total": collection_total,
         "remitted_pct": round(remitted_total * 100 / collection_total) if collection_total else 0,
-        "collection_days": collection_days,
-        "stock": stock,
-        "product_count": Product.objects.count(),
         "low_stock_at": LOW_STOCK_AT,
-        "recent_releases": EquipmentRelease.objects.select_related("unit", "pulled_unit")[:8],
+        "recent_releases": EquipmentRelease.objects.select_related("unit", "pulled_unit")[:6],
     }
     return render(request, "inventory/dashboard.html", context)
 
