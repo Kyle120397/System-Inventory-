@@ -10,15 +10,19 @@
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body">
-                <label class="form-label" for="fillShift">Work Shift</label>
+                <label class="form-label" for="fillShift">Shift</label>
                 <select class="form-select" id="fillShift" required>
                     <option value="">Choose a shift</option>
-                    {% for shift in shift_types %}
-                    {% if shift.category == 'work' or shift.category == 'remote' %}
-                    <option value="{{ shift.pk }}">{{ shift.label }}</option>
+                    <optgroup label="Working shifts">
+                        {% for shift in fill_work_shifts %}<option value="{{ shift.pk }}" data-category="{{ shift.category }}">{{ shift.label }}</option>{% endfor %}
+                    </optgroup>
+                    {% if fill_leave_shifts %}
+                    <optgroup label="Leave">
+                        {% for shift in fill_leave_shifts %}<option value="{{ shift.pk }}" data-category="leave">{{ shift.label }}</option>{% endfor %}
+                    </optgroup>
                     {% endif %}
-                    {% endfor %}
                 </select>
+                <p class="schedule-field-help" data-leave-help hidden>Leave goes on working days only; rest days in the range stay as they are.</p>
                 <div class="row g-3 mt-1">
                     <div class="col-sm-6">
                         <label class="form-label" for="fillStart">From</label>
@@ -29,7 +33,7 @@
                         <input type="date" class="form-control" id="fillEnd" min="{{ days.0|date:'Y-m-d' }}" max="{{ days|last|date:'Y-m-d' }}" required>
                     </div>
                 </div>
-                <fieldset class="schedule-rest-days mt-4">
+                <fieldset class="schedule-rest-days mt-4" data-rest-days-section>
                     <legend class="form-label">Weekly Rest Days <span class="schedule-optional">optional</span></legend>
                     <div class="schedule-weekdays">
                         <div><input class="btn-check" type="checkbox" value="1" id="restMon" data-rest-weekday><label for="restMon" title="Monday">Mon</label></div>
@@ -147,5 +151,38 @@
             </div>
             <div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Close</button></div>
         </div>
+    </div>
+</div>
+
+<!-- Custom shift: start and end time for one day. -->
+<div class="modal fade schedule-modal" id="scheduleCustomModal" tabindex="-1" aria-labelledby="scheduleCustomTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <form class="modal-content" id="scheduleCustomForm" novalidate>
+            <div class="modal-header">
+                <div>
+                    <h2 class="modal-title fs-5" id="scheduleCustomTitle">Custom shift</h2>
+                    <p class="schedule-dialog-subtitle" data-custom-for></p>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="row g-3">
+                    <div class="col-6">
+                        <label class="form-label" for="customStart">Start</label>
+                        <input type="time" class="form-control" id="customStart" step="900" required>
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label" for="customEnd">End</label>
+                        <input type="time" class="form-control" id="customEnd" step="900" required>
+                    </div>
+                </div>
+                <p class="schedule-field-help mt-2 mb-0" data-custom-help>An end time earlier than the start means the shift ends the next day.</p>
+                <p class="schedule-overwrite-warning mt-2 mb-0" data-custom-error role="alert" hidden></p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="submit" class="btn btn-primary">Use these times</button>
+            </div>
+        </form>
     </div>
 </div>

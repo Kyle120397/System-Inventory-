@@ -36,7 +36,17 @@ class StaffMember(models.Model):
         return f"{self.name} - {self.team.name}"
 
 
+def format_clock(value):
+    """7:00 -> "7am", 18:30 -> "6:30pm" (the style the shift labels use)."""
+    hour = value.hour % 12 or 12
+    suffix = "am" if value.hour < 12 else "pm"
+    return f"{hour}{suffix}" if value.minute == 0 else f"{hour}:{value.minute:02d}{suffix}"
+
+
 class ShiftType(models.Model):
+    # A day can use "Custom" with its own start and end time (ShiftAssignment.custom_*).
+    CUSTOM_CODE = "CUSTOM"
+
     class Category(models.TextChoices):
         WORK = "work", "Working shift"
         REST = "rest", "Rest day"
@@ -64,6 +74,10 @@ class ShiftType(models.Model):
     def __str__(self):
         return self.label
 
+    @property
+    def is_custom(self):
+        return self.code == self.CUSTOM_CODE
+
 
 class ShiftAssignment(models.Model):
     staff_member = models.ForeignKey(
@@ -77,6 +91,9 @@ class ShiftAssignment(models.Model):
         related_name="assignments",
     )
     date = models.DateField()
+    # Only for the "Custom" shift: the times typed for this day.
+    custom_start = models.TimeField(null=True, blank=True)
+    custom_end = models.TimeField(null=True, blank=True)
     notes = models.CharField(max_length=250, blank=True)
     updated_by = models.ForeignKey(
         settings.AUTH_USER_MODEL,
@@ -97,4 +114,22 @@ class ShiftAssignment(models.Model):
         ]
 
     def __str__(self):
-        return f"{self.staff_member.name} - {self.date} - {self.shift_type.label}"
+        return f"{self.staff_member.name} - {self.date} - {self.label}"
+
+    @property
+    def is_custom(self):
+        return self.shift_type.is_custom and self.custom_start is not None and self.custom_end is not None
+
+    @property
+    def label(self):
+        """What the schedule shows for the day, e.g. "7am-4pm" or a custom "6:30am-3:30pm"."""
+        if self.is_custom:
+            return f"{format_clock(self.custom_start)}-{format_clock(self.custom_end)}"
+        return self.shift_type.label
+
+    @property
+    def custom_value(self):
+        """Form value for a custom day: "custom:06:30-15:30"."""
+        if not self.is_custom:
+            return ""
+        return f"custom:{self.custom_start:%H:%M}-{self.custom_end:%H:%M}"

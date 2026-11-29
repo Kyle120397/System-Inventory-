@@ -5,6 +5,7 @@ Counts describe the planned schedule only; nothing here tracks attendance.
 """
 
 from datetime import time, timedelta
+from types import SimpleNamespace
 
 from django.utils import timezone
 
@@ -51,6 +52,17 @@ def initials(name):
 
 def week_start_for(value):
     return value - timedelta(days=value.weekday())
+
+
+def effective_shift(assignment):
+    """The shift to show for a day. A "Custom" day acts as a work shift with the day's own hours."""
+    shift = assignment.shift_type
+    if not assignment.is_custom:
+        return shift
+    return SimpleNamespace(
+        id=shift.id, code=shift.code, category=shift.category, label=assignment.label,
+        start_time=assignment.custom_start, end_time=assignment.custom_end, is_custom=True,
+    )
 
 
 def is_timed(shift):
@@ -151,8 +163,8 @@ def _timeline_for(day, members, assignments, now):
     for member in members:
         bars = []
         carried = assignments.get((member.id, previous))
-        if carried and is_overnight(carried.shift_type):
-            end = _hours(carried.shift_type.end_time)
+        if carried and is_overnight(effective_shift(carried)):
+            end = _hours(effective_shift(carried).end_time)
             bars.append({
                 "start": 0,
                 "end": end,
@@ -162,7 +174,7 @@ def _timeline_for(day, members, assignments, now):
 
         current = assignments.get((member.id, day))
         if current:
-            shift = current.shift_type
+            shift = effective_shift(current)
             if is_timed(shift):
                 start, end = _hours(shift.start_time), _hours(shift.end_time)
                 if is_overnight(shift):
@@ -234,7 +246,7 @@ def build_week(selected_day, now=None):
         cells = []
         for day in days:
             assignment = assignments.get((member.id, day))
-            cell = _cell(assignment.shift_type, assignment.notes) if assignment else None
+            cell = _cell(effective_shift(assignment), assignment.notes) if assignment else None
             cells.append({"date": day, "cell": cell})
         current["rows"].append({
             "member": member,

@@ -47,6 +47,8 @@
 
         function applySelectColor(select) {
             const option = select.options[select.selectedIndex];
+            // Narrow cells cut labels off; the tooltip shows the full one.
+            select.title = option && option.value ? option.textContent.trim() : "";
             select.style.backgroundColor = option
                 ? option.dataset.bg || "transparent"
                 : "transparent";
@@ -100,9 +102,115 @@
                 });
         }
 
+        // Custom shift: "Custom…" asks for the day's start and end time.
+        const customModal = document.getElementById("scheduleCustomModal");
+        const customForm = document.getElementById("scheduleCustomForm");
+        let customSelect = null;
+        let customApplied = false;
+
+        function clockLabel(value) {
+            const parts = value.split(":").map(Number);
+            const hour = parts[0] % 12 || 12;
+            const suffix = parts[0] < 12 ? "am" : "pm";
+            return parts[1] ? hour + ":" + String(parts[1]).padStart(2, "0") + suffix : hour + suffix;
+        }
+
+        // Same rules as shift_style() in week.py: night, standard (8am-5pm), early, late, mid.
+        function customStyle(start, end) {
+            if (end <= start) return "night";
+            if (start === "08:00" && end === "17:00") return "standard";
+            if (start < "08:00") return "early";
+            if (start >= "12:00") return "late";
+            return "mid";
+        }
+
+        function openCustom(select) {
+            if (!customModal || !customForm || !window.bootstrap) {
+                select.value = select.dataset.prev || "";
+                applySelectColor(select);
+                return;
+            }
+            customSelect = select;
+            customApplied = false;
+            customForm.reset();
+            const previous = select.dataset.prev || "";
+            const match = /^custom:(\d{2}:\d{2})-(\d{2}:\d{2})$/.exec(previous);
+            if (match) {
+                customForm.querySelector("#customStart").value = match[1];
+                customForm.querySelector("#customEnd").value = match[2];
+            }
+            customForm.querySelector("[data-custom-error]").hidden = true;
+            customForm.querySelector("[data-custom-for]").textContent =
+                memberName(select.closest("tr")) + " · " +
+                new Date(select.dataset.date + "T12:00:00Z").toLocaleDateString(undefined, {
+                    weekday: "short", month: "short", day: "numeric", timeZone: "UTC",
+                });
+            window.bootstrap.Modal.getOrCreateInstance(customModal).show();
+        }
+
+        if (customModal && customForm) {
+            customModal.addEventListener("shown.bs.modal", function () {
+                customForm.querySelector("#customStart").focus();
+            });
+            customModal.addEventListener("hidden.bs.modal", function () {
+                if (customSelect && !customApplied) {
+                    customSelect.value = customSelect.dataset.prev || "";
+                    applySelectColor(customSelect);
+                    refreshEditorState();
+                }
+                if (customSelect) customSelect.focus();
+                customSelect = null;
+            });
+            customForm.addEventListener("input", function () {
+                customForm.querySelector("[data-custom-error]").hidden = true;
+            });
+            customForm.addEventListener("submit", function (event) {
+                event.preventDefault();
+                const start = customForm.querySelector("#customStart").value;
+                const end = customForm.querySelector("#customEnd").value;
+                const error = customForm.querySelector("[data-custom-error]");
+                if (!start || !end || start === end) {
+                    error.textContent = !start || !end
+                        ? "Enter both a start and an end time."
+                        : "Start and end cannot be the same time.";
+                    error.hidden = false;
+                    return;
+                }
+                const select = customSelect;
+                const pick = select.querySelector("[data-custom-pick]");
+                let option = select.querySelector("[data-custom-times]");
+                if (!option) {
+                    option = document.createElement("option");
+                    option.dataset.customTimes = "";
+                    option.dataset.category = "work";
+                    select.insertBefore(option, pick);
+                }
+                option.value = "custom:" + start + "-" + end;
+                option.textContent = clockLabel(start) + "-" + clockLabel(end);
+                const style = customStyle(start, end);
+                option.dataset.bg = "var(--sel-" + style + "-bg)";
+                option.dataset.color = "var(--sel-" + style + "-text)";
+                select.value = option.value;
+                select.dataset.prev = option.value;
+                customApplied = true;
+                applySelectColor(select);
+                refreshEditorState();
+                window.bootstrap.Modal.getInstance(customModal).hide();
+            });
+        }
+
         selects.forEach(function (select) {
             applySelectColor(select);
+            select.dataset.prev = select.value;
+            select.addEventListener("focus", function () {
+                select.dataset.prev = select.value;
+            });
             select.addEventListener("change", function () {
+                if (select.value === "custom") {
+                    openCustom(select);
+                    return;
+                }
+                select.dataset.prev = select.value;
                 applySelectColor(select);
                 refreshEditorState();
             });
@@ -202,6 +310,7 @@
             function fillPlan() {
                 const emptyPlan = {
                     changes: [],
+                    restKept: 0,
                     skipped: 0,
                     existing: 0,
                     work: 0,
@@ -210,8 +319,9 @@
                 };
                 if (!fillRow || !shiftField.value)
                     return Object.assign(emptyPlan, {
-                        error: "Choose a regular shift.",
+                        error: "Choose a shift.",
                     });
+                const leave = isLeave();
                 const start = startField.value;
                 const end = endField.value;
                 if (
@@ -230,7 +340,7 @@
                 const weekdays = new Set(
                     restChecks
                         .filter(function (check) {
-                            return check.checked;
+                            return check.checked && !leave;
                         })
                         .map(function (check) {
                             return Number(check.value);
@@ -253,6 +363,12 @@
                             emptyPlan.skipped += 1;
                             return;
                         }
+                        // Leave never replaces a rest day.
+                        const current = select.options[select.selectedIndex];
+                        if (leave && current && current.dataset.category === "rest") {
+                            emptyPlan.restKept += 1;
+                            return;
+                        }
                         const weekday = new Date(
                             date + "T12:00:00Z",
                         ).getUTCDay();
@@ -271,8 +387,16 @@
                 return emptyPlan;
             }
 
+            function isLeave() {
+                const option = shiftField.options[shiftField.selectedIndex];
+                return Boolean(option && option.dataset.category === "leave");
+            }
+
             function refreshFillPreview() {
-                const hasRestDays = restChecks.some(function (check) {
+                const leave = isLeave();
+                fillForm.querySelector("[data-rest-days-section]").hidden = leave;
+                fillForm.querySelector("[data-leave-help]").hidden = !leave;
+                const hasRestDays = !leave && restChecks.some(function (check) {
                     return check.checked;
                 });
                 fillForm.querySelector("[data-rest-shift-field]").hidden =
@@ -302,14 +426,11 @@
                         ".";
                     const unchanged = plan.total - plan.changes.length;
                     detail.textContent =
-                        plan.work +
-                        " regular shift" +
-                        (plan.work === 1 ? "" : "s") +
-                        " · " +
-                        plan.rest +
-                        " rest day" +
-                        (plan.rest === 1 ? "" : "s") +
-                        ". " +
+                        (leave
+                            ? plan.work + " leave day" + (plan.work === 1 ? "" : "s") +
+                              " · " + plan.restKept + " rest day" + (plan.restKept === 1 ? "" : "s") + " kept. "
+                            : plan.work + " regular shift" + (plan.work === 1 ? "" : "s") +
+                              " · " + plan.rest + " rest day" + (plan.rest === 1 ? "" : "s") + ". ") +
                         unchanged +
                         " date" +
                         (unchanged === 1 ? "" : "s") +
@@ -345,7 +466,8 @@
                 fillRow
                     .querySelectorAll(".schedule-shift-select")
                     .forEach(function (select) {
-                        if (select.value && allowed.has(select.value))
+                        const chosen = select.options[select.selectedIndex];
+                        if (select.value && allowed.has(select.value) && chosen.dataset.category !== "leave")
                             frequencies.set(
                                 select.value,
                                 (frequencies.get(select.value) || 0) + 1,
@@ -382,6 +504,7 @@
                 }
                 plan.changes.forEach(function (change) {
                     change.field.value = change.after;
+                    change.field.dataset.prev = change.after;
                     applySelectColor(change.field);
                 });
                 undoStack.push({ row: fillRow, changes: plan.changes });

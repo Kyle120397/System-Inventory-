@@ -1,5 +1,16 @@
 # Changelog
 
+## Technical Schedule: custom shift times, leave in Fill — 29 November 2026
+
+- **Custom shift:** "Custom…" in a day's dropdown asks for the start and end time. The
+  day shows those times in the month grid, the Week view (placed and coloured by its
+  hours: early, mid, late, night), the day's coverage and the CSV export. Times are
+  saved on that day only, so the shift list stays short. Migration `0004`.
+- **Fill** offers leave (SL, VL/SL, UL) under working shifts. Leave only goes on working
+  days; rest days in the range stay REST.
+- Dropdowns show the full label as a tooltip.
+- Deploy: `migrate`, `collectstatic --noinput`, restart the service.
+
 ## IT Ticketing dashboard, information only — 28 November 2026
 
 - **Open on the desk:** one row of numbers (open, assigned to you, urgent, unassigned;

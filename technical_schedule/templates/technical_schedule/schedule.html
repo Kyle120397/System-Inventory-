@@ -168,7 +168,13 @@
                             {% if cell.assignment and not cell.assignment.shift_type.is_active %}
                             <option value="{{ cell.assignment.shift_type_id }}" data-bg="var(--sel-{{ cell.assignment.shift_type.np_style }}-bg)" data-color="var(--sel-{{ cell.assignment.shift_type.np_style }}-text)" data-category="{{ cell.assignment.shift_type.category }}" selected>{{ cell.assignment.shift_type.label }} (inactive)</option>
                             {% endif %}
+                            {% if cell.assignment.is_custom %}
+                            <option value="{{ cell.assignment.custom_value }}" data-bg="var(--sel-{{ cell.assignment.np_style }}-bg)" data-color="var(--sel-{{ cell.assignment.np_style }}-text)" data-category="work" data-custom-times selected>{{ cell.assignment.label }}</option>
+                            {% endif %}
                             {% for shift in shift_types %}
+                            {% if shift.is_custom %}
+                            <option value="custom" data-custom-pick data-bg="transparent" data-color="inherit">Custom…</option>
+                            {% else %}
                             <option
                                 value="{{ shift.id }}"
                                 data-bg="var(--sel-{{ shift.np_style }}-bg)"
@@ -176,15 +182,14 @@
                                 data-category="{{ shift.category }}"
                                 {% if cell.assignment.shift_type_id == shift.id %}selected{% endif %}
                             >{{ shift.label }}</option>
+                            {% endif %}
                             {% endfor %}
                         </select>
                         {% elif cell.assignment %}
-                        {% with shift=cell.assignment.shift_type %}
-                        <span class="wk-pill wk-{{ shift.np_style }} schedule-shift-badge" title="{{ row.member.name }} - {{ cell.date|date:'M j' }} - {{ shift.label }}">
-                            {% if shift.np_style == "leave" %}<i class="bi bi-airplane" aria-hidden="true"></i>{% elif shift.np_style == "absent" %}<i class="bi bi-x-circle" aria-hidden="true"></i>{% elif shift.np_style == "remote" %}<i class="bi bi-house" aria-hidden="true"></i>{% endif %}
-                            <span aria-hidden="true">{{ shift.np_text }}</span><span class="visually-hidden">{% if shift.np_style == "rest" %}Rest day{% else %}{{ shift.label }}{% endif %}</span>
+                        <span class="wk-pill wk-{{ cell.assignment.np_style }} schedule-shift-badge" title="{{ row.member.name }} - {{ cell.date|date:'M j' }} - {{ cell.assignment.label }}{% if cell.assignment.is_custom %} (custom){% endif %}">
+                            {% if cell.assignment.np_style == "leave" %}<i class="bi bi-airplane" aria-hidden="true"></i>{% elif cell.assignment.np_style == "absent" %}<i class="bi bi-x-circle" aria-hidden="true"></i>{% elif cell.assignment.np_style == "remote" %}<i class="bi bi-house" aria-hidden="true"></i>{% endif %}
+                            <span aria-hidden="true">{{ cell.assignment.np_text }}</span><span class="visually-hidden">{% if cell.assignment.np_style == "rest" %}Rest day{% else %}{{ cell.assignment.label }}{% endif %}</span>
                         </span>
-                        {% endwith %}
                         {% else %}
                         <span class="schedule-empty"><span aria-hidden="true">—</span><span class="visually-hidden">No shift assigned</span></span>
                         {% endif %}

@@ -260,3 +260,78 @@ class TechnicalScheduleTests(TestCase):
             ).shift_type_id,
             inactive.pk,
         )
+
+
+class CustomShiftAndLeaveFillTests(TestCase):
+    def setUp(self):
+        from datetime import time
+
+        self.time = time
+        self.editor = get_user_model().objects.create_superuser(
+            username="sched-editor", email="sched@example.com", password="test-password"
+        )
+        team = Team.objects.create(name="Custom Team", display_order=998)
+        self.member = StaffMember.objects.create(name="CUSTOM ENGINEER", team=team, display_order=1)
+        self.custom = ShiftType.objects.get(code=ShiftType.CUSTOM_CODE)  # added by migration 0004
+        self.web = Client()
+        self.web.force_login(self.editor)
+
+    def _save(self, value, day="2026-10-05"):
+        return self.web.post(reverse("technical_schedule:save_schedule"), {
+            "month": "2026-10", f"assignment_{self.member.id}_{day}": value,
+        })
+
+    def test_custom_times_are_saved_and_shown(self):
+        self.assertEqual(self._save("custom:06:30-15:30").status_code, 302)
+        assignment = ShiftAssignment.objects.get(staff_member=self.member, date=date(2026, 10, 5))
+        self.assertEqual((assignment.shift_type, assignment.custom_start, assignment.custom_end),
+                         (self.custom, self.time(6, 30), self.time(15, 30)))
+        self.assertEqual(assignment.label, "6:30am-3:30pm")
+        self.assertEqual(assignment.custom_value, "custom:06:30-15:30")
+
+        page = self.web.get(reverse("technical_schedule:schedule"), {"month": "2026-10", "day": "2026-10-05"})
+        self.assertContains(page, ">6:30am-3:30pm</span>", html=False)
+        self.assertContains(page, "CUSTOM ENGINEER (6:30am-3:30pm)")
+        edit = self.web.get(reverse("technical_schedule:schedule"), {"month": "2026-10", "edit": "1"})
+        self.assertContains(edit, 'value="custom:06:30-15:30"')
+        self.assertContains(edit, "Custom…")
+
+        export = self.web.get(reverse("technical_schedule:export_schedule"), {"month": "2026-10"})
+        self.assertIn("6:30am-3:30pm", export.content.decode("utf-8-sig"))
+
+    def test_switching_back_to_a_listed_shift_clears_the_times(self):
+        self._save("custom:22:00-06:00")
+        listed = ShiftType.objects.exclude(code=ShiftType.CUSTOM_CODE).filter(category="work").first() or \
+            ShiftType.objects.create(code="T-08", label="8am-5pm", category="work")
+        self._save(str(listed.id))
+        assignment = ShiftAssignment.objects.get(staff_member=self.member, date=date(2026, 10, 5))
+        self.assertEqual((assignment.shift_type, assignment.custom_start, assignment.custom_end), (listed, None, None))
+
+    def test_bad_custom_values_are_ignored(self):
+        for value in ["custom:25:00-10:00", "custom:08:00-08:00", "custom:abc", str(self.custom.id)]:
+            self._save(value)
+        self.assertFalse(ShiftAssignment.objects.filter(staff_member=self.member).exists())
+
+    def test_fill_dialog_offers_leave_but_not_custom(self):
+        leave = ShiftType.objects.create(code="T-SL", label="Test SL", category=ShiftType.Category.LEAVE)
+        page = self.web.get(reverse("technical_schedule:schedule"), {"month": "2026-10", "edit": "1"})
+        self.assertIn(leave, page.context["fill_leave_shifts"])
+        self.assertNotIn(self.custom, page.context["fill_work_shifts"])
+        self.assertContains(page, '<optgroup label="Leave">')
+        self.assertContains(page, "rest days in the range stay as they are")
+
+    def test_week_view_uses_the_custom_hours(self):
+        from datetime import datetime
+
+        from django.utils import timezone
+
+        from .week import build_week
+
+        self._save("custom:06:30-15:30", day="2026-10-05")
+        self._save("custom:21:00-05:00", day="2026-10-06")
+        now = timezone.make_aware(datetime(2026, 10, 6, 9, 0))
+        week = build_week(date(2026, 10, 6), now=now)
+        row = next(r for g in week["week_groups"] for r in g["rows"] if r["member"] == self.member)
+        cells = {item["date"].day: item["cell"] for item in row["cells"]}
+        self.assertEqual((cells[5]["style"], cells[5]["label"]), ("early", "6:30am–3:30pm"))
+        self.assertEqual(cells[6]["style"], "night")

@@ -2,7 +2,7 @@ import calendar
 import csv
 import re
 from collections import OrderedDict
-from datetime import date, timedelta
+from datetime import date, time, timedelta
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
@@ -19,12 +19,26 @@ from core.permissions import can_edit_schedule as _can_edit, require_model_permi
 from core.utils import csv_safe
 
 from .models import ShiftAssignment, ShiftType, StaffMember, Team
-from .week import build_week, shift_kind_name, shift_style, shift_text
+from .week import build_week, effective_shift, shift_kind_name, shift_style, shift_text
 
 
 ASSIGNMENT_FIELD = re.compile(r"^assignment_(\d+)_(\d{4}-\d{2}-\d{2})$")
 TEAM_NAME_FIELD = re.compile(r"^team_name_(\d+)$")
 MEMBER_NAME_FIELD = re.compile(r"^member_name_(\d+)$")
+CUSTOM_VALUE = re.compile(r"^custom:(\d{2}):(\d{2})-(\d{2}):(\d{2})$")
+
+
+def _parse_custom(raw_value):
+    """"custom:06:30-15:30" -> (time(6, 30), time(15, 30)), or None if it is not valid."""
+    match = CUSTOM_VALUE.match(raw_value or "")
+    if not match:
+        return None
+    try:
+        start = time(int(match.group(1)), int(match.group(2)))
+        end = time(int(match.group(3)), int(match.group(4)))
+    except ValueError:
+        return None
+    return (start, end) if start != end else None
 
 
 def _month_from_value(value):
@@ -72,7 +86,7 @@ def _schedule_context(request):
     for shift in shift_types:
         shift.np_style = shift_style(shift)
         shift.np_text = shift_text(shift)
-        shift.np_name = shift_kind_name(shift)
+        shift.np_name = "Your own start and end time" if shift.is_custom else shift_kind_name(shift)
     assignments = {
         (assignment.staff_member_id, assignment.date): assignment
         for assignment in ShiftAssignment.objects.filter(
@@ -95,6 +109,13 @@ def _schedule_context(request):
             if assignment:
                 assignment.shift_type.np_style = shift_style(assignment.shift_type)
                 assignment.shift_type.np_text = shift_text(assignment.shift_type)
+                # What the day shows; a custom day is styled by its own hours.
+                shown = effective_shift(assignment)
+                assignment.np_style = shift_style(shown)
+                assignment.np_text = shift_text(shown)
+                if assignment.is_custom and len(assignment.np_text) > 11:
+                    # Narrow month cells: "6:30am–3:30pm" -> "6:30a–3:30p" (full text in the tooltip).
+                    assignment.np_text = assignment.np_text.replace("am", "a").replace("pm", "p")
             cells.append({"date": day, "assignment": assignment})
         rows.append(
             {
@@ -115,7 +136,8 @@ def _schedule_context(request):
     coverage = OrderedDict()
     for shift in shift_types:
         matching = [
-            assignment.staff_member.name
+            f"{assignment.staff_member.name} ({assignment.label})" if assignment.is_custom
+            else assignment.staff_member.name
             for assignment in selected_assignments
             if assignment.shift_type_id == shift.id
         ]
@@ -152,6 +174,11 @@ def _schedule_context(request):
         "rows": rows,
         "teams": teams,
         "shift_types": shift_types,
+        "fill_work_shifts": [
+            shift for shift in shift_types
+            if shift.category in {ShiftType.Category.WORK, ShiftType.Category.REMOTE} and not shift.is_custom
+        ],
+        "fill_leave_shifts": [shift for shift in shift_types if shift.category == ShiftType.Category.LEAVE],
         "selected_day": selected_day,
         "coverage": coverage,
         "working_count": working_count,
@@ -231,6 +258,7 @@ def save_schedule(request):
         if member.is_active
     }
     shift_types = {shift.id: shift for shift in ShiftType.objects.filter(is_active=True)}
+    custom_shift = next((shift for shift in shift_types.values() if shift.is_custom), None)
 
     team_name_updates = {}
     member_name_updates = {}
@@ -266,13 +294,20 @@ def save_schedule(request):
             or assignment_date > month_end
         ):
             continue
-        try:
-            shift_id = int(raw_value) if raw_value else None
-        except ValueError:
-            shift_id = None
-        if shift_id is not None and shift_id not in shift_types:
-            continue
-        changes.append((member_id, assignment_date, shift_id))
+        custom_times = None
+        if raw_value.startswith("custom:"):
+            custom_times = _parse_custom(raw_value)
+            if custom_times is None or custom_shift is None:
+                continue
+            shift_id = custom_shift.id
+        else:
+            try:
+                shift_id = int(raw_value) if raw_value else None
+            except ValueError:
+                shift_id = None
+            if shift_id is not None and (shift_id not in shift_types or shift_types[shift_id].is_custom):
+                continue  # "Custom" needs its times
+        changes.append((member_id, assignment_date, shift_id, custom_times))
 
     # Validate editable team headings.
     if any(teams[pk].name != name for pk, name in team_name_updates.items()):
@@ -345,7 +380,7 @@ def save_schedule(request):
             member.name = member_name_updates[member.pk]
             member.save(update_fields=["name"])
 
-        for member_id, assignment_date, shift_id in changes:
+        for member_id, assignment_date, shift_id, custom_times in changes:
             if shift_id is None:
                 ShiftAssignment.objects.filter(
                     staff_member_id=member_id,
@@ -357,6 +392,8 @@ def save_schedule(request):
                     date=assignment_date,
                     defaults={
                         "shift_type_id": shift_id,
+                        "custom_start": custom_times[0] if custom_times else None,
+                        "custom_end": custom_times[1] if custom_times else None,
                         "updated_by": request.user,
                     },
                 )
@@ -496,7 +533,7 @@ def export_schedule(request):
         .order_by("team__display_order", "display_order", "name")
     )
     assignments = {
-        (assignment.staff_member_id, assignment.date): assignment.shift_type.label
+        (assignment.staff_member_id, assignment.date): assignment.label
         for assignment in ShiftAssignment.objects.filter(
             staff_member__in=staff_members,
             date__range=(month_start, month_end),
