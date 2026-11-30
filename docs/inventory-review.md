@@ -279,3 +279,24 @@ Stock rules live in `inventory/releases.py`:
 - Release CSV, the printable report and old releases are unchanged.
 
 Possible follow-ups: dashboard tweaks after team review; per-product reorder level (B4); the Returns list in the mock-up's sidebar.
+
+## 10. Phase 3: products, imports and dashboard (27–28 Nov 2026)
+
+| Item | Status |
+| --- | --- |
+| One identifier per unit by product: S/N, PON S/N (VSOL GPON) or MAC address (Mercusys) | Done. Migration `0014` sets Mercusys products to MAC and VSOL to PON S/N. |
+| **Products** page (sidebar, after Stockroom): the catalog of items the team uses, with picture, category, identifier kind, price and **Added by** | Done. Migration `0015`. Names must be unique (case and spacing ignored). |
+| Same-name products merged into one row (units, deliveries and quantities moved to the oldest row) | Done. Migration `0016`. |
+| **Add stock** (was Add product): pick a product, paste one code per line or a count, attachment and picture. Each save is a `StockDelivery` with **Stocked by**, listed on the product page | Done. Uses the stock-unit permissions. |
+| Low stock at **5 or fewer** (`LOW_STOCK_AT`), on the Stockroom and dashboard | Done. |
+| Equipment releases: grouped by day, **Released by** = logged-in user, quick status, sections Equipment / Where / Pull out modem, activities and statuses from the team workbook | Done. Migration `0017`. |
+| F.E. collections: daily totals and remitted-vs-not-yet charts, edit in a popup, sortable columns, a month per page | Done. |
+| Product pictures and stock attachments open for every inventory user (were superuser-only) | Done (`core/media.py`). |
+| **Excel import** of the monthly workbook: `python manage.py import_inventory_workbook "<file.xlsx>" --user <username> [--map "EXCEL NAME=Product"] [--dry-run] [--update-collections]` | Done. History only: releases and collections, stock is never changed. Collection columns are read from each sheet's headers (Jan–Mar, Apr–Jun and Jul–Dec differ); merged cells count for each day. Re-runs skip imported rows (`import_ref`). First import on the server 27 Nov 2026 (709 releases, 236 collection days); `--update-collections` adds the days the first run missed and corrects their status. Office Supply and Nylan Orders are not imported. |
+| Dashboard: information only, charts per day / month, Month / Year switch | Done. See `dashboards.md`. |
+
+F17 (b) is fixed: the docs index and guide no longer link missing files.
+
+Open follow-ups: per-product reorder level (B4); "TROUBLESHOOT (CHANGE MODEM)" could
+read "Change modem"; a date filter on the IT ticket list would make its chart bars
+clickable.

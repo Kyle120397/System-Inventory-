@@ -4,12 +4,11 @@ Start here before changing the application. This guide explains the intended
 programming style, active file locations and behavior that future changes must
 preserve. It is for team members and coding assistants.
 
-**Reference:** `ActivationRecords(10).zip`, with comment-style Records history,
-direct completion and generic placeholders, 24 October 2026, Asia/Manila.
-This describes the delivered source, not a
-confirmation that a particular server has installed it. Check the current Git
-checkout before editing; later reviewed requirements and source changes may
-supersede this snapshot. Update this guide when those relationships change.
+**Reference:** the `main` branch as of 30 November 2026, Asia/Manila (after the
+Technical Inventory, dashboard and Technical Schedule revisions; see
+[changelog.md](changelog.md)). Check the current Git checkout before editing;
+later reviewed requirements and source changes may supersede this guide. Update
+this guide when those relationships change.
 
 The flowcharts below are editable Mermaid definitions. Each has a linked SVG
 copy for viewers without Mermaid support; keep those exports in sync when
@@ -76,8 +75,8 @@ Paths below are relative to the project root: the directory containing
 | `core/` | Shared shell, portal, login/logout, account settings, navigation, permissions, protected uploads and common assets. |
 | `records/` | Client requests, category lists, request history and exports. |
 | `circuits_profiling/` | Corporate/transport circuits, maps, attachments, tickets and imports. |
-| `technical_schedule/` | Staff, teams, shift definitions, monthly assignments and quick fill. |
-| `inventory/` | Stockroom products and their stock units (serial/MAC per item; bulk entry in `units.py`), releases, collections and inventory reports. Review and plan: `docs/inventory-review.md`. |
+| `technical_schedule/` | Staff, teams, shift definitions, monthly assignments, Week view (`week.py`), custom shift times and Fill. See `docs/technical-schedule.md`. |
+| `inventory/` | Products catalog, stockroom (one identifier per unit by product: S/N, PON S/N or MAC; `units.py`), Add stock deliveries, equipment releases and pull-outs (`releases.py`), F.E. collections, the monthly-workbook import (`workbook_import.py`, `import_inventory_workbook` command) and reports. Review and plan: `docs/inventory-review.md`. |
 | `office_templates/` | Shared office document templates. |
 | `it_ticketing/` | Internal helpdesk tickets, departments, categories and local Mailpit mail. |
 | `chat_monitoring/` | CS Facebook chat log (Excel-style grid per agent), dashboard by local and Network/Service/Other concern group, CS accounts with CS numbers, xlsx import and export. Normalization of typos and free-text times lives in `services/normalize.py`; the import is `services/importer.py` and the `import_chat_monitoring` command. Concerns and locals are deactivated, never deleted. |
@@ -115,6 +114,11 @@ and individual view checks, not by the layout or sidebar.
   module/access helpers. `core/middleware.py` applies module-level gates.
 - `core/views.py` and `core/media.py` participate in protected upload access.
 - `core/templates/core/_pagination.html` is the shared pagination fragment.
+- Dashboards follow [dashboards.md](dashboards.md): information only, each number
+  once. `core/charts.py` with `core/templates/core/_np_chart.html` is the shared
+  Month / Year bar chart (Records, IT Ticketing); `workspace.js` auto-applies its
+  filter. The dashboard pieces (`.np-summary`, `.np-types`, `.np-queue`,
+  `.np-chart`) are in `notepad.css`.
 - Shared CSS lives in `core/static/core/css/`; theme files are under `themes/`
   (`notepad.css`, `light.css`, `dark.css`). Each theme defines the shell
   tokens (`--np-*`) and the shared palette (`--text`, `--card-bg`, ...).
@@ -187,6 +191,7 @@ flowchart TD
 | New/Edit popup markup | `records/templates/records/dialogs/_form.html` |
 | Details and History markup | `records/templates/records/dialogs/_detail.html` |
 | Direct completion POST button shared by queue and Details | `records/templates/records/includes/_complete_action.html` |
+| Records dashboard (today, request queue, Activations chart, recent activity) | `records/views/dashboard.py`, `records/templates/records/dashboard.html` |
 | Records base and sidebar | `records/templates/records/base.html`, `records/templates/records/_sidebar_nav.html` |
 | Dialog behavior, save/refresh, draft protection | `records/static/records/js/requests.js` |
 | Inline entry shortcuts and retained choices | `records/static/records/js/request_entry.js` |
@@ -329,8 +334,8 @@ effective runtime paths configured by the host.
   `Account ID - Client Name`. Keep actual customer IDs/names out of hardcoded hints, example text and
   frontend fixtures. The shared form hint is `CLIENT_ENTRY_PLACEHOLDER` in
   `records/forms.py`; real saved values still populate the appropriate fields.
-- Check Standard Light, Modern Light, Dark and Cyber; include desktop, tablet
-  and narrow mobile widths. Preserve keyboard use and print behavior.
+- Check the Light, Dark and Notepad themes; include desktop, tablet and narrow
+  mobile widths. Preserve keyboard use and print behavior.
 
 ## 6. Team workflow and cleanup discipline
 
@@ -356,7 +361,9 @@ to its reviewed manifest and backs up matching files. Do not broaden that
 manifest without a fresh review. `.gitignore` does not untrack files already
 committed; intended tracked deletions must be included in the shared commit.
 
-A patch ZIP overwrites included files but cannot represent deletions. Include
+Reviewed changes are delivered as Git patches applied with `git am` (see
+[README.md](README.md#applying-a-change-on-the-server)); a patch records deletions
+and its commit message. A patch ZIP overwrites included files but cannot represent deletions. Include
 an exact deletion list and a focused helper or Git patch when removal is part
 of the change. Do not distribute a whole virtual environment, runtime database,
 credentials, Git metadata, uploads, static build output or local backups as a
@@ -373,10 +380,12 @@ From the project root, typical checks are:
 
 ```powershell
 python manage.py check
-python manage.py test records core
+python manage.py test records inventory it_ticketing technical_schedule core
 ```
 
-Run additional affected app tests for shared changes. For model changes, inspect
+Run additional affected app tests for shared changes. As of 30 November 2026,
+`core` has 25 known errors that predate the recent work (see
+`inventory-review.md` §8); a change must not add to them. For model changes, inspect
 `makemigrations --check --dry-run` results and create/review the intended
 migration in development. Rehearse database changes on a separate restored
 PostgreSQL database; do not rewrite applied migration files or use `--fake` to
@@ -421,8 +430,10 @@ The person or AI delivering a change should provide:
 
 - [Documentation index](README.md)
 - [Records dialogs and interaction rules](records-dialogs.md)
-- [Roles and access](roles-and-access.md) and [permission matrix](permissions-matrix.md)
-- [Schedule quick fill](schedule-quick-fill.md)
+- [Permission matrix](permissions-matrix.md)
+- [Dashboards](dashboards.md)
+- [Technical Schedule](technical-schedule.md)
+- [Technical Inventory review](inventory-review.md)
 - [Deployment notes from the earlier restructure](technical-guide-v3.md)
 - [Django design principles](https://docs.djangoproject.com/en/6.1/misc/design-philosophies/)
 - [Django template language](https://docs.djangoproject.com/en/6.1/ref/templates/language/)

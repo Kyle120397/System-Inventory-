@@ -12,16 +12,30 @@ changes the architecture.
 | Document | Use |
 | --- | --- |
 | [Development and AI handoff guide](DEVELOPMENT_GUIDE.md) | Architecture, active source locations, coding and collaboration rules. |
+| [Changelog](changelog.md) | Reviewed changes by date, newest first, with deploy steps. |
+| [Dashboards](dashboards.md) | Dashboard rules (information only), what each module shows, the shared chart. |
 | [Records dialogs](records-dialogs.md) | Inline entry, dialogs, request history and workflow behavior. |
-| [Roles and access](roles-and-access.md) | Shared module access and role setup. |
+| [Technical Inventory review](inventory-review.md) | Inventory findings, decisions, stock units, products, Excel import. |
+| [Technical Schedule](technical-schedule.md) | Month / Week / Edit pages, shift types, custom shifts, Fill and leave. |
 | [Permission matrix](permissions-matrix.md) | Action and read-access rules. |
 | [Ticketing email](ticketing-email.md) | Local Mailpit inbox used by IT Ticketing. |
-| [Schedule quick fill](schedule-quick-fill.md) | Schedule date ranges and rest-day behavior. |
-| [Circuit review](circuits-review.md) | Circuit-specific findings and rationale. |
-| [Changelog](changelog.md) | Reviewed changes by release/date. |
-| [Earlier deployment guide](technical-guide-v3.md) | Staging, backup and deployment guidance; check dated release assumptions against current source. |
-| [Validation report](validation-report.md), [cleanup validation](cleanup-validation.md) | Historical check results and environment limits for their stated packages. |
+| [Earlier deployment guide](technical-guide-v3.md) | Staging, backup and deployment guidance from October 2026; check its release details against current source. |
 
 The checkout and latest agreed requirements determine what should run. Older
 installation examples, filenames and test counts describe their own releases;
 do not use them to revert newer code or claim tests passed for a new change.
+
+## Applying a change on the server
+
+Reviewed changes arrive as Git patches (`*.patch`). On the server PC, in the project
+folder with the virtual environment active:
+
+```powershell
+git am change.patch                     # applies and commits it
+python manage.py migrate                # only when the changelog says so
+python manage.py collectstatic --noinput
+Restart-Service ActivationRecords
+```
+
+If `git am` stops, run `git am --abort` (nothing is changed) and send the current
+code: `git archive -o WNI_Portal.zip HEAD` (tracked files only, no `venv` or `.env`).

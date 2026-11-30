@@ -1,5 +1,19 @@
 # Changelog
 
+## Documentation brought up to date — 30 November 2026
+
+- New `docs/dashboards.md` (dashboard rules, what each module shows, the shared chart)
+  and `docs/technical-schedule.md` (pages, shift types, custom shifts, Fill and leave).
+- `docs/README.md`: index lists only existing documents; how to apply a patch on the
+  server and send the current code when one doesn't apply.
+- `DEVELOPMENT_GUIDE.md`: current module map (Products, Add stock, Excel import, Week
+  view, custom shifts), shared dashboard chart, test command for all modules, known
+  `core` test errors, current theme names, patch-based delivery.
+- `inventory-review.md`: Phase 3 progress (products, deliveries, import, dashboard).
+- Fixed links to documents that no longer exist (`permissions-matrix.md`,
+  `records-dialogs.md`).
+- Documentation only: no migration, no `collectstatic`, no restart needed.
+
 ## Technical Schedule: custom shift times, leave in Fill — 29 November 2026
 
 - **Custom shift:** "Custom…" in a day's dropdown asks for the start and end time. The

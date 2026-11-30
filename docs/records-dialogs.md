@@ -51,7 +51,7 @@ The old completion-confirmation URL now displays Details for compatibility. Open
 ## Earlier dialog release: installation
 
 This section describes the original dialog package. For the direct-completion
-and generic-placeholder update, use [its installation notes](../UPDATE_DIRECT_COMPLETE_AND_PLACEHOLDERS.md).
+and generic-placeholder update, see the 24 October 2026 entries in the [changelog](changelog.md).
 
 The small `Records_Dialogs_Update.zip` is an update for an already restructured project, not a complete replacement application.
 
@@ -87,4 +87,4 @@ The full `ActivationRecords_Restructured.zip` also includes the Schedule and Rec
 
 To roll back, restore the replaced files from your pre-update backup, run `collectstatic --noinput`, restart, and refresh again. Newly added dialog files can remain unused after the old views/templates are restored. Code rollback does not reverse requests, notes, or completion changes already saved to the database.
 
-The original dialog release used synthetic data on a disposable PostgreSQL engine and Chromium on Linux. Those results describe that earlier package. The later comment-history and direct-completion updates used isolated SQLite data and Chromium/WhiteNoise; results and limits for the latest change are recorded in [its installation notes](../UPDATE_DIRECT_COMPLETE_AND_PLACEHOLDERS.md) and the changelog. The live Windows application and database were not accessed.
+The original dialog release used synthetic data on a disposable PostgreSQL engine and Chromium on Linux. Those results describe that earlier package. The later comment-history and direct-completion updates used isolated SQLite data and Chromium/WhiteNoise; results and limits for the latest change are recorded in the [changelog](changelog.md). The live Windows application and database were not accessed.

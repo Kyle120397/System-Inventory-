@@ -53,6 +53,6 @@ Effective access after the navigation and module-permissions update. The same mo
 | Import Excel workbook | `add_chatreport` + `change_csprofile`, POST + CSRF |
 | Django admin | Staff login plus Django's own model permissions; superusers have full access |
 
-Create the three business groups using `python manage.py setup_module_roles`, then assign them in Django admin → Users → Groups. See `docs/roles-and-access.md` for the complete instructions and required View sets.
+`python manage.py setup_module_roles` creates the business groups (Corporate view only, TSR and TSR view); `--legacy` creates the older per-module Viewer / Editor / Manager groups instead. Assign groups in Django admin → Users → Groups. Each module's required read and write permission sets are in `core/modules.py` (`MODULES[...]["read"]` / `["write"]`). Technical Inventory's Add stock deliveries (`StockDelivery`) use the stock-unit permissions, so no extra grant is needed.
 
 Groups and direct grants are additive. A Viewer group does not cancel another group's edit permissions. Existing accounts and group memberships are preserved; ordinary users must have their intended module read set before the updated application restarts.
